@@ -355,6 +355,46 @@ function runAiall(args) {
   return r.status === 0;
 }
 
+// Run the bundled UI CLI with the project as cwd so it can manage the Nuxt and AI-ALL scaffold.
+function runUi(args) {
+  let bin;
+  try {
+    bin = require.resolve('@ai.all/ui/bin/ui.js');
+  } catch {
+    const targetBin = path.join(TARGET, 'node_modules', '@ai.all', 'ui', 'bin', 'ui.js');
+    const siblingBin = path.resolve(PKG, '..', 'ui', 'bin', 'ui.js');
+    if (fs.existsSync(targetBin)) bin = targetBin;
+    else if (fs.existsSync(siblingBin)) bin = siblingBin;
+  }
+  if (bin)
+    return (
+      spawnSync(process.execPath, [bin, ...args], { cwd: TARGET, stdio: 'inherit' }).status === 0
+    );
+  const win = process.platform === 'win32';
+  const uiRange = require('../package.json').dependencies['@ai.all/ui'];
+  const npxArgs = ['--yes', `@ai.all/ui@${uiRange}`, ...args];
+  const r = spawnSync('npx', win ? npxArgs.map((a) => `"${a}"`) : npxArgs, {
+    cwd: TARGET,
+    stdio: 'inherit',
+    shell: win,
+  });
+  return r.status === 0;
+}
+
+// The UI kit, then a sync so its pack reaches the agent entrypoints.
+function setupUi(command) {
+  console.log(`\n${C.yellow}Configuring @ai.all/ui…${C.reset}\n`);
+  if (!runUi([command])) {
+    err(`UI ${command} failed. Check the UI CLI output above.`);
+    return false;
+  }
+  if (!runAiall(['sync'])) {
+    err('Sync failed. Run: npx @ai.all/aiall sync');
+    return false;
+  }
+  return true;
+}
+
 function packEnabled() {
   try {
     const cfg = JSON.parse(fs.readFileSync(path.join(TARGET, '.ai', 'aiall.json'), 'utf8'));
@@ -392,14 +432,14 @@ function legacyWarnings() {
 // .gitignore: the local intake folders and temporary files
 function ensureGitignore() {
   const giPath = path.join(TARGET, '.gitignore');
-  const entries = ['ds5/', '.ds5/', '*.tmp-pv'];
+  const entries = ['ds5/', '.ds5/', '*.tmp-pv', '/ui/.transaction.json', '/ui/.lock'];
   let content = fs.existsSync(giPath) ? fs.readFileSync(giPath, 'utf8') : '';
-  const missing = entries.filter((e) => !content.includes(e));
+  const missing = entries.filter((entry) => !content.split(/\r?\n/).includes(entry));
   if (missing.length) {
-    const banner = '\n# DS7 developer media intake & temp reports (local only)\n';
+    const banner = '\n# DS7 local media, UI transactions and temp reports\n';
     content = content.trimEnd() + banner + missing.join('\n') + '\n';
     fs.writeFileSync(giPath, content);
-    ok('.gitignore updated with local DS5 media entries');
+    ok('.gitignore updated with local file entries');
   }
 }
 
@@ -623,6 +663,10 @@ async function cmdInit() {
     process.exitCode = 1;
     return;
   }
+  if (!setupUi('init')) {
+    process.exitCode = 1;
+    return;
+  }
   legacyWarnings();
 
   ensureGitignore();
@@ -636,6 +680,9 @@ async function cmdInit() {
     `  1. Review ${C.cyan}docs/BRAND.md${C.reset} with colors, typography, and page requirements.`,
   );
   console.log(`  2. Add project-specific guidelines to root ${C.cyan}ALL.md${C.reset}.`);
+  console.log(
+    `     The brandbook is at ${C.cyan}/ui${C.reset} (app/pages/ui.vue, from @ai.all/ui); add components with ${C.cyan}npx @ai.all/ui add <Name>${C.reset}.`,
+  );
   console.log(
     `  3. Run ${C.cyan}npx @ai.all/ds7 check${C.reset} to verify quality gates (guard, tokens, i18n, hygiene, layout).`,
   );
@@ -689,6 +736,10 @@ function cmdUpdate() {
     return;
   }
   if (!enablePack()) {
+    process.exitCode = 1;
+    return;
+  }
+  if (!setupUi('update')) {
     process.exitCode = 1;
     return;
   }

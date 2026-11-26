@@ -4,6 +4,15 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [2.7.0] — 2026-11-27
+
+### Added
+- DS7 installs `@ai.all/ui` as an npm dependency. For standard Nuxt 4 projects, `ds7 init` sets up the UI module, global styles and the `/ui` Brandbook, then syncs the AI-ALL pack.
+- `ds7 update` runs the UI scaffold update and preserves customized styles, pages and components.
+
+### Removed
+- `templates/ui.vue`: the Brandbook now comes from `@ai.all/ui`.
+
 ## [2.6.0] — 2026-11-26
 
 ### Added

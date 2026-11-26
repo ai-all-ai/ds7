@@ -31,19 +31,33 @@ test('the pack routes agents to the SEO checklist and the token strategy', (t) =
   assert.ok(docs.some((d) => d.endsWith('08-token-optimization/TOKEN-STRATEGY.md')));
 });
 
-test('init enables the ds7 pack and writes the version file', (t) => {
+test('init enables the ds7 and ui packs and writes the version file', (t) => {
   const { dir } = init(t);
   assert.deepEqual(JSON.parse(read(dir, '.ai/aiall.json')).packs, [
     'aiall-core',
     'ds7/aiall-pack.json',
+    'ui/aiall-pack.json',
   ]);
   assert.equal(read(dir, 'ds7/VERSION').trim(), version);
+});
+
+test('installed DS7 supplies and initializes UI without a direct UI dependency', (t) => {
+  const { dir } = init(t);
+  const project = JSON.parse(read(dir, 'package.json'));
+  assert.ok(project.dependencies['@ai.all/ds7']);
+  assert.equal(project.dependencies['@ai.all/ui'], undefined);
+  assert.ok(has(dir, 'node_modules/@ai.all/ui/package.json'));
+  assert.match(read(dir, 'modules/aiall-ui.mjs'), /@ai\.all\/ui\/nuxt/);
+  assert.match(read(dir, 'app/pages/ui.vue'), /@ai\.all\/ui\/templates\/ui\.vue/);
+  assert.ok(has(dir, 'app/assets/css/main.css'));
 });
 
 test('init links the ds7 rules from the root ALL.md and AI-ALL accepts the result', (t) => {
   const p = init(t);
   const all = read(p.dir, 'ALL.md');
   assert.ok(all.includes('<!-- aiall:begin packs -->') && all.includes('ds7/ALL.md'));
+  assert.ok(all.includes('ui/ALL.md'), 'the ui pack is linked too');
+  // the ui pack is installed from npm with DS7, and AI-ALL accepts every link of both packs
   assert.equal(cli(p.dir, ['check', '--path', p.dir], p.aiall).status, 0);
 });
 
