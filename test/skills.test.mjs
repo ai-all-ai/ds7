@@ -13,7 +13,7 @@ test('skills link makes every project skill readable from .claude/skills, once',
   assert.match(cli(dir, ['skills', 'link']).out, /0 linked/);
 });
 
-test('hooks installs a commit-msg hook that accepts Conventional Commits and refuses the rest', (t) => {
+test('hooks enforces Conventional Commits and rejects attribution trailers', (t) => {
   const dir = project(t);
   spawnSync('git', ['init', '-q'], { cwd: dir });
   assert.equal(cli(dir, ['hooks']).status, 0);
@@ -24,5 +24,18 @@ test('hooks installs a commit-msg hook that accepts Conventional Commits and ref
   };
   assert.equal(check('fix(seo): keep the canonical on paged lists'), 0);
   assert.equal(check('Fixed stuff.'), 1);
+  assert.equal(
+    check(
+      'fix(seo): keep the canonical on paged lists\n\nCo-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>',
+    ),
+    1,
+  );
+  assert.equal(
+    check(
+      'fix(seo): keep the canonical on paged lists\n\nSigned-off-by: Contributor <contributor@example.com>',
+    ),
+    1,
+  );
+  assert.equal(check('fix(seo): keep the canonical on paged lists\n\nGenerated with Copilot'), 1);
   assert.ok(has(dir, 'ds7/local/README.md'));
 });

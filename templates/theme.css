@@ -60,16 +60,9 @@
   --z-sticky: 10;
   --z-modal: 100;
   --z-toast: 200;
-
-  /* 7. Breakpoints (for media queries; components use container queries) */
-  --bp-sm: 480px;
-  --bp-md: 768px;
-  --bp-lg: 1024px;
-  --bp-xl: 1280px;
-  --bp-2xl: 1440px;
 }
 
-/* 8. Roles. Declared on every theme root, so a nested theme recomputes them. */
+/* 7. Roles. Declared on every theme root, so a nested theme recomputes them. */
 :root,
 [data-theme] {
   --color-surface: var(--color-paper);
@@ -79,7 +72,7 @@
   background-color: var(--color-surface);
 }
 
-/* 9. Themes: only token values change */
+/* 8. Themes: only token values change */
 [data-theme='dark'] {
   --color-paper: #12100d;
   --color-white: #1f1b16;

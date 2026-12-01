@@ -1,6 +1,6 @@
 # Release process
 
-> **How it fits with AI-ALL.** [AI-ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) creates the agent entrypoints and the routing file, and keeps them in sync. This document is delivered to agents as the `ds7` pack of AI-ALL. AI-ALL works without DS7; for web projects, install both.
+> **How it fits with AI.ALL.** [AI.ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) creates the agent entrypoints and routing file, and keeps them in sync. This document is delivered as the `ds7` pack. AI.ALL works without DS7; for web projects, install both.
 
 
 DS7 is published to npm as `@ai.all/ds7` and tagged on GitHub as `vX.Y.Z`. Publishing is done by the maintainer.
@@ -13,13 +13,13 @@ DS7 is published to npm as `@ai.all/ds7` and tagged on GitHub as `vX.Y.Z`. Publi
 
 ## Release order
 
-Release `@ai.all/aiall` first. DS7 depends on it, and the `ds7` pack needs an AI-ALL version that supports packs. Depend only on AI-ALL versions that are already published. CI tests DS7 against the AI-ALL repository, so a DS7 change is always checked against the AI-ALL code it ships with.
+For a coordinated ecosystem release, release AI.ALL first, then UI when the DS7 UI range or Nuxt integration changes, then DS7. DS7 must depend only on AI.ALL and UI versions already published to npm. Its compatibility tests use the package artifacts specified by the release matrix; a passing test against an unpublished checkout is not proof that the published ranges resolve.
 
 ## Steps
 
 1. Move the `Unreleased` section of `CHANGELOG.md` to the new version, with the date.
 2. Bump `version` in `package.json` and `package-lock.json`.
-3. Run `npm run verify` (format check, every test, `npm pack --dry-run`): the same steps as CI, so CI cannot fail on them after the push. Check that the tarball has `ALL.md`, `CHANGELOG.md`, `README.md`, `SPEC.md`, `bin/`, the numbered folders and `templates/`, and nothing else. It must not contain an `ALL.project.md`: that file belongs to DS7 1.x.
+3. Run `npm run verify` (format check, every test, `npm pack --dry-run`): the same steps as CI. Check that the tarball contains `ALL.md`, `CHANGELOG.md`, `README.md`, `SPEC.md`, `bin/`, `brand/`, `docs/`, the numbered folders and `templates/`, and no unintended files. It must not contain `ALL.project.md`: that file belongs to DS7 1.x.
 4. Run the tests on the oldest supported Node (`engines` in `package.json`, today 18): `npx -y -p node@18 node scripts/test.mjs`. CI runs Node 18, 20, 22 and 24 on Linux and macOS.
 5. Check the version is unused: `npm view @ai.all/ds7 versions --json`.
 6. Commit the release with a message such as `Release 2.1.0`. Tag it: `git tag v2.1.0`.

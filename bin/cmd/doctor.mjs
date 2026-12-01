@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // `ds7 doctor`: where the project stands with DS7 and what to do next. Reads only; changes nothing. `--json` prints the same as one object.
-//  version (tool and vendored standard), root ALL.md, settings file, required documents, package scripts, site graph, baseline, build.
+//  version (tool and standard source), root ALL.md, settings file, required documents, package scripts, site graph, baseline, build.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
@@ -26,15 +26,65 @@ const rows = [];
 const row = (name, state, text, action) =>
   rows.push({ name, state, text, ...(action ? { action } : {}) });
 
-// the standard
-if (!has('ds7/VERSION')) row('standard', 'todo', 'ds7/ is not installed', 'npx @ai.all/ds7');
+// The package mode links docs from the lockfile-installed dependency; legacy projects keep their vendored snapshot.
+let source = has('ds7/SOURCE') ? fs.readFileSync(path.join(ROOT, 'ds7/SOURCE'), 'utf8').trim() : '';
+if (!source)
+  source =
+    has('ds7/FILES') || has('ds7/ALL.md')
+      ? 'vendored'
+      : has('node_modules/@ai.all/ds7/package.json')
+        ? 'package'
+        : 'vendored';
+if (source !== 'package' && source !== 'vendored')
+  row(
+    'standard',
+    'todo',
+    `ds7/SOURCE has an unknown value: ${source}`,
+    'set it to package or vendored',
+  );
+else if (!has('ds7/VERSION')) row('standard', 'todo', 'DS7 is not initialized', 'npx @ai.all/ds7');
 else {
   const v = fs.readFileSync(path.join(ROOT, 'ds7/VERSION'), 'utf8').trim();
-  if (v === tool) row('standard', 'ok', `ds7/ is ${v}, the same as this tool`);
-  else row('standard', 'todo', `ds7/ is ${v}, this tool is ${tool}`, 'npx ds7 update');
+  if (source === 'package') {
+    const docsPkg = path.join(ROOT, 'node_modules/@ai.all/ds7/package.json');
+    if (!fs.existsSync(docsPkg))
+      row(
+        'standard',
+        'todo',
+        '@ai.all/ds7 is missing; package documentation links cannot resolve',
+        'npm install',
+      );
+    else {
+      try {
+        const installed = JSON.parse(fs.readFileSync(docsPkg, 'utf8')).version;
+        if (installed !== v || v !== tool)
+          row(
+            'standard',
+            'todo',
+            `docs package is v${installed}, source metadata is v${v}, and this tool is v${tool}`,
+            `npm install -D @ai.all/ds7@${tool}, then npx ds7 update`,
+          );
+        else row('standard', 'ok', `package documentation v${installed} is linked`);
+      } catch (error) {
+        row(
+          'standard',
+          'todo',
+          `node_modules/@ai.all/ds7/package.json is invalid: ${error.message}`,
+        );
+      }
+    }
+  } else if (v === tool)
+    row('standard', 'ok', `vendored documentation is v${v}, the same as this tool`);
+  else
+    row(
+      'standard',
+      'todo',
+      `vendored documentation is v${v}, this tool is v${tool}`,
+      'npx ds7 update',
+    );
 }
-// the vendored standard must be part of the repository: a clone of the ds7 source, or a .gitignore rule that hides ds7/,
-// leaves agents and CI without it
+// The DS7 metadata must be part of the repository: a clone of the source or a .gitignore rule that hides it
+// leaves agents and CI without the source marker and pack manifest.
 if (has('ds7/.git'))
   row(
     'standard',
@@ -97,7 +147,7 @@ if (cfg?.exists) {
       'settings',
       'todo',
       `ds7.config.json has keys no command reads: ${unknown.join(', ')}`,
-      'see ds7/CONFIG.md',
+      'see node_modules/@ai.all/ds7/CONFIG.md',
     );
   const off = [
     ...Object.entries(user.check?.gates ?? {})

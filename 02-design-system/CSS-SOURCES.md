@@ -17,7 +17,7 @@ Each method below is described the way its authors define it, then what DS7 take
 ### RSCSS (Rico Sta. Cruz), inspired
 
 - **How it works:** a component name has at least two words (`.search-form`); its elements are one word (`.title`) and are reached with the child selector (`.search-form > .title`); variants start with a dash (`.-wide`) on components and elements; a parent never styles the inside of a nested component, it uses a variant; position, margin and width of a component are set by its parent; nesting stays at one level; helpers start with an underscore (`._unmargin`).
-- **DS7 takes:** one-word parts, dash variants, the child selector where a component may contain other components, no styling of nested components from outside, layout from the parent, shallow nesting.
+- **DS7 takes:** one-word parts, dash variants, the child selector for direct parts in component-owned markup, no styling through nested-component or caller-owned slot boundaries, layout from the parent, nesting that follows the owned DOM hierarchy.
 - **DS7 differs:** a root may be one word (`btn`, `hero`) when it is clear, because short names were asked for; the collision check in `CSS-CONVENTIONS.md`, section 1, replaces the protection the second word gave. Semantic tags come before classes (RSCSS prefers classes over tags). Helpers carry no underscore.
 
 ### CUBE CSS (Andy Bell)

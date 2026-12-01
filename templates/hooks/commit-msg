@@ -1,6 +1,10 @@
 #!/bin/sh
 # Conventional Commits for the subject line: type(scope): subject, lowercase, no trailing period.
 # Install: npx ds7 hooks (or copy to .git/hooks/commit-msg and make it executable).
+if grep -Eiq '^[[:space:]]*(co-authored-by|signed-off-by|claude-session)[[:space:]]*:|generated with' "$1"; then
+  echo "commit-msg: attribution lines are not allowed"
+  exit 1
+fi
 subject=$(head -n 1 "$1")
 case "$subject" in
   Merge\ *|Revert\ *|fixup!\ *|squash!\ *) exit 0 ;;

@@ -83,7 +83,7 @@ Every setting of these commands, with its default and its off switch, is in `CON
 ### 2.6 Repository Hygiene & Zero Repo Bloat
 - **Rule:** Raw development intake media, PSD/AI source files, OS artifacts (`.DS_Store`), and temporary test previews must never be tracked in the Git tree.
 - `ds7 check` verifies that `docs/BRAND.md` is present and flags forbidden extensions (`.tmp`, `.psd`, `.raw`, `.cr2`, `.nef`) and `.DS_Store` files in `app/`, `public/` and `docs/`.
-- `ds7 doctor` adds two checks on the standard itself: `ds7/` must not be a git clone of the DS7 source, and `.gitignore` must not hide it.
+- `ds7 doctor` checks the standard source: `ds7/` must not be a git clone of DS7, the source metadata must not be ignored, and package mode must resolve the lockfile-installed dependency.
 
 ---
 

@@ -3,14 +3,21 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { rmSync, writeFileSync } from 'node:fs';
-import { bare, project, cli, read, has, edit, put } from './helpers.mjs';
+import { bare, cli, read, has, edit, put } from './helpers.mjs';
 
 const FILE = '02-design-system/NAMING-CONVENTIONS.md';
 const LINE = '\nLocal rule: roots have no family prefix.\n';
 const gitRepo = (dir) => spawnSync('git', ['init', '-q'], { cwd: dir });
+const vendoredProject = (t) => {
+  const dir = bare(t);
+  put(dir, 'ds7/SOURCE', 'vendored\n');
+  const r = cli(dir);
+  if (r.status !== 0) throw new Error(`init failed:\n${r.out}`);
+  return dir;
+};
 
 test('init writes the checksums of the vendored files', (t) => {
-  const dir = project(t);
+  const dir = vendoredProject(t);
   assert.match(read(dir, 'ds7/FILES'), new RegExp(`^[0-9a-f]{16} {2}${FILE}$`, 'm'));
 });
 
@@ -34,7 +41,7 @@ test('init names the dev address after the package and keeps customized scripts'
 });
 
 test('update saves a local edit that no patch carries before it replaces the file', (t) => {
-  const dir = project(t);
+  const dir = vendoredProject(t);
   edit(dir, `ds7/${FILE}`, (s) => s + LINE);
   const r = cli(dir, ['update']);
   assert.match(r.out, /had a local edit that no patch carries/);
@@ -43,7 +50,7 @@ test('update saves a local edit that no patch carries before it replaces the fil
 });
 
 test('patch records an edit and update applies it again', (t) => {
-  const dir = project(t);
+  const dir = vendoredProject(t);
   gitRepo(dir);
   edit(dir, `ds7/${FILE}`, (s) => s + LINE);
   const p = cli(dir, ['patch', FILE]);
@@ -57,7 +64,7 @@ test('patch records an edit and update applies it again', (t) => {
 });
 
 test('init writes the custom layer starter and update creates it in an older project', (t) => {
-  const dir = project(t);
+  const dir = vendoredProject(t);
   assert.match(read(dir, 'ds7/local/CUSTOM-LAYER.md'), /Custom layer of this project/);
   rmSync(`${dir}/ds7/local/CUSTOM-LAYER.md`);
   const r = cli(dir, ['update']);
@@ -69,7 +76,7 @@ test('init writes the custom layer starter and update creates it in an older pro
 });
 
 test('update --no-patches leaves the patches unapplied and still saves a local edit', (t) => {
-  const dir = project(t);
+  const dir = vendoredProject(t);
   gitRepo(dir);
   edit(dir, `ds7/${FILE}`, (s) => s + LINE);
   assert.equal(cli(dir, ['patch', FILE]).status, 0);
@@ -82,7 +89,7 @@ test('update --no-patches leaves the patches unapplied and still saves a local e
 });
 
 test('update.patches "off" in ds7.config.json does the same without the flag', (t) => {
-  const dir = project(t);
+  const dir = vendoredProject(t);
   gitRepo(dir);
   edit(dir, `ds7/${FILE}`, (s) => s + LINE);
   assert.equal(cli(dir, ['patch', FILE]).status, 0);
@@ -94,7 +101,7 @@ test('update.patches "off" in ds7.config.json does the same without the flag', (
 });
 
 test("update runs the project's own @ai.all/ui, not the copy bundled with DS7", (t) => {
-  const dir = project(t);
+  const dir = vendoredProject(t);
   put(
     dir,
     'node_modules/@ai.all/ui/bin/ui.js',

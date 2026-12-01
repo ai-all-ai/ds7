@@ -21,9 +21,9 @@ Preview and staging use the same build as production. Only the environment varia
 ### Containerized Deployment (Docker)
 For environments requiring containerized execution, DS7 provides multi-stage starter files (`templates/Dockerfile` and `templates/compose.yml`):
 - **Stage 1 (Builder):** Uses `node:22-alpine` to install dependencies and run `npm run generate`. Only `generate` is accepted, and the stage checks that `index.html` exists: a failed generation fails the image build instead of shipping an image without pages.
-- **Stage 2 (Runner):** `nginx:alpine` with `ds7/templates/nginx.conf`: pre-compressed files, the site's `404.html` with status 404, cache and security headers (`03-performance-web-vitals/DELIVERY-AND-CACHING.md`).
+- **Stage 2 (Runner):** `nginx:alpine` with the installed package's `node_modules/@ai.all/ds7/templates/nginx.conf`: pre-compressed files, the site's `404.html` with status 404, cache and security headers (`03-performance-web-vitals/DELIVERY-AND-CACHING.md`).
 - **Run command:** `docker compose up -d` mapping the project's port specified in `docs/BRAND.md`.
-- Copy `templates/Dockerfile` and `templates/compose.yml` to the project root. The Dockerfile reads `nginx.conf` from the vendored `ds7/templates/`, so `ds7 update` keeps the server configuration current; a project that needs its own copies the file and changes the `COPY` line.
+- Copy `templates/Dockerfile` and `templates/compose.yml` from `node_modules/@ai.all/ds7/` to the project root. The Dockerfile reads the Nginx configuration from the installed package; update the dependency to receive upstream changes. A project that needs its own configuration can copy the file and change the `COPY` line.
 
 ### A server without Docker
 

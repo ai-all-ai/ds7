@@ -75,10 +75,12 @@ test('init keeps a script the project already has', (t) => {
   assert.equal(JSON.parse(read(dir, 'package.json')).scripts.audit, 'my-own-audit');
 });
 
-test('init scaffolds docs/BRAND.md, the Makefile and the ds5 entry of .gitignore', (t) => {
+test('init scaffolds docs/BRAND.md and the Makefile without adding a legacy DS5 media path', (t) => {
   const dir = project(t);
   assert.ok(has(dir, 'docs/BRAND.md') && has(dir, 'Makefile'));
-  assert.ok(read(dir, '.gitignore').includes('ds5/'));
+  const gitignore = read(dir, '.gitignore');
+  assert.ok(!gitignore.includes('ds5/'));
+  assert.ok(!gitignore.includes('.ds5/'));
 });
 
 test('init a second time keeps edited project files and lists each skill once', (t) => {

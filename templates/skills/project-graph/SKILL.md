@@ -5,7 +5,7 @@ description: Find what uses what, where a file belongs and what a change touches
 
 # Project graph
 
-Purpose: open only the files a task needs. The graph is generated from the source, so it costs a query instead of a tree of file reads (`ds7/08-token-optimization/TOKEN-STRATEGY.md`).
+Purpose: open only the files a task needs. The graph is generated from the source, so it costs a query instead of a tree of file reads ([DS7 token strategy](../../../node_modules/@ai.all/ds7/08-token-optimization/TOKEN-STRATEGY.md)).
 
 Trigger: any task that changes code, styles or text; before a search across the source folders; after a change that adds, removes, renames or re-links a file.
 

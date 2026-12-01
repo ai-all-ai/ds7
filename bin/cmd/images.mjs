@@ -73,7 +73,7 @@ async function variants() {
 // ---- optimize: the record keeps the size of the picture data (VP8, VP8L, ALPH chunks), so metadata changes do not matter
 function webpChunks(buf) {
   const out = [];
-  for (let i = 12; i + 8 <= buf.length; ) {
+  for (let i = 12; i + 8 <= buf.length;) {
     const size = buf.readUInt32LE(i + 4);
     out.push({ type: buf.toString('latin1', i, i + 4), data: buf.subarray(i + 8, i + 8 + size) });
     i += 8 + size + (size & 1);
@@ -231,7 +231,7 @@ function cleanWebp(file, buf, wantXmp) {
 function cleanPng(buf) {
   const drop = new Set(['caBX', 'tEXt', 'iTXt', 'zTXt', 'eXIf']);
   const parts = [buf.subarray(0, 8)];
-  for (let i = 8; i + 12 <= buf.length; ) {
+  for (let i = 8; i + 12 <= buf.length;) {
     const size = buf.readUInt32BE(i);
     if (!drop.has(buf.toString('latin1', i + 4, i + 8))) parts.push(buf.subarray(i, i + 12 + size));
     i += 12 + size;

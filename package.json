@@ -1,7 +1,7 @@
 {
   "name": "@ai.all/ds7",
-  "version": "2.10.0",
-  "description": "AI-ready architecture standard for web projects: brand-first foundations, Atomic Design and agent rules in one place",
+  "version": "2.11.0",
+  "description": "Engineering standards, architecture guidance, templates, and quality checks for web projects",
   "keywords": [
     "architecture",
     "design-system",
@@ -32,6 +32,7 @@
   },
   "files": [
     "bin/",
+    "brand/",
     "01-architecture/",
     "02-design-system/",
     "03-performance-web-vitals/",
@@ -42,6 +43,7 @@
     "08-token-optimization/",
     "09-security-errors/",
     "10-operations/",
+    "docs/",
     "templates/",
     "examples/",
     "ALL.md",
@@ -54,8 +56,8 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@ai.all/aiall": "^1.0.0",
-    "@ai.all/ui": "^0.4.0-beta.1"
+    "@ai.all/aiall": "^1.1.0",
+    "@ai.all/ui": "^0.4.0-beta.4"
   },
   "peerDependencies": {
     "playwright": ">=1.40",
@@ -83,8 +85,8 @@
   "scripts": {
     "test": "node scripts/test.mjs",
     "test:one": "node --test",
-    "format": "npx --yes prettier@3.6.2 --write \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
-    "format:check": "npx --yes prettier@3.6.2 --check \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
+    "format": "npx --yes prettier@3.10.1 --write \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
+    "format:check": "npx --yes prettier@3.10.1 --check \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
     "prepublishOnly": "npm run format:check && npm test",
     "verify": "npm run format:check && npm test && npm pack --dry-run"
   }

@@ -1,6 +1,6 @@
 # DS7 static site on Caddy 2.6 or later: HTTPS certificates, HTTP/2 and HTTP/3 are automatic.
 # Serves the output of `nuxt generate` (deployed to /var/www/<site>/current, see 10-operations/DEPLOYMENT.md section 5).
-# Rules and reasons: ds7/03-performance-web-vitals/DELIVERY-AND-CACHING.md and ds7/09-security-errors/SECURITY-AND-ERRORS.md.
+# Rules and reasons: node_modules/@ai.all/ds7/03-performance-web-vitals/DELIVERY-AND-CACHING.md and node_modules/@ai.all/ds7/09-security-errors/SECURITY-AND-ERRORS.md.
 # Replace [example.com] and the root path.
 
 # Baseline security headers, used for normal responses and for the 404 page.

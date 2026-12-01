@@ -3,7 +3,7 @@
 > **How it fits with AI-ALL.** [AI-ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) creates the agent entrypoints and the routing file, and keeps them in sync. This document is delivered to agents as the `ds7` pack of AI-ALL. AI-ALL works without DS7; for web projects, install both.
 
 
-Version 2.10.0. This is the **Nuxt/Vue reference implementation** of DS7, not the mandatory stack for every project. Choose independent CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md`. Agent routing is in `ALL.md`; this file describes the Nuxt layout and its quality gates.
+Version 2.11.0. This is the **Nuxt/Vue reference implementation** of DS7, not the mandatory stack for every project. Choose independent CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md`. Agent routing is in `ALL.md`; this file describes the Nuxt layout and its quality gates.
 
 ---
 
@@ -60,13 +60,15 @@ project-root/
 | Role | Format | Example |
 |---|---|---|
 | Base component | short kebab-case | `.btn`, `.hero`, `.model-card` |
-| Inner part | short name under the root, only when the tag is not enough | `.model-card .body` |
+| Inner part | short name under its owning part, only when the tag is not enough | `.model-card > .body` |
 | Modifier | separate class with a leading dash | `.-hor`, `.-sm`, `.-dark`, `.-compact` |
 | State | native, ARIA or `data-state` | `:disabled`, `[aria-expanded='true']`, `[data-state='loading']` |
 | Theme | `data-theme` on any element | `[data-theme='dark']` |
 | Page context | class on `<body>` | `body.page-home` |
 
 Full rules: `02-design-system/CSS-CONVENTIONS.md`. Older projects use `is-` state classes (`.is-open`). `guard.stateClasses` decides how `ds7 guard` treats them: `"warn"` (default) lists them as advice, `"deny"` fails, `"allow"` stays silent.
+
+For DS Native Contextual CSS, direct child parts use `>` and nested selectors follow the component-owned DOM hierarchy. Keep class names concise and role-based; do not repeat root, page or ancestor context. Keep small declaration groups on one line when readable.
 
 ---
 

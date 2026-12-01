@@ -25,10 +25,10 @@ test('doctor tells a project on an older standard to update', (t) => {
   assert.match(r.text, new RegExp(`2\\.3\\.0.*${version.replace(/\./g, '\\.')}`));
 });
 
-test('doctor tells a folder without ds7 to run init', (t) => {
+test('doctor tells a folder without a local standard to run init', (t) => {
   const r = row(bare(t), 'standard');
   assert.equal(r.state, 'todo');
-  assert.match(r.text, /not installed/);
+  assert.match(r.text, /not initialized/);
 });
 
 test('doctor reports a missing ds7.config.json and says Gate 5 is off', (t) => {

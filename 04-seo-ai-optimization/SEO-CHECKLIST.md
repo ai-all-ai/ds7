@@ -69,7 +69,7 @@ Good limits at the 75th percentile of real visits: LCP 2.5 s, INP 200 ms, CLS 0.
 
 ## 6. Local SEO (for a business with a local audience)
 
-NAP consistency, reviews, service areas and trust signals are in `GOOGLE-LOCAL-EEAT.md`. What needs facts from the owner, never invented and never written into `ds7/`:
+NAP consistency, reviews, service areas and trust signals are in `GOOGLE-LOCAL-EEAT.md`. What needs facts from the owner, never invented and never written into DS7's general documentation:
 
 1. A Google Business Profile with the same name, categories, service area, hours and phone as the site; link the site from it and it from the site.
 2. One page per service and per city served, each with its own primary query, written for people, not a template with the city name swapped.

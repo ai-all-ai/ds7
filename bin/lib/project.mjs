@@ -64,7 +64,7 @@ export function listFiles() {
 const esc = (s) => s.replace(/[.+^$()|[\]\\?]/g, '\\$&');
 const source = (pattern) => {
   let re = '';
-  for (let i = 0; i < pattern.length; ) {
+  for (let i = 0; i < pattern.length;) {
     const c = pattern[i];
     if (c === '*' && pattern[i + 1] === '*') {
       if (pattern[i + 2] === '/') {
