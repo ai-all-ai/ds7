@@ -146,7 +146,7 @@ Native nesting is parsed by the browser, not compiled like Sass. These rules fol
   display: grid;
   gap: var(--space-3);
 
-  @media (width <= 1024px) {
+  @media (--bp-lg-max) {
     grid-template-columns: minmax(0, 1fr);
   }
 }

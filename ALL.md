@@ -117,7 +117,7 @@ Full rules, with before and after examples: `02-design-system/CSS-CONVENTIONS.md
 ## 4. Responsive layout
 
 - **Components** size themselves with `container-type: inline-size` and `@container`, so they work in any slot.
-- **Viewport layout:** use the five base thresholds in `TOKENS-SPEC.md` section 9 (480, 768, 1024, 1280, 1440 px) where they fit. Prefer `width >= N` for mobile-first steps and half-open ranges for exclusive bands. Content-driven container thresholds may differ. Keep JavaScript thresholds aligned with the project source when JavaScript needs them.
+- **Viewport layout:** use the five default thresholds in `TOKENS-SPEC.md` section 9 (480, 768, 1024, 1280, 1440 px) where they fit. Keep viewport widths in one machine-readable project source; generate CSS `@custom-media` aliases and the JavaScript `matchMedia` helper from it. Preprocess custom media before browser delivery; CSS custom properties do not work in media conditions. Prefer mobile-first minimum conditions and generated half-open aliases for exclusive bands. Content-driven container thresholds may differ.
 - **Grids** that cannot fit on a phone switch to two columns below 1024 px, or to one column below 480 px. Check at 390, 820 and 1440 px.
 - **No horizontal scroll** on any page at 390 px. Side gutter is 16 px on phones.
 

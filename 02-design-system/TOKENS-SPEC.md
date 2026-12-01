@@ -178,27 +178,35 @@ A component reads its own variables with a fallback to a foundation token: `padd
 
 ## 9. Breakpoints
 
-The DS Native Contextual profile has five base **viewport** breakpoints. Use the thresholds a layout needs; do not add a media query at every threshold by habit. Existing or alternative profiles may retain their own scale. Container queries can use content-driven widths, which need not match this viewport scale.
+The DS Native Contextual profile has five default **viewport** breakpoints. Use only the thresholds a layout needs; do not add a media query at every threshold by habit. Existing or alternative profiles may retain their own scale. Container queries can use content-driven widths, which need not match this viewport scale.
+
+| Name | Default width | Generated minimum / maximum aliases |
+| --- | --- | --- |
+| sm | 480 px | `--bp-sm-min` / `--bp-sm-max` |
+| md | 768 px | `--bp-md-min` / `--bp-md-max` |
+| lg | 1024 px | `--bp-lg-min` / `--bp-lg-max` |
+| xl | 1280 px | `--bp-xl-min` / `--bp-xl-max` |
+| 2xl | 1440 px | `--bp-2xl-min` / `--bp-2xl-max` |
+
+Keep all viewport widths in one machine-readable project source. Generate the CSS `@custom-media` aliases and any JavaScript `matchMedia` helper from that source; do not repeat numeric thresholds in hand-maintained CSS or JavaScript. CSS custom properties (`var()`) cannot be used in media conditions. The build must transform `@custom-media` before the CSS reaches browsers, for example with `postcss-custom-media`.
 
 ```css
-:root {
-  --bp-sm: 480px;   /* large phone */
-  --bp-md: 768px;   /* tablet portrait */
-  --bp-lg: 1024px;  /* tablet landscape, small laptop: multi-column grids collapse below this */
-  --bp-xl: 1280px;  /* desktop layout */
-  --bp-2xl: 1440px; /* wide screens */
+@custom-media --bp-sm-min (width >= 480px);
+@custom-media --bp-sm-max (width <= 480px);
+@custom-media --bp-md-min (width >= 768px);
+@custom-media --bp-lg-max (width <= 1024px);
+
+.model-list {
+  display: grid;
+  grid-template-columns: 1fr;
+
+  @media (--bp-md-min) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 ```
 
-| Name | Width | `@media` |
-| --- | --- | --- |
-| sm | 480 px | `(width >= 480px)` |
-| md | 768 px | `(width >= 768px)` |
-| lg | 1024 px | `(width >= 1024px)` |
-| xl | 1280 px | `(width >= 1280px)` |
-| 2xl | 1440 px | `(width >= 1440px)` |
-
-The values are literal in `@media` because `var()` does not work in media conditions; CSS custom properties document the scale, they do not drive the queries. For mobile-first overrides use overlapping minimum conditions such as `(width >= 768px)`. For **exclusive bands** use half-open ranges such as `(480px <= width < 768px)` and `(width < 480px)` so fractional widths have no gap. `(width <= 767px)` followed by `(width >= 768px)` leaves 767.5px uncovered. Older `min-width`/`max-width` syntax is allowed when browser targets require it. A JavaScript module that genuinely needs viewport thresholds must share the project's values and avoid `window` at module import time. `sizes` may use its broadly supported media syntax. Do not reject content-driven container thresholds or intrinsic layouts merely because their numbers differ. Test viewport boundaries, zoom, text enlargement and container resizing; width is not a device category.
+For **exclusive bands**, generate named aliases from the same source, using half-open ranges so fractional widths have no gap. For example, `(width <= 767px)` followed by `(width >= 768px)` leaves 767.5px uncovered. Older `min-width`/`max-width` syntax is allowed when browser targets require it. A JavaScript module that genuinely needs viewport thresholds must use the shared helper and avoid accessing `window` at module import time. HTML `sizes` cannot use custom-media aliases; generate its literal media conditions from the same values. Do not reject content-driven container thresholds or intrinsic layouts merely because their numbers differ. Test viewport boundaries, zoom, text enlargement, and container resizing; width is not a device category.
 
 
 ---
