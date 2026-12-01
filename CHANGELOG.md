@@ -4,6 +4,10 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Changed
+- Clarify DS Native Contextual CSS conventions: concise role-based class names, child-boundary selectors for owned markup, nesting that follows DOM structure, and compact declarations when readable. Caller-owned slots and nested components remain style boundaries.
+- Clarify documentation ownership: DS7 is the source for general rules; project files hold only local facts and deltas. Record dependency-resolved docs as a target that needs a compatible DS7/AI-ALL migration; current init/update still vendor a versioned snapshot.
+
 ## [2.10.0] — 2026-11-28
 
 ### Added

@@ -90,9 +90,9 @@ Gate 3 reads `.ts` and `.js` locale files with a small tokenizer: words inside s
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `update.patches` | `"apply"` | `"off"` never applies the patches in `ds7/local/patches/` after an update: the vendored files stay as the package ships them and the patches stay where they are, unapplied. For a project that changed a lot and carries its difference as text in `ds7/local/CUSTOM-LAYER.md`. `ds7 update --no-patches` does the same for one run. |
+| `update.patches` | `"apply"` | Legacy vendored projects: `"off"` never applies patches in `ds7/local/patches/` after an update. For a project that changed a lot, carry its difference as text in `ds7/local/CUSTOM-LAYER.md`. `ds7 update --no-patches` does the same for one run. |
 
-A local edit of a vendored file that no patch carries is always saved to `ds7/local/edited/` first, so nothing is lost either way.
+A local edit of a legacy vendored file that no patch carries is always saved to `ds7/local/edited/` first, so nothing is lost either way.
 
 ## seo (`ds7 audit seo`)
 

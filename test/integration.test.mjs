@@ -15,7 +15,7 @@ const init = (t) => {
   return p;
 };
 
-test('the pack manifest names the version and a document that exists for every directive', (t) => {
+test('the pack manifest names the version and links each directive to the installed package', (t) => {
   const { dir } = init(t);
   const manifest = JSON.parse(read(dir, 'ds7/aiall-pack.json'));
   assert.equal(manifest.name, '@ai.all/ds7');
@@ -31,7 +31,7 @@ test('the pack routes agents to the SEO checklist and the token strategy', (t) =
   assert.ok(docs.some((d) => d.endsWith('08-token-optimization/TOKEN-STRATEGY.md')));
 });
 
-test('init enables the ds7 and ui packs and writes the version file', (t) => {
+test('init enables the ds7 and ui packs and records package-source mode', (t) => {
   const { dir } = init(t);
   assert.deepEqual(JSON.parse(read(dir, '.ai/aiall.json')).packs, [
     'aiall-core',
@@ -39,6 +39,7 @@ test('init enables the ds7 and ui packs and writes the version file', (t) => {
     'ui/aiall-pack.json',
   ]);
   assert.equal(read(dir, 'ds7/VERSION').trim(), version);
+  assert.equal(read(dir, 'ds7/SOURCE').trim(), 'package');
 });
 
 test('installed DS7 supplies and initializes UI without a direct UI dependency', (t) => {
@@ -55,17 +56,20 @@ test('installed DS7 supplies and initializes UI without a direct UI dependency',
 test('init links the ds7 rules from the root ALL.md and AI-ALL accepts the result', (t) => {
   const p = init(t);
   const all = read(p.dir, 'ALL.md');
-  assert.ok(all.includes('<!-- aiall:begin packs -->') && all.includes('ds7/ALL.md'));
+  assert.ok(
+    all.includes('<!-- aiall:begin packs -->') && all.includes('node_modules/@ai.all/ds7/ALL.md'),
+  );
   assert.ok(all.includes('ui/ALL.md'), 'the ui pack is linked too');
   // the ui pack is installed from npm with DS7, and AI-ALL accepts every link of both packs
   assert.equal(cli(p.dir, ['check', '--path', p.dir], p.aiall).status, 0);
 });
 
-test('init does not create ALL.project.md and does create the security and operations docs', (t) => {
+test('init does not create a local copy of the standard or ALL.project.md', (t) => {
   const { dir } = init(t);
   assert.ok(!has(dir, 'ALL.project.md'));
-  assert.ok(has(dir, 'ds7/09-security-errors/SECURITY-AND-ERRORS.md'));
-  assert.ok(has(dir, 'ds7/10-operations/DEPLOYMENT.md'));
+  assert.ok(!has(dir, 'ds7/ALL.md'));
+  assert.ok(!has(dir, 'ds7/09-security-errors/SECURITY-AND-ERRORS.md'));
+  assert.ok(!has(dir, 'ds7/10-operations/DEPLOYMENT.md'));
 });
 
 test('guard and check pass on a fresh install', (t) => {
@@ -81,14 +85,30 @@ test('init a second time does not list the pack twice', (t) => {
   assert.equal(read(p.dir, '.ai/aiall.json'), before);
 });
 
-test('update restores the standard and keeps project text outside the packs block', (t) => {
+test('update refreshes package-source links and keeps project text outside the packs block', (t) => {
   const p = init(t);
   edit(p.dir, 'ALL.md', (s) => `${s}\n\n## Project values\n\nCUSTOM PROJECT TEXT\n`);
-  put(p.dir, 'ds7/ALL.md', 'stale standard');
+  edit(p.dir, 'ds7/aiall-pack.json', (s) =>
+    s.replace('node_modules/@ai.all/ds7/ALL.md', 'node_modules/@ai.all/ds7/STALE.md'),
+  );
   assert.equal(cli(p.dir, ['update'], p.ds7).status, 0);
-  assert.ok(read(p.dir, 'ds7/ALL.md').includes('DS7 Projects'));
+  assert.ok(read(p.dir, 'ds7/aiall-pack.json').includes('node_modules/@ai.all/ds7/ALL.md'));
   assert.ok(read(p.dir, 'ALL.md').includes('CUSTOM PROJECT TEXT'));
+  assert.ok(!has(p.dir, 'ds7/ALL.md'));
   assert.equal(cli(p.dir, ['check', '--path', p.dir], p.aiall).status, 0);
+});
+
+test('migrate preserves edited vendored docs before switching to package-source links', (t) => {
+  const p = init(t);
+  put(p.dir, 'ds7/SOURCE', 'vendored\n');
+  put(p.dir, 'ds7/ALL.md', '# Project-specific legacy edit\n');
+  put(p.dir, 'ds7/FILES', '# unavailable legacy checksums\n');
+  const r = cli(p.dir, ['migrate'], p.ds7);
+  assert.equal(r.status, 0, r.out);
+  assert.equal(read(p.dir, 'ds7/SOURCE').trim(), 'package');
+  assert.equal(read(p.dir, 'ds7/local/legacy-standard/ALL.md'), '# Project-specific legacy edit\n');
+  assert.ok(!has(p.dir, 'ds7/ALL.md'));
+  assert.ok(read(p.dir, 'ALL.md').includes('node_modules/@ai.all/ds7/ALL.md'));
 });
 
 test('update warns about a DS7 1.x ALL.project.md and leaves it in place', (t) => {

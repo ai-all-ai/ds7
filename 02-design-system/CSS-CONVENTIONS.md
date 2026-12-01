@@ -14,15 +14,17 @@ The words follow [RFC 2119](https://www.rfc-editor.org/rfc/rfc2119): MUST is a r
 1. Use semantic HTML first: the right element (`button`, `a`, `nav`, `h2`, `ul`, `figure`, `dialog`, `details`) before a class or ARIA.
 2. Meet WCAG 2.2 AA: contrast, a visible focus style, keyboard access, a name for every control, `prefers-reduced-motion` respected, no horizontal scroll at 390 px.
 3. Take colour, type, spacing, radius, border, shadow and motion values from tokens (`var(--…)`), not raw values in components.
-4. Keep a component's styles inside its boundary: its selectors start at its root class.
-5. Express a state once, with the mechanism made for it (section 7).
+4. Keep a component's styles inside its boundary: its selectors start at its root class. For a direct child part in markup the component owns, use `>`; do not use a broad descendant selector for it.
+5. Keep selectors within the owned DOM hierarchy. Do not reach into another component or caller-owned slot; expose a modifier or custom property instead.
+6. Express a state once, with the mechanism made for it (section 7).
 
 **SHOULD**
-1. Short root names and dash modifiers (`.btn.-sm`), inner parts nested under the root (section 1).
-2. Native CSS Nesting for parts, modifiers and states of one component, not nested deeply, with flat HTML (section 3).
-3. Vary a component through custom properties with inline fallbacks, so a parent or a theme can set them (section 5).
-4. Before writing new CSS, reuse what exists (section 9).
-5. Solve priority with order, `@layer`, inheritance and modifiers instead of `!important` (section 8).
+1. Concise role-based root and part names without repeated root, page or ancestor context; dash modifiers (`.btn.-sm`) name only the difference (section 1).
+2. Native CSS Nesting for parts, modifiers and states of one component; nesting follows the owned markup, with flat HTML (section 3).
+3. Keep short declaration groups on one line when readable; let selector nesting express structure rather than compressing selectors or markup.
+4. Vary a component through custom properties with inline fallbacks, so a parent or a theme can set them (section 5).
+5. Before writing new CSS, reuse what exists (section 9).
+6. Solve priority with order, `@layer`, inheritance and modifiers instead of `!important` (section 8).
 
 **MAY**
 1. Flat selectors where they are simpler than nesting.
@@ -47,7 +49,7 @@ There is no closed dictionary of names, no limit on nesting depth and no rule th
 |---|---|---|
 | Root | short kebab-case, one or two words | `.btn`, `.hero`, `.model-card`, `.info-block` |
 | Modifier | separate class with a leading dash; says only what differs from the base | `.-hor`, `.-sm`, `.-dark`, `.-compact` |
-| Part | short name, written inside its root, only when the tag is not enough | `.model-card .body`, `.title`, `.desc`, `.img` |
+| Part | short name, scoped under its owning part, only when the tag is not enough | `.model-card > .body`, `.body > .title`, `.desc`, `.img` |
 | State | native, ARIA or `data-state` (section 7) | `:disabled`, `[aria-expanded='true']`, `[data-state='loading']` |
 | Theme | `data-theme` on any element | `[data-theme='dark']` |
 | Page context | class on `<body>` | `body.page-home` |
@@ -55,7 +57,8 @@ There is no closed dictionary of names, no limit on nesting depth and no rule th
 - **The base class is complete.** `<button class="btn">` renders the ordinary look and size; add a modifier only for a real difference.
 - **A modifier is a separate class.** `.btn.-sm`, never `.btn-sm`: a word appended to a root makes a new name instead of a variant (`ds7 guard` reports the common ones, `guard.suffixes` in `CONFIG.md`).
 - **A modifier names the difference**, by meaning or role rather than by raw value: `-dark`, `-accent`, `-hor`, not `-red` or `-padding-8`. Choose one size scale per project (`-sm`/`-lg` or `-small`/`-big`) and keep it.
-- **A part name describes the part** and never repeats the root: `.model-card .title`, not `.model-card-title` or `.model-card__title`. The same part name may appear in other components, because it is always scoped under its root.
+- **A part name describes only the part** and never repeats the root or its path: `.model-card > .body > .title`, not `.model-card-title`, `.product-card__title` or `.catalog-product-card-title`. The same short part name may appear in other components when it remains scoped under its owning part.
+- **Use the shortest clear name, not a fixed character limit.** Prefer semantic tags and native states over classes; add a part class only when the tag or attribute does not identify the styling target. Do not bake a page, ancestor or component hierarchy into a class name.
 - **Avoid part names that are also a root** elsewhere in the project or a utility of a tool the project uses (`icon`, `grid`, `block`, `step`): a nested rule would also hit that component.
 
 Before and after:
@@ -87,8 +90,9 @@ Why: the HTML is half the size, the class list reads like the design ("model car
 ## 2. Roots and boundaries
 
 - A root is the component's outer element and carries the component's one root class.
-- Every selector of a component starts at its root, so the component cannot leak into a neighbour.
-- When a component can contain other components (a card in a list, a form in a modal), reach its parts with the child selector (`> .title`), so a rule cannot reach into the nested component (RSCSS).
+- Every component selector starts at that root. A direct child part in markup the component owns is selected with `>` (`.card > .title`), never a broad `.card .title`.
+- For deeper parts, follow the DOM hierarchy from the nearest owned part (`.card > .body > .title`). A flat selector is fine when clearer, but it keeps the same child boundaries.
+- Slots and nested components are caller-owned boundaries: do not assume or style their internals. Use a public modifier, custom property or slot contract instead.
 - A component does not style the inside of another component. It sets that component's custom properties or a modifier on it (section 5).
 - Margins between components belong to the parent layout (a stack, a grid), not to the component itself, so it fits in any slot.
 
@@ -100,27 +104,18 @@ Native CSS Nesting is the recommended syntax: parts, modifiers, states and conta
 
 ```css
 .model-card {
-  display: grid;
-  gap: var(--card-gap, var(--space-3));
-  padding: var(--card-p, var(--space-4));
-  background: var(--card-bg, var(--color-surface));
+  display: grid; gap: var(--card-gap, var(--space-3)); padding: var(--card-p, var(--space-4)); background: var(--card-bg, var(--color-surface));
 
-  img {
-    inline-size: 100%;
-    border-radius: var(--radius-md);
+  > img { inline-size: 100%; border-radius: var(--radius-md); }
+
+  > .body {
+    min-inline-size: 0;
+    > .title { font: var(--text-lead) / 1.2 var(--font-display); }
   }
 
-  .title {
-    font: var(--text-lead) / 1.2 var(--font-display);
-  }
+  &.-hor { grid-template-columns: minmax(8rem, 1fr) 2fr; }
 
-  &.-hor {
-    grid-template-columns: minmax(8rem, 1fr) 2fr;
-  }
-
-  &:focus-within {
-    outline: 2px solid var(--color-accent);
-  }
+  &:focus-within { outline: 2px solid var(--color-accent); }
 }
 ```
 
@@ -134,7 +129,7 @@ Native CSS Nesting is the recommended syntax: parts, modifiers, states and conta
 <!-- after: one element per meaning; the CSS needs .card p -->
 <article class="card"><p>…</p></article>
 ```
-- **Flat is fine.** `.model-card .title {}` is the same selector as the nested form. Use it where it is simpler, for example a single rule or a project without nesting.
+- **Flat is fine.** `.model-card > .title {}` is the same selector as the nested form. Keep `>` for a direct child even in a flat selector; use a descendant only when the target is genuinely deeper and its boundary is intentional.
 - **`&` is the root.** `&.-hor` is a modifier on the root; `& .title` and `.title` are both descendants; `.page-home &` puts a context before the root.
 
 ### How the browser reads nesting
@@ -161,7 +156,7 @@ Native nesting is parsed by the browser, not compiled like Sass. These rules fol
 
 ### Specificity
 
-- Count the selectors that actually contribute specificity, not the indentation: `.model-card .body .title` is (0,3,0), while `.model-card :where(.body .title)` is (0,1,0). `:where()` contributes zero; `:is()` takes its most specific argument. An id in a parent list can raise the weight of every nested branch.
+- Count the selectors that actually contribute specificity, not the indentation: `.model-card > .body > .title` is (0,3,0), while `.model-card > :where(.body) > :where(.title)` is (0,1,0). `:where()` contributes zero; `:is()` takes its most specific argument. An id in a parent list can raise the weight of every nested branch.
 - A nested rule under a selector list takes the highest specificity of the list, like `:is()`: `.card, #promo { > h2 {} }` has (1,0,1) for the nested rule even on `.card`. Do not flatten or split it without checking the cascade.
 - Use `:where()` for defaults that should be easy to override (its own specificity is 0) and `:is()` when the argument's weight should stay. `&.-lg` targets the same root; `.-lg` without `&` targets a descendant. `& + &` and `& ~ &` target adjacent/following sibling roots, but parent `gap` is usually simpler for layout spacing.
 
@@ -291,7 +286,7 @@ One state, one mechanism, in this order:
 ```
 
 ```css
-.menu-btn[aria-expanded='true'] .icon { rotate: 180deg; }
+.menu-btn[aria-expanded='true'] > .icon { rotate: 180deg; }
 ```
 
 Projects that already use `is-*` or dash modifiers for state keep them; `guard.stateClasses` decides whether `ds7 guard` stays silent, advises or fails (`CONFIG.md`).
@@ -400,8 +395,8 @@ Sidebar, Switcher, Frame, Reel and Imposter follow the same source when a projec
   container-type: inline-size;
 
   @container (width < 20rem) {
-    .body { padding: var(--space-2); }
-    .title { font-size: var(--text-base); }
+    > .body { padding: var(--space-2); }
+    > .body > .title { font-size: var(--text-base); }
   }
 }
 ```
@@ -454,12 +449,9 @@ Nothing here forces a project to migrate. A project on BEM, Tailwind or another 
   gap: var(--space-2);
   border-bottom: var(--border-w, 1px) solid var(--tabs-line, var(--color-line));
 
-  button {
-    padding: var(--space-2) var(--space-3);
-    color: var(--color-ink-600);
-  }
+  > button { padding: var(--space-2) var(--space-3); color: var(--color-ink-600); }
 
-  [aria-selected='true'] {
+  > button[aria-selected='true'] {
     color: var(--color-ink);
     box-shadow: inset 0 -2px 0 currentColor;
   }
@@ -467,9 +459,7 @@ Nothing here forces a project to migrate. A project on BEM, Tailwind or another 
   &.-pill {
     border-bottom: 0;
 
-    button {
-      border-radius: var(--radius-full);
-    }
+    > button { border-radius: var(--radius-full); }
   }
 }
 </style>

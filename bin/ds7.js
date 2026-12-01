@@ -1,17 +1,18 @@
 #!/usr/bin/env node
 'use strict';
 
-// DS7 CLI. Installs the DS7 standard into ds7/ and enables it as the `ds7`
-// pack of AI-ALL (@ai.all/aiall). The agent entrypoints and the root ALL.md
-// belong to AI-ALL; this CLI never writes them.
+// DS7 CLI. Links the installed standard from ds7/ and enables it as the `ds7`
+// pack of AI-ALL (@ai.all/aiall). The agent entrypoints and root ALL.md belong
+// to AI-ALL; this CLI never writes them.
 //
 // Usage: npx @ai.all/ds7 [command]; `npx @ai.all/ds7 --help` lists the commands.
 //
 // Ownership:
-//   ds7/**                 the standard, vendored; overwritten by `update`
 //   ds7/aiall-pack.json    pack manifest, generated from this version; overwritten by `update`
+//   ds7/SOURCE             package or vendored mode; written by `init` and migration
 //   ds7/VERSION            installed version; written by `init` and `update`
-//   ds7/FILES              checksums of the shipped files, so `update` can keep local edits
+//   ds7/**                 legacy vendored standard; updated only in vendored mode
+//   ds7/FILES              legacy checksums used to preserve local edits during migration
 //   ds7/local/**           the project's own notes, custom layer and patches; never overwritten
 //   ALL.md (project root)  AI-ALL routing file; its packs block is managed by AI-ALL,
 //                          the text outside that block is the project's own
@@ -42,7 +43,7 @@ const PACK_REF = 'ds7/aiall-pack.json';
 
 const { version } = require(path.join(PKG, 'package.json'));
 
-// Folders that make up the standard (copied into ds7/).
+// Folders that make up the standard in legacy vendored projects.
 const DS7_DIRS = [
   '01-architecture',
   '02-design-system',
@@ -56,7 +57,7 @@ const DS7_DIRS = [
   '10-operations',
   'templates',
 ];
-// Root-level documents of the standard (copied into ds7/).
+// Root-level documents of the standard in legacy vendored projects.
 const DS7_FILES = ['README.md', 'SPEC.md', 'ALL.md', 'CONFIG.md', 'CHANGELOG.md'];
 
 // Collect every file under a folder of the package, as paths relative to PKG.
@@ -90,8 +91,62 @@ function copyOne(relFromPkg, destAbs, overwrite) {
   return true;
 }
 
-// Every file of the standard, as [relative path in package, destination].
-function standardFiles() {
+const SOURCE_FILE = path.join(DS7, 'SOURCE');
+const FILES_LIST = path.join(DS7, 'FILES');
+const PATCH_DIR = path.join(DS7, 'local', 'patches');
+const sha = (buf) => require('crypto').createHash('sha256').update(buf).digest('hex').slice(0, 16);
+const relInDs7 = (dest) => path.relative(DS7, dest).split(path.sep).join('/');
+
+function standardSource() {
+  if (fs.existsSync(SOURCE_FILE)) {
+    const source = fs.readFileSync(SOURCE_FILE, 'utf8').trim();
+    if (source === 'package' || source === 'vendored') return source;
+    throw Error(`Invalid DS7 source in ds7/SOURCE: ${source}`);
+  }
+  if (fs.existsSync(FILES_LIST) || fs.existsSync(path.join(DS7, 'ALL.md'))) return 'vendored';
+  return fs.existsSync(path.join(TARGET, 'node_modules/@ai.all/ds7/package.json'))
+    ? 'package'
+    : 'vendored';
+}
+
+function packageDocsVersion() {
+  const file = path.join(TARGET, 'node_modules/@ai.all/ds7/package.json');
+  if (!fs.existsSync(file)) return null;
+  const pkg = JSON.parse(fs.readFileSync(file, 'utf8'));
+  if (pkg.name !== '@ai.all/ds7' || typeof pkg.version !== 'string')
+    throw Error(`${relPath(TARGET, file)} is not a valid @ai.all/ds7 package`);
+  return pkg.version;
+}
+
+function packageDocsReady() {
+  let docsVersion;
+  try {
+    docsVersion = packageDocsVersion();
+  } catch (error) {
+    err(error.message);
+    process.exitCode = 1;
+    return false;
+  }
+  if (!docsVersion) {
+    err(
+      '@ai.all/ds7 is not installed in this project. Install it before linking package documentation.',
+    );
+    process.exitCode = 1;
+    return false;
+  }
+  if (docsVersion !== version) {
+    err(
+      `The CLI is v${version} but the documentation dependency is v${docsVersion}. Install the matching @ai.all/ds7 package first.`,
+    );
+    process.exitCode = 1;
+    return false;
+  }
+  return true;
+}
+
+// Every vendored file of the standard, as [relative path in package, destination].
+function standardFiles(source = 'vendored') {
+  if (source !== 'vendored') return [];
   const pairs = [];
   for (const dir of DS7_DIRS) {
     if (!fs.existsSync(path.join(PKG, dir))) continue;
@@ -101,9 +156,9 @@ function standardFiles() {
   return pairs;
 }
 
-// The pack manifest that AI-ALL reads.
-function packManifest() {
-  const doc = (p) => `ds7/${p}`;
+// The pack manifest that AI-ALL reads. The lockfile pins the package version.
+function packManifest(source = standardSource()) {
+  const doc = (p) => (source === 'package' ? `node_modules/@ai.all/ds7/${p}` : `ds7/${p}`);
   return {
     name: '@ai.all/ds7',
     version,
@@ -214,15 +269,20 @@ function packManifest() {
   };
 }
 
-function writePackManifest(overwrite) {
+function writePackManifest(overwrite, source = standardSource()) {
   const dest = path.join(DS7, 'aiall-pack.json');
   if (fs.existsSync(dest) && !overwrite) {
     skip(relPath(TARGET, dest));
     return;
   }
   fs.mkdirSync(DS7, { recursive: true });
-  fs.writeFileSync(dest, `${JSON.stringify(packManifest(), null, 2)}\n`);
+  fs.writeFileSync(dest, `${JSON.stringify(packManifest(source), null, 2)}\n`);
   ok(relPath(TARGET, dest));
+}
+
+function writeSource(source) {
+  fs.mkdirSync(DS7, { recursive: true });
+  fs.writeFileSync(SOURCE_FILE, `${source}\n`);
 }
 
 function writeVersion() {
@@ -234,11 +294,6 @@ function writeVersion() {
 // ds7/FILES lists the checksum of every file as the package shipped it. `ds7 update` uses it to tell a file the project edited
 // from one it never touched: an edit that no patch in ds7/local/patches carries is saved to ds7/local/edited/ before the file is
 // replaced, and the patches are applied again afterwards. `ds7 patch <file>` turns an edit into such a patch.
-const FILES_LIST = path.join(DS7, 'FILES');
-const PATCH_DIR = path.join(DS7, 'local', 'patches');
-const sha = (buf) => require('crypto').createHash('sha256').update(buf).digest('hex').slice(0, 16);
-const relInDs7 = (dest) => path.relative(DS7, dest).split(path.sep).join('/');
-
 function readFilesList() {
   if (!fs.existsSync(FILES_LIST)) return null;
   const map = new Map();
@@ -558,8 +613,20 @@ function ensureProjectFiles() {
       created.push([rel, dest.split(path.sep).join('/')]);
   }
   registerSkills(created);
+  registerProjectDocs();
   // The generated code map, so the docs that point at it are true from the first day.
   if (!fs.existsSync(path.join(TARGET, 'docs', 'SITE-GRAPH.md'))) runScript('graph', []);
+}
+
+function registerProjectDocs() {
+  const file = path.join(TARGET, 'ALL.md');
+  if (!fs.existsSync(file)) return;
+  const marker = '<!-- ds7:project-documents -->';
+  let text = fs.readFileSync(file, 'utf8');
+  if (text.includes(marker)) return;
+  text = `${text.trimEnd()}\n\n${marker}\n## Project documents\n\n- [Brand specification](docs/BRAND.md): source of truth for the site's visual identity and content requirements.\n`;
+  fs.writeFileSync(file, text);
+  ok('ALL.md: project documents linked');
 }
 
 // New starter skills are registered in the root ALL.md: in the "Project skills" table that AI-ALL writes, or in a section of their own.
@@ -703,10 +770,13 @@ async function cmdInit() {
   const devName = devLib.devName(pkgName);
   const devInfo = { port: devPort, name: devName, url: devLib.devUrl(devName, devPort) };
 
-  for (const [rel, dest] of standardFiles()) copyOne(rel, dest, false);
-  writePackManifest(false);
+  const source = standardSource();
+  if (source === 'package' && !packageDocsReady()) return;
+  for (const [rel, dest] of standardFiles(source)) copyOne(rel, dest, false);
+  writeSource(source);
+  writePackManifest(false, source);
   writeVersion();
-  if (!fs.existsSync(FILES_LIST)) writeFilesList();
+  if (source === 'vendored' && !fs.existsSync(FILES_LIST)) writeFilesList();
 
   console.log(`\n${C.yellow}Configuring AI-ALL…${C.reset}\n`);
   if (!runAiall(['init'])) {
@@ -768,6 +838,25 @@ function patchesOff(args) {
   return args.includes('--no-patches') || userConfig(TARGET).update?.patches === 'off';
 }
 
+function refreshProjectAfterUpdate() {
+  if (!runAiall(['sync'])) {
+    err('Sync failed. Run: npx @ai.all/aiall sync');
+    process.exitCode = 1;
+    return false;
+  }
+  if (!enablePack()) return false;
+  if (!setupUi('update')) {
+    process.exitCode = 1;
+    return false;
+  }
+  legacyWarnings();
+  ensureGitignore();
+  ensureBrandSpec();
+  ensureMakefile();
+  ensurePackageScripts();
+  return true;
+}
+
 function cmdUpdate(args = []) {
   console.log(`\n${C.yellow}Updating the standard to v${version}…${C.reset}\n`);
   const noPatches = patchesOff(args);
@@ -776,7 +865,22 @@ function cmdUpdate(args = []) {
     process.exitCode = 1;
     return;
   }
-  // keep what the project changed in the vendored files
+  const source = standardSource();
+  if (source === 'package') {
+    if (!packageDocsReady()) return;
+    writeSource(source);
+    writePackManifest(true, source);
+    writeVersion();
+    ensureCustomLayer();
+    if (!refreshProjectAfterUpdate()) return;
+    console.log(
+      `\n${C.green}Standard links updated to v${version}. See the release changelog for what changed.${C.reset}`,
+    );
+    info('The root ALL.md outside the aiall packs block was not changed.\n');
+    return;
+  }
+
+  // Keep what the project changed in legacy vendored files.
   const known = readFilesList();
   const carried = noPatches ? new Set() : patchedFiles();
   const saved = [];
@@ -790,32 +894,16 @@ function cmdUpdate(args = []) {
       fs.copyFileSync(dest, copy);
       saved.push(rel);
     }
-  for (const [rel, dest] of standardFiles()) copyOne(rel, dest, true);
-  writePackManifest(true);
+  for (const [rel, dest] of standardFiles(source)) copyOne(rel, dest, true);
+  writeSource(source);
+  writePackManifest(true, source);
   writeVersion();
   writeFilesList();
   const failed = noPatches ? [] : applyPatches();
   const skipped = noPatches ? patches() : [];
   ensureCustomLayer();
 
-  if (!runAiall(['sync'])) {
-    err('Sync failed. Run: npx @ai.all/aiall sync');
-    process.exitCode = 1;
-    return;
-  }
-  if (!enablePack()) {
-    process.exitCode = 1;
-    return;
-  }
-  if (!setupUi('update')) {
-    process.exitCode = 1;
-    return;
-  }
-  legacyWarnings();
-  ensureGitignore();
-  ensureBrandSpec();
-  ensureMakefile();
-  ensurePackageScripts();
+  if (!refreshProjectAfterUpdate()) return;
 
   for (const rel of saved)
     info(
@@ -840,6 +928,70 @@ function cmdUpdate(args = []) {
   console.log(
     `\n${C.green}Standard updated to v${version}. See ds7/CHANGELOG.md for what changed.${C.reset}`,
   );
+  info('The root ALL.md outside the aiall packs block was not changed.\n');
+}
+
+function cmdMigrate() {
+  if (!fs.existsSync(DS7)) {
+    err('ds7/ not found. Run `npx @ai.all/ds7` (init) first.');
+    process.exitCode = 1;
+    return;
+  }
+  if (standardSource() === 'package') {
+    if (!packageDocsReady()) return;
+    info('DS7 documentation already uses package-source links.');
+    return;
+  }
+  if (!packageDocsReady()) return;
+
+  const known = readFilesList();
+  const saved = [];
+  const preservedPatches = patches();
+  for (const [, dest] of standardFiles('vendored')) {
+    if (!fs.existsSync(dest)) continue;
+    const contents = fs.readFileSync(dest);
+    const relative = relInDs7(dest);
+    if (!known || !known.has(relative) || sha(contents) !== known.get(relative)) {
+      const base = path.join(DS7, 'local', 'legacy-standard', relative);
+      let copy = base;
+      if (fs.existsSync(copy)) {
+        const existing = fs.readFileSync(copy);
+        if (!existing.equals(contents)) copy = `${base}.${sha(contents)}`;
+      }
+      if (!fs.existsSync(copy)) {
+        fs.mkdirSync(path.dirname(copy), { recursive: true });
+        fs.writeFileSync(copy, contents);
+      }
+      saved.push(relPath(DS7, copy));
+    }
+    fs.unlinkSync(dest);
+  }
+  if (fs.existsSync(FILES_LIST)) fs.unlinkSync(FILES_LIST);
+  for (const dir of DS7_DIRS) {
+    const emptyDir = path.join(DS7, dir);
+    if (!fs.existsSync(emptyDir)) continue;
+    try {
+      fs.rmdirSync(emptyDir);
+    } catch (error) {
+      if (error.code !== 'ENOTEMPTY' && error.code !== 'EEXIST') throw error;
+    }
+  }
+
+  writeSource('package');
+  writePackManifest(true, 'package');
+  writeVersion();
+  ensureCustomLayer();
+  if (!refreshProjectAfterUpdate()) return;
+
+  for (const file of saved)
+    info(
+      `Edited copy preserved at ds7/${file}; review it and move project-specific guidance to ds7/local/.`,
+    );
+  for (const file of preservedPatches)
+    info(
+      `Patch ${file} remains in ds7/local/patches/ but is inactive in package-source mode; review it and move any project-specific rule to ds7/local/.`,
+    );
+  console.log(`\n${C.green}DS7 now links to the package documentation at v${version}.${C.reset}`);
   info('The root ALL.md outside the aiall packs block was not changed.\n');
 }
 
@@ -1562,7 +1714,8 @@ DS7 ${version}
 
   npx @ai.all/ds7           install standard, brand intake and quality scripts (init)
   npx @ai.all/ds7 sync      sync agent entrypoints (AI-ALL sync)
-  npx @ai.all/ds7 update    update ds7/ to this version and refresh the pack (--no-patches: do not apply local patches)
+  npx @ai.all/ds7 update    update package-source links or the legacy vendored docs to this version
+  npx @ai.all/ds7 migrate   switch vendored docs to package-source links, preserving edited copies
   npx @ai.all/ds7 dev       Nuxt dev server on http://<name>.localhost:<port>, a free port from 3010 kept in ds7.config.json
   npx @ai.all/ds7 guard     check modifier class names and atomic layer rules (--strict)
   npx @ai.all/ds7 check     run all quality gates: guard, tokens, i18n, hygiene, layout (--strict)
@@ -1593,6 +1746,7 @@ if (cmd === '--version' || cmd === '-v') console.log(version);
 else if (cmd === '--help' || cmd === '-h' || cmd === 'help') cmdHelp();
 else if (cmd === 'sync') cmdSync();
 else if (cmd === 'update') cmdUpdate(process.argv.slice(3));
+else if (cmd === 'migrate') cmdMigrate();
 else if (cmd === 'guard') cmdGuard();
 else if (cmd === 'check') cmdCheck();
 else if (cmd === 'audit') cmdAudit(process.argv.slice(3));

@@ -39,7 +39,7 @@ CI runs on Linux and macOS with Node 18, 20, 22 and 24 (`.github/workflows/ci.ym
 
 DS7 runs in live projects. A change improves them without breaking them:
 
-1. **Project files are never edited by `update`.** What `init` copies into the project (documents, `ds7.config.json`, skills, the CI workflow) is created once and then belongs to the project; a change to those templates reaches existing projects as a note in `CHANGELOG.md` with the steps to adopt it. `ds7/templates/` itself is replaced on `update` like the rest of `ds7/`: a project file that points into it on purpose (the `Dockerfile` reads `ds7/templates/nginx.conf`) follows the standard, so every change to such a file is listed in the CHANGELOG.
+1. **Project files are never edited by `update`.** What `init` copies into the project (local documents, `ds7.config.json`, skills, the CI workflow) is created once and then belongs to the project; a change to those templates reaches existing projects as a note in `CHANGELOG.md` with the steps to adopt it. General DS7 docs and templates stay in the installed package; a project file that reads `node_modules/@ai.all/ds7/templates/nginx.conf` follows the installed version.
 2. **A new check goes through three stages:** a document, then advice that is printed but does not fail (one release), then a failing rule in a later minor release. A check that would fail existing projects on day one is a major change.
 3. **Anything that can move the layout** (CSS order, inlining, fonts, tokens) is opt-in and is accepted only after the `/ui` visual references and the main pages at 390, 820 and 1440 px show no difference.
 4. **Framework defaults are written out** in the templates when DS7 depends on them, so a framework update cannot change the behaviour unnoticed.

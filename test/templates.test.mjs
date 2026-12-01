@@ -16,7 +16,7 @@ test('Dockerfile builds only with generate and has no fallback build', () => {
 test('Dockerfile serves the build with the DS7 nginx configuration', () => {
   assert.match(
     tpl('Dockerfile'),
-    /COPY ds7\/templates\/nginx\.conf \/etc\/nginx\/conf\.d\/default\.conf/,
+    /COPY --from=builder \/app\/node_modules\/@ai\.all\/ds7\/templates\/nginx\.conf \/etc\/nginx\/conf\.d\/default\.conf/,
   );
 });
 

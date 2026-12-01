@@ -68,19 +68,15 @@ const rootClasses = computed(() => [
 <style>
 .p-card {
   container-type: inline-size;
-  display: flex;
-  flex-direction: column;
-  gap: var(--card-gap, var(--space-3));
-  padding: var(--card-p, var(--space-4));
-  background: var(--card-bg, var(--color-white));
-  border-radius: var(--radius-md);
+  display: flex; flex-direction: column; gap: var(--card-gap, var(--space-3));
+  padding: var(--card-p, var(--space-4)); background: var(--card-bg, var(--color-white)); border-radius: var(--radius-md);
 
   &.-compact { --card-p: var(--space-2); }
   &.-dark    { --card-bg: var(--color-ink-950); color: var(--color-white); }
 
   @container (width < 20rem) {
-    .body { gap: var(--space-1); }
-    .title { font-size: var(--text-base); }
+    > .body { gap: var(--space-1); }
+    > .body > .title { font-size: var(--text-base); }
   }
 }
 </style>
@@ -94,7 +90,7 @@ const rootClasses = computed(() => [
 2. **`container-type: inline-size`** on any component with responsive states. Its parts react to its box, not to the screen; a container query never styles the container itself.
 3. **Component variables read with a fallback** (`var(--card-p, var(--space-4))`) and not declared on the root, so a parent, a theme or a modifier can set them. Modifiers change the variables, not ten child selectors.
 4. **Stable ID** in `data-ref` (`CARD-01`) when the project uses the UI Brandbook. It links the live component to its catalog entry; other projects need no catalog ID.
-5. **Slots** for media and actions. Slotted DOM is controlled by the caller; selectors must not assume a fixed inner structure.
+5. **Slots** for media and actions. Slotted DOM is controlled by the caller; selectors must not assume a fixed inner structure. Use `>` for direct parts only where the component owns that markup.
 6. **A one-line summary** at the top of the file, as in the example.
 
 ## 3. Vue binding and public contract
