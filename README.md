@@ -1,17 +1,22 @@
-# DS7
-
-[![npm](https://img.shields.io/npm/v/@ai.all/ds7)](https://www.npmjs.com/package/@ai.all/ds7)
-[![license](https://img.shields.io/badge/license-MIT-green)](LICENSE)
-[![repo](https://img.shields.io/badge/github-ai--all--ai%2Fds7-blue)](https://github.com/ai-all-ai/ds7)
-
-> **Brand first, then components, then pages.** A web architecture standard that AI agents can follow without long briefings.
+<div align="center">
+  <img src="https://raw.githubusercontent.com/ai-all-ai/ds7/main/brand/ai-all.svg" width="190" alt="AI.ALL" />
+  <p><img src="https://raw.githubusercontent.com/ai-all-ai/ds7/main/brand/ds7.svg" width="56" alt="" /></p>
+  <h1>DS7</h1>
+  <p><strong>Web engineering standards, architecture guidance, and quality checks.</strong></p>
+  <p>
+    <a href="https://www.npmjs.com/package/@ai.all/ds7"><img src="https://img.shields.io/npm/v/@ai.all/ds7?label=npm" alt="npm version" /></a>
+    <a href="https://img.shields.io/node/v/@ai.all/ds7"><img src="https://img.shields.io/node/v/@ai.all/ds7?label=Node.js" alt="Node.js version" /></a>
+    <a href="https://github.com/ai-all-ai/ds7/actions/workflows/ci.yml"><img src="https://github.com/ai-all-ai/ds7/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI status" /></a>
+    <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT license" /></a>
+  </p>
+</div>
 
 ```bash
 npm install -D @ai.all/ds7
 npx ds7 init
 ```
 
-DS7 is a frontend standard with rules, templates and checks. Its current installer scaffolds Nuxt 4 / Vue 3 projects; the CSS and architecture guidance can also be used for static HTML, vanilla JS, Astro and other stacks. Choose the CSS, rendering and build profiles in [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md). AI agents start from the root `ALL.md`, which routes them to the version of DS7 installed in `node_modules/@ai.all/ds7/` and the project's own rules.
+DS7 is a framework-independent frontend standard with rules, templates and checks. Its current initializer scaffolds Nuxt 4 / Vue 3 projects; the guidance can also be used with static HTML, vanilla JS, Astro and other stacks. Choose the CSS, rendering and build profiles in [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md). AI agents start from the root `ALL.md`, which routes them to the installed DS7 package and the project's own rules.
 
 ## Requirements
 
@@ -19,24 +24,40 @@ DS7 is a frontend standard with rules, templates and checks. Its current install
 - A project folder where you run the command, with `@ai.all/ds7` installed as a dependency. The package is the source of all general DS7 docs.
 - For the current `npx ds7` scaffold and its Nuxt-specific gates, a Nuxt 4 / Vue 3 project following [SPEC.md](SPEC.md). Other stacks may adopt the standards and applicable checks without the Nuxt scaffold. Tailwind, UnoCSS, SCSS and other CSS tools are optional choices.
 
+## Documentation map
+
+| If you need to | Start with |
+| --- | --- |
+| Set up a project or choose a stack | [Quick start](#quick-start) · [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md) · [SPEC.md](SPEC.md) |
+| Apply CSS, tokens, and component rules | [CSS conventions](02-design-system/CSS-CONVENTIONS.md) · [Token specification](02-design-system/TOKENS-SPEC.md) · [Component anatomy](01-architecture/COMPONENT-ANATOMY.md) |
+| Build and deliver production assets | [Asset pipeline](03-performance-web-vitals/ASSETS-PIPELINE.md) · [Delivery](03-performance-web-vitals/DELIVERY-AND-CACHING.md) |
+| Browse and process source media in development | [UI Source gallery](https://github.com/ai-all-ai/ui/blob/main/docs/GALLERY.md) |
+| Check SEO, accessibility, and localization | [SEO checklist](04-seo-ai-optimization/SEO-CHECKLIST.md) · [Testing strategy](07-testing/TESTING-STRATEGY.md) · [Internationalization](05-internationalization/I18N-ARCHITECTURE.md) |
+| Configure or upgrade DS7 | [CONFIG.md](CONFIG.md) · [Release process](docs/RELEASE.md) · [CHANGELOG.md](CHANGELOG.md) |
+| Route AI agents to the right rules | [ALL.md](ALL.md) |
+
 ## Related
 
 - **npm:** [@ai.all/ds7](https://www.npmjs.com/package/@ai.all/ds7)
 - **GitHub:** [ai-all-ai/ds7](https://github.com/ai-all-ai/ds7)
-- **Delivered by:** [AI-ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) as the `ds7` pack. See [Packs](https://github.com/ai-all-ai/aiall#packs).
+- **Delivered by:** [AI.ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) as the `ds7` pack. See [Packs](https://github.com/ai-all-ai/aiall#packs).
 
-## Packages
+## AI.ALL ecosystem
 
-| Package | Role |
-|---|---|
-| **DS7** (`@ai.all/ds7`) | The canonical standard: rules, recommendations, agent instructions, checks, production optimisation. |
-| **DS Native Contextual** | Recommended CSS method; usable in project files now. It is not a package. |
-| **DS Core** | Future framework-independent CSS package. No current DS7 dependency or subpath exports. |
-| **AI-ALL** (`@ai.all/aiall`) | The same behaviour for every AI agent; delivers the current DS7 instructions as a pack. |
-| **UI** (`@ai.all/ui`) | Existing Vue components and CSS foundation, plus development tools. |
-| **DevTools, Brandbook, Asset Gallery** | Optional development helpers, left out of the public production build. UI components that pages use stay in it. |
+<!-- ecosystem:begin -->
+### Product boundaries
 
-Deferred work (class-name mangler, own CSS compiler, critical CSS engine and others): [ROADMAP.md](ROADMAP.md).
+| Product | Responsibility | Release status |
+| --- | --- | --- |
+| [AI.ALL](https://github.com/ai-all-ai/aiall) ([`@ai.all/aiall`](https://www.npmjs.com/package/@ai.all/aiall)) | AI agent instructions, pack routing, entrypoint synchronization, and ecosystem registry. | Published on npm `latest` |
+| [DS7](https://github.com/ai-all-ai/ds7) ([`@ai.all/ds7`](https://www.npmjs.com/package/@ai.all/ds7)) | Framework-independent web standards, architecture guidance, templates, and quality checks. | Published on npm `latest` |
+| [UI](https://github.com/ai-all-ai/ui) ([`@ai.all/ui`](https://www.npmjs.com/package/@ai.all/ui)) | Vue components, design tokens, a living Brandbook, developer tools, and the Media Engine. | Pre-release on npm `next` |
+| [DS](https://github.com/ai-all-ai/ds) (`@ai.all/ds`, not published) | Planned production build and optimization engine; not yet published or supported as an installable package. | In development; not published |
+
+See [ecosystem boundaries, dependencies, compatibility and verified versions](docs/ECOSYSTEM.md).
+<!-- ecosystem:end -->
+
+DS Native Contextual is a CSS method, not a package. Future production optimization belongs to the planned DS engine; see [ROADMAP.md](ROADMAP.md).
 
 The [static HTML example](examples/static-html/README.md) demonstrates the same native CSS contract and independent calculator logic without Vue, Nuxt or DS Core.
 
@@ -49,7 +70,7 @@ npx ds7 doctor     # where the project stands and what to do next
 npx ds7 check      # the five quality gates
 ```
 
-Installing DS7 currently also installs `@ai.all/ui` and `@ai.all/aiall`. This is package installation, not proof that either package is in browser output. Init wires UI into standard Nuxt 4 projects so the development Brandbook is available at `/ui`. Other rendering profiles use their own setup and relevant DS7 checks.
+Installing DS7 currently also installs `@ai.all/ui` and `@ai.all/aiall`. UI is required by the current Nuxt initializer, which scaffolds components, styles and the development Brandbook at `/ui`; AI.ALL supplies shared agent entrypoints and packs. These package dependencies do not prove that development tools are present in browser output. Other rendering profiles use their own setup and applicable DS7 checks.
 
 Every site gets its own local address, `http://<name>.localhost:<port>`. The
 name comes from the package (`velo.es` gives `velo.localhost`), so no hosts
@@ -70,7 +91,7 @@ A project that already has its own scripts in `tools/` can see which ones a ds7 
 
 | Command | What it does |
 |---|---|
-| `npx ds7` | Install the package-sourced AI-ALL pack, `docs/` templates, `ds7.config.json`, starter skills, npm scripts and a CI workflow (none when your CI already runs the checks). Existing project files are kept. |
+| `npx ds7` | Install the package-sourced AI.ALL pack, `docs/` templates, `ds7.config.json`, starter skills, npm scripts and a CI workflow (none when your CI already runs the checks). Existing project files are kept. |
 | `npx ds7 update` | Refresh the pack metadata and source links to the installed package version. Update `@ai.all/ds7` with the package manager first. Legacy vendored projects keep their existing files until migrated. |
 | `npx ds7 migrate` | Replace legacy vendored documentation with links to the installed package. Edited files are preserved under `ds7/local/legacy-standard/` for review. |
 | `npx ds7 patch <file>` | Legacy mode only: record an edit of a vendored file as a patch that every update applies again. |
@@ -79,7 +100,7 @@ A project that already has its own scripts in `tools/` can see which ones a ds7 
 | `npx ds7 doctor` | Where the project stands, what the settings switch off, which optional packages are installed, what to do next (`--json`). |
 | `npx ds7 adopt` | Which local `tools/` scripts a ds7 command replaces (`--write` rewrites the npm scripts that only call them). |
 | `npx ds7 skills link` | Link the skills of `.agents/skills` into `.claude/skills`. |
-| `npx ds7 hooks` | Install the commit-msg hook that checks Conventional Commits. |
+| `npx ds7 hooks` | Install the commit-msg hook that checks Conventional Commits and rejects attribution trailers. |
 | `npx ds7 pages` | GitHub Pages under a base path: the `asset()` helper and a deploy workflow. |
 
 **Check the source**
@@ -129,8 +150,8 @@ Every checking command accepts `--json`, and `--update-baseline` to accept the f
 | `.github/workflows/ds7.yml` | CI: gates, graph, docs, build and audits | creates if missing and no workflow runs the checks | not changed |
 | `.agents/skills/*/SKILL.md` | starter skills: `project-rules`, `project-graph`, `seo-page`, `search-quality`, `code-audit`, `add-language` | creates if missing | not changed |
 | `Makefile` | project automation | creates if missing | not changed |
-| `ALL.md` (root) | AI-ALL; the text below the packs block is yours | created by AI-ALL | not changed by DS7 |
-| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, ... | AI-ALL | created by AI-ALL | not changed by DS7 |
+| `ALL.md` (root) | AI.ALL; the text below the packs block is yours | created by AI.ALL | not changed by DS7 |
+| `AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, ... | AI.ALL | created by AI.ALL | not changed by DS7 |
 
 Package-mode updates never copy general DS7 documentation into the project. Legacy vendored files remain until `npx ds7 migrate` is run; edited copies are preserved in the local migration archive.
 
@@ -141,7 +162,7 @@ Package-mode updates never copy general DS7 documentation into the project. Lega
 ```yaml
 jobs:
   site:
-    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.6.0
+    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.11.0
     with:
       pages: true
     permissions:
@@ -155,21 +176,16 @@ Inputs: `node-version` (default from `.nvmrc`), `check` (`check:strict`), `build
 ## Git
 
 - Commit `ds7/` metadata and local additions, `docs/BRAND.md`, the lockfile, the root `ALL.md` and the agent entrypoints (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, ...). Do not commit the contents of `node_modules/`.
-- A `.gitignore` rule such as `/ds[0-9]*/` must not hide the project's DS7 metadata (`ds7 doctor` warns). On `init`, DS7 adds the local intake folders (`ds5/`, `.ds5/`, `*.tmp-pv`) to `.gitignore`. Add project-specific rules for `node_modules/`, `.nuxt/`, `.output/`, `dist/`, logs, and `.env` files.
+- A `.gitignore` rule such as `/ds[0-9]*/` must not hide the project's DS7 metadata (`ds7 doctor` warns). In development, the UI Nuxt module ignores its configured source-gallery folder (`/ds/` by default); DS7 adds temporary report and UI transaction paths during setup. Add project-specific rules for `node_modules/`, `.nuxt/`, `.output/`, `dist/`, logs, and `.env` files.
 - Never commit secrets. Keep them in a git-ignored `.env` or in the host's environment, and list only their names in `.env.example`. See `node_modules/@ai.all/ds7/09-security-errors/SECURITY-AND-ERRORS.md`.
 
 ## Contributing and security
 
 Contribution rules: [CONTRIBUTING.md](CONTRIBUTING.md). Report vulnerabilities privately as described in [SECURITY.md](SECURITY.md).
 
-## Upgrading to 2.5
+## Upgrading
 
-1. If you changed files under `ds7/`, record each small edit first (`npx ds7 patch <file>`), and describe larger differences in `ds7/local/CUSTOM-LAYER.md`. An edit you forget is not lost: `migrate` preserves it in `ds7/local/legacy-standard/`.
-2. `npm i -D @ai.all/ds7@2.5` and `npx ds7 update`.
-3. `npx ds7 doctor`: it lists what is missing and which settings are in use.
-4. `npx ds7 check`. Gate 3 now compares full key paths of TS locales and may find keys the old check missed. Add them, or record them with `npx ds7 check --update-baseline` and fix them later.
-5. `is-` state classes now show as advice. Keep them with `"guard": { "stateClasses": "allow" }`, or move to dash modifiers (`.menu.-open`) at your pace.
-6. Optional: `npx ds7 skills link`, `npx ds7 hooks`, and the reusable workflow from the CI section.
+Install the selected published DS7 version with the project's package manager, then run `npx ds7 update` and `npx ds7 doctor`. Review the version-specific migration notes in [CHANGELOG.md](CHANGELOG.md), run `npx ds7 check`, and then `npx @ai.all/aiall check`. Legacy vendored projects should use `npx ds7 migrate`; edited files are preserved for review.
 
 Every setting and its off switch: [CONFIG.md](CONFIG.md). All changes: [CHANGELOG.md](CHANGELOG.md).
 
@@ -190,25 +206,6 @@ DS7 1.x wrote `ALL.md` and `ALL.project.md` to the project root. From this versi
 4. **Sections and pages,** composed from components.
 
 Keep repeated design values in tokens and review reusable patterns in the preview available to the project.
-
-## What you get
-
-| Folder | Purpose |
-|---|---|
-| `ALL.md` | Agent contract: rules, build order, checklist, quick reference of component IDs |
-| `SPEC.md` | Technical baseline: stack, directory layout, naming, quality gates |
-| `01-architecture/` | Atomic Design levels, modifier system, component anatomy |
-| `02-design-system/` | CSS conventions, optional CSS tools, tokens and themes, naming, brandbook sandbox with stable component IDs |
-| `03-performance-web-vitals/` | Assets pipeline, critical CSS, font metrics, hydration, delivery and caching |
-| `04-seo-ai-optimization/` | SEO checklist and gates, answer blocks for AI search, structured data, local search |
-| `05-internationalization/` | One locale hub, adding a language |
-| `06-business-conversion/` | Commercial patterns for solar and EV projects (examples) |
-| `07-testing/` | Targeted testing, accessibility gate, visual regression, agent checks |
-| `08-token-optimization/` | Working efficiently with AI context |
-| `09-security-errors/` | Security headers, secrets, dependencies, 404 and 500 pages |
-| `10-operations/` | Real-user metrics, deployment and rollback, feature flags, content model, dependency policy, changesets |
-| `CONFIG.md` | Every setting of `ds7.config.json`, its default and how to switch it off |
-| `templates/` | Starter component, tokens, Nuxt config, visual regression test, project documents, `ds7.config.json`, starter skills, CI and Pages workflows, `asset()` helper, commit-msg hook, `Dockerfile` and `compose.yml`, server configurations (`nginx.conf`, `Caddyfile`) |
 
 ## Release
 

@@ -212,12 +212,6 @@ function packManifest(source = standardSource()) {
         doc: doc('02-design-system/TOKENS-SPEC.md'),
       },
       {
-        id: 'ds7.medialib',
-        title: 'Developer media library',
-        summary: 'Read before adding, processing or converting media assets.',
-        doc: doc('03-performance-web-vitals/MEDIA-LIBRARY-DS5.md'),
-      },
-      {
         id: 'ds7.delivery',
         title: 'Delivery and caching',
         summary:
@@ -503,14 +497,14 @@ function legacyWarnings() {
   }
 }
 
-// .gitignore: the local intake folders and temporary files
+// .gitignore: temporary files managed by DS7 and UI
 function ensureGitignore() {
   const giPath = path.join(TARGET, '.gitignore');
-  const entries = ['ds5/', '.ds5/', '*.tmp-pv', '/ui/.transaction.json', '/ui/.lock'];
+  const entries = ['*.tmp-pv', '/ui/.transaction.json', '/ui/.lock'];
   let content = fs.existsSync(giPath) ? fs.readFileSync(giPath, 'utf8') : '';
   const missing = entries.filter((entry) => !content.split(/\r?\n/).includes(entry));
   if (missing.length) {
-    const banner = '\n# DS7 local media, UI transactions and temp reports\n';
+    const banner = '\n# UI transactions and DS7 temp reports\n';
     content = content.trimEnd() + banner + missing.join('\n') + '\n';
     fs.writeFileSync(giPath, content);
     ok('.gitignore updated with local file entries');

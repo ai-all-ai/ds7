@@ -1,15 +1,15 @@
-# Roadmap
+# Roadmap and ownership transition
 
-Ideas kept for later releases. None of them is part of the current standard, and none is promised for a date.
+DS7 owns web standards, templates, source checks and build-output validation. Ideas below are not promises or part of the current DS7 contract.
 
-## CSS
+## Future DS engine
 
-- **Class-name mangler:** shorter class names in the production build.
-- **Nano mode:** the smallest possible CSS output for a page.
-- **Adaptive CSS:** styles chosen by device and connection.
-- **A CSS compiler of its own** instead of the framework build.
-- **Automatic factorisation:** shared rules found and extracted by a tool.
-- **Complex bundling:** CSS split by route group and loading priority.
-- **Critical CSS engine:** above-the-fold styles computed per page.
+The planned `@ai.all/ds` product is the target owner for production build and optimization capabilities, including CSS output and asset workflows. It is in development and has no published package or supported API.
 
-Today's production optimisation stays as it is: unused rules removed at build, minification, component styles inlined per page and global CSS in one cached file (`03-performance-web-vitals/CRITICAL-CSS.md`).
+## Transitional DS7 behavior
+
+- DS7's responsive-image generation remains available until UI provides equivalent capability and consumers have a tested migration.
+- DS7 continues to own standards checks and validation; those responsibilities do not transfer to UI or DS.
+- Do not remove, redirect or rename an existing DS7 command based only on this roadmap. Require feature parity, compatibility coverage and a release migration plan first.
+
+Current projects keep their selected framework build. DS7 validates applicable source and output properties; it does not replace the framework's production compiler.

@@ -4,10 +4,20 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [2.11.0] — 2026-12-02
+
+### Added
+- A shared generated ecosystem summary and brand assets, with version sources distinguished by local manifest, npm dist-tag, GitHub release and tested package.
+
 ### Changed
+- Add a task-oriented guide index to the README and remove its duplicated file map.
+- Remove the obsolete DS5 media-library guide and route development-time source-media work to UI; keep production asset standards in DS7.
+- Clarify that DS7 owns standards and QA, UI owns current components and Media Engine workflows, and the future DS product owns production optimization.
+- Include release documentation in the npm tarball and update the package's public description, dependency range and formatter version.
 - Clarify DS Native Contextual CSS conventions: concise role-based class names, child-boundary selectors for owned markup, nesting that follows DOM structure, and compact declarations when readable. Caller-owned slots and nested components remain style boundaries.
 - Clarify documentation ownership: DS7 is the source for general rules; project files hold only local facts and deltas. Record dependency-resolved docs as a target that needs a compatible DS7/AI-ALL migration; current init/update still vendor a versioned snapshot.
 - Make viewport thresholds a single machine-readable source that generates CSS custom-media aliases and JavaScript `matchMedia` queries; document build-time preprocessing and component-specific container thresholds.
+- Reject attribution trailers and tool-generated attribution lines in the installed commit-message hook.
 
 ## [2.10.0] — 2026-11-28
 
