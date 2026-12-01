@@ -1,6 +1,6 @@
 # ALL.md — Agent Rules for DS7 Projects
 
-> **How it fits with AI-ALL.** [AI-ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) creates the agent entrypoints and the routing file, and keeps them in sync. This document is delivered to agents as the `ds7` pack of AI-ALL. AI-ALL works without DS7; for web projects, install both.
+> **How it fits with AI.ALL.** [AI.ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) creates the agent entrypoints and routing file, and keeps them in sync. This document is delivered as the `ds7` pack. AI.ALL works without DS7; for web projects, install both.
 
 
 > Single source of truth for every AI agent working in a DS7 project (Claude, Gemini, Codex, Copilot, Cursor, Windsurf, ChatGPT).
@@ -8,7 +8,7 @@
 > Project-specific rules live in the root `ALL.md`, below the AI-ALL packs block (`<!-- aiall:begin packs -->` to `<!-- aiall:end packs -->`). AI-ALL keeps that text on sync. Longer project documents for agents live in `ds7/local/`, which `ds7 update` never writes; the root `ALL.md` links to them. Where project rules and this file disagree, the project rules win for that project and the disagreement is recorded in `docs/DECISIONS.md`.
 > This file is the `ds7` pack of AI-ALL. The root `ALL.md` lists it in the packs block. Every entrypoint (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/*`, `.windsurf/rules/*`, `.github/copilot-instructions.md`) points to the root `ALL.md`. Sync them with `npx @ai.all/aiall sync`.
 
-**Version:** 2.10.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
+**Version:** 2.11.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
 
 ---
 
@@ -56,14 +56,14 @@ This approach is established practice, not an invention of DS7. Related referenc
 
 | Package | Role |
 |---|---|
-| **DS7** (`@ai.all/ds7`) | The canonical standard: rules, recommendations, agent instructions, checks and production optimisation. |
+| **DS7** (`@ai.all/ds7`) | The canonical web standard: rules, recommendations, agent instructions, source checks and build-output validation. |
 | **DS Native Contextual** | The recommended CSS method, usable directly in project styles. It is not a package. |
-| **DS Core** | TARGET: a future independent CSS package. It has no required dependency or available exports in DS7 today. |
-| **AI-ALL** (`@ai.all/aiall`) | The same behaviour for every AI agent, and delivery of the current DS7 instructions as a pack. |
-| **UI** (`@ai.all/ui`) | AS-IS: Vue components and a CSS foundation, plus development tools. Use only exports verified in the installed package. |
+| **DS** (`@ai.all/ds`) | TARGET: a production build and optimization engine. It is not published and has no supported API today. |
+| **AI.ALL** (`@ai.all/aiall`) | Shared agent entrypoints, routing, ecosystem registry and delivery of DS7 instructions as a pack. |
+| **UI** (`@ai.all/ui`) | AS-IS: Vue components, design tokens, the Media Engine, Brandbook and development tools. Use only exports verified in the installed package. |
 | **DevTools, Brandbook, Asset Gallery** | Optional development helpers from UI. The Nuxt module excludes its managed routes by default in production; verify emitted bundles in each consumer. |
 
-CSS rules live in DS7. AIALL delivers them; UI implements its own present components and tools. The future DS Core may implement CSS contracts after it exists. A conflict is resolved in favour of the project's explicit exception, then the applicable DS7 profile, and reported.
+Standards and source/build validation live in DS7. AI.ALL delivers its instructions; UI owns components, design tokens and source-media workflows. DS is the future owner of production build optimization. DS7's current responsive-image generator remains a transitional implementation until UI parity and consumer migration are verified. A conflict is resolved in favour of the project's explicit exception, then the applicable DS7 profile, and reported.
 
 ---
 
@@ -125,10 +125,10 @@ Full rules, with before and after examples: `02-design-system/CSS-CONVENTIONS.md
 
 ## 5. Images and fonts
 
-Full rules: `03-performance-web-vitals/ASSETS-PIPELINE.md`, `03-performance-web-vitals/FONTS-ZERO-CLS.md`, `03-performance-web-vitals/MEDIA-LIBRARY-DS5.md`.
+Full rules: `03-performance-web-vitals/ASSETS-PIPELINE.md`, `03-performance-web-vitals/FONTS-ZERO-CLS.md`.
 
-- **Developer Media Library:** Unprocessed originals (`ds5/`, `.ds5/`) remain in `.gitignore`. Production assets live in `public/`.
-- **Responsive variants:** Generate multi-resolution WebP variants via `npx @ai.all/ds7 images` (`--check` in CI); `images optimize`, `images strip` and `images dupes` compress once, remove hidden metadata and find the same photo saved twice.
+- **Source media:** UI owns development-time browsing and processing; its guide is `node_modules/@ai.all/ui/docs/GALLERY.md`. The gallery source folder is not the production asset pipeline. Production image rules remain in `03-performance-web-vitals/ASSETS-PIPELINE.md`.
+- **Responsive variants:** UI is the target owner of source-media generation. DS7's `images` command still generates responsive WebP variants and its validation/metadata/duplicate checks remain supported until a compatible UI migration is verified.
 - **Every image from `public/` goes through the responsive image component** (`UiImg` in the reference project). Raw `<img src="/…">` is allowed only when the component wraps it.
 - **Explicit `width` and `height`** (or an `aspect-ratio` box) on every image. This gives CLS 0.
 - **Lazy by default.** The single LCP image above the fold is `eager` with `fetchpriority="high"`.
@@ -208,7 +208,7 @@ Full rules: `04-seo-ai-optimization/`.
 
 - **Commit only when the owner asks, or when the task is explicitly "commit".** Never push unless the owner asks for it.
 - **Small commits**, one concern each, in [Conventional Commits](https://www.conventionalcommits.org/) form: `type(scope): subject` (`feat`, `fix`, `docs`, `refactor`, `test`, `chore`, `ci`). Subject in imperative mood, under 72 characters. Body explains *why*. `ds7 hooks` installs a `commit-msg` hook that checks the form.
-- **Trailers:** commit trailers (for example `Co-Authored-By`) come from the project owner's instructions. If none are given, add none.
+- **Attribution trailers:** never add attribution trailers to DS7 commits, including `Co-authored-by`, `Signed-off-by`, session/tool attribution, or `Generated with` lines. The project owner explicitly forbids them; the installed `commit-msg` hook rejects them.
 - **Do not commit** generated files unless the project lists them as tracked artifacts. Do not commit `node_modules/`, `.nuxt/`, `.output/`, logs or screenshots.
 - **Semantic versioning** for this package:
   - `PATCH` (2.0.x): fixes and wording, no change to what the CLI copies.

@@ -31,6 +31,16 @@ test('the pack routes agents to the SEO checklist and the token strategy', (t) =
   assert.ok(docs.some((d) => d.endsWith('08-token-optimization/TOKEN-STRATEGY.md')));
 });
 
+test('DS7 routes source-media work to UI rather than the obsolete DS5 guide', (t) => {
+  const { dir } = init(t);
+  const docs = JSON.parse(read(dir, 'ds7/aiall-pack.json')).directives.map((d) => d.doc);
+  assert.ok(!docs.some((d) => d.includes('MEDIA-LIBRARY-DS5')));
+  assert.match(
+    read(dir, 'node_modules/@ai.all/ds7/ALL.md'),
+    /node_modules\/@ai\.all\/ui\/docs\/GALLERY\.md/,
+  );
+});
+
 test('init enables the ds7 and ui packs and records package-source mode', (t) => {
   const { dir } = init(t);
   assert.deepEqual(JSON.parse(read(dir, '.ai/aiall.json')).packs, [

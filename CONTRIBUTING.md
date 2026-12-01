@@ -55,6 +55,6 @@ DS7 runs in live projects. A change improves them without breaking them:
 ## Commits and pull requests
 
 - One concern per commit. Subject in the imperative mood, under 72 characters. The body explains why.
-- No `Co-Authored-By` or tool trailers unless the maintainer asks for them.
+- Do not add attribution trailers, including `Co-Authored-By`, `Signed-off-by`, session/tool attribution, or `Generated with` lines. The commit-msg hook rejects them.
 - The pull request says what changed, why, and how it was checked.
 - Releases are made by the maintainer; see [docs/RELEASE.md](docs/RELEASE.md).

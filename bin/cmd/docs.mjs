@@ -33,7 +33,7 @@ const missing = (rel) => !exists(rel) && !(cfg.docs.skipIgnored && isIgnored(rel
 const roots = new RegExp(`^(${cfg.docs.roots.map((r) => r.replace(/[.]/g, '\\.')).join('|')})/`);
 const rootFiles =
   /^(ALL|README|AGENTS|CLAUDE|GEMINI)\.md$|^(package\.json|nuxt\.config\.ts|tsconfig\.json|Makefile|ds7\.config\.json)$/;
-const localOnly = /^(ds5|originaldata|node_modules|\.output|\.nuxt|dist)\//;
+const localOnly = /^(ds|originaldata|node_modules|\.output|\.nuxt|dist)\//;
 const headings = {};
 const headingsOf = (f) =>
   (headings[f] ||= new Set([...read(f).matchAll(/^#{1,3}\s+(\d+[a-z]?)\./gm)].map((m) => m[1])));

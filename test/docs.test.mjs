@@ -66,6 +66,12 @@ test('docs reports a relative link that points at no file', (t) => {
   assert.match(docs(dir).out, /link \(MISSING\.md\) points at no file/);
 });
 
+test('docs treats the UI source-gallery folder as local-only', (t) => {
+  const dir = project(t);
+  note(dir, '# Notes\n\nSource media: [original image](../ds/original.png).\n');
+  assert.equal(docs(dir).status, 0);
+});
+
 test('docs reports a section reference to a heading that does not exist', (t) => {
   const dir = project(t);
   note(dir, '# Notes\n\nSee `docs/ARCHITECTURE.md` section 99.\n');
