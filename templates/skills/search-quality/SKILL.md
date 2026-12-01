@@ -5,7 +5,7 @@ description: Improve organic search, accessibility (WCAG 2.2 AA) and page speed 
 
 # Search quality
 
-The requirements live in `ds7/04-seo-ai-optimization/SEO-CHECKLIST.md` and `ds7/03-performance-web-vitals/`; this skill is the order of work. For one new page, use the `seo-page` skill.
+The requirements live in the [DS7 SEO checklist](../../../node_modules/@ai.all/ds7/04-seo-ai-optimization/SEO-CHECKLIST.md) and [performance guidance](../../../node_modules/@ai.all/ds7/03-performance-web-vitals/); this skill is the order of work. For one new page, use the `seo-page` skill.
 
 ## 1. One registry
 

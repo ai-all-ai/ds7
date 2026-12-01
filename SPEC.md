@@ -60,13 +60,15 @@ project-root/
 | Role | Format | Example |
 |---|---|---|
 | Base component | short kebab-case | `.btn`, `.hero`, `.model-card` |
-| Inner part | short name under the root, only when the tag is not enough | `.model-card .body` |
+| Inner part | short name under its owning part, only when the tag is not enough | `.model-card > .body` |
 | Modifier | separate class with a leading dash | `.-hor`, `.-sm`, `.-dark`, `.-compact` |
 | State | native, ARIA or `data-state` | `:disabled`, `[aria-expanded='true']`, `[data-state='loading']` |
 | Theme | `data-theme` on any element | `[data-theme='dark']` |
 | Page context | class on `<body>` | `body.page-home` |
 
 Full rules: `02-design-system/CSS-CONVENTIONS.md`. Older projects use `is-` state classes (`.is-open`). `guard.stateClasses` decides how `ds7 guard` treats them: `"warn"` (default) lists them as advice, `"deny"` fails, `"allow"` stays silent.
+
+For DS Native Contextual CSS, direct child parts use `>` and nested selectors follow the component-owned DOM hierarchy. Keep class names concise and role-based; do not repeat root, page or ancestor context. Keep small declaration groups on one line when readable.
 
 ---
 

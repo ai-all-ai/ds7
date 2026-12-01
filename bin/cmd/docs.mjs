@@ -5,7 +5,8 @@
 //  - every "file.md section 5" reference names a numbered heading ("## 5. Title") that exists in that file
 //  - every skill folder has a SKILL.md whose name matches the folder and which is registered in ALL.md
 //  - every document of docs/ is named by ALL.md or by another document (an unreferenced document is an orphan)
-// History files (CHANGELOG), the files AI-ALL manages (.ai/) and the vendored DS7 standard (ds7/, except ds7/local/) are not scanned; the standard's ALL.md counts as naming the documents it lists.
+// History files (CHANGELOG), the files AI-ALL manages (.ai/) and legacy vendored DS7 docs (ds7/, except ds7/local/) are not scanned.
+// Links into node_modules are checked by the package/install gates, not as project-owned documents.
 import fs from 'node:fs';
 import path from 'node:path';
 import { isIgnored, listFiles, read, ROOT } from '../lib/project.mjs';
@@ -66,8 +67,11 @@ for (const f of scan) {
       }
       for (const [, target] of text.matchAll(/\]\(([^)]+)\)/g)) {
         if (/^(https?:|mailto:|#)/.test(target)) continue;
-        if (missing(path.posix.join(path.posix.dirname(f), target.replace(/#.*$/, ''))))
-          bad(f, n, `link (${target}) points at no file`);
+        const resolved = path.posix.normalize(
+          path.posix.join(path.posix.dirname(f), target.replace(/#.*$/, '')),
+        );
+        if (localOnly.test(resolved)) continue;
+        if (missing(resolved)) bad(f, n, `link (${target}) points at no file`);
       }
       for (const [, doc, num] of text.matchAll(
         /([A-Za-z0-9_./-]+\.md)`?,? (?:sections? )(\d+[a-z]?)\b/g,

@@ -4,7 +4,7 @@
 
 
 > Single source of truth for every AI agent working in a DS7 project (Claude, Gemini, Codex, Copilot, Cursor, Windsurf, ChatGPT).
-> Read this file completely before changing anything. Other files in `ds7/` explain *why* a rule exists; this file says *what to do*.
+> Read this file completely before changing anything. Other files in the installed `@ai.all/ds7` package explain *why* a rule exists; this file says *what to do*.
 > Project-specific rules live in the root `ALL.md`, below the AI-ALL packs block (`<!-- aiall:begin packs -->` to `<!-- aiall:end packs -->`). AI-ALL keeps that text on sync. Longer project documents for agents live in `ds7/local/`, which `ds7 update` never writes; the root `ALL.md` links to them. Where project rules and this file disagree, the project rules win for that project and the disagreement is recorded in `docs/DECISIONS.md`.
 > This file is the `ds7` pack of AI-ALL. The root `ALL.md` lists it in the packs block. Every entrypoint (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/*`, `.windsurf/rules/*`, `.github/copilot-instructions.md`) points to the root `ALL.md`. Sync them with `npx @ai.all/aiall sync`.
 
@@ -103,8 +103,8 @@ Full rules, with before and after examples: `02-design-system/CSS-CONVENTIONS.md
 
 **Before writing new CSS**, check in this order and use the first that fits: an existing component or modifier, base element styles, inheritance from the parent, a token or a component variable, a parent setting, a grouped selector, a helper, a utility. Then write the shortest rule that works.
 
-- **MUST:** semantic HTML first; WCAG 2.2 AA (contrast, focus, keyboard, reduced motion); values from tokens, no raw colours in components; selectors start at the component's root; one mechanism per state (native, then ARIA, then `data-state`).
-- **SHOULD:** short root names (`.btn`, `.hero`, `.model-card`); dash modifiers that name only the difference (`.-hor`, `.-sm`, `.-dark`, `.-compact`); parts nested under the root, with a class only when the tag is not enough; native CSS nesting; component variables read with a fallback (`var(--card-p, var(--space-4))`) so a parent or a theme can set them; themes through `data-theme`; priority through order and `@layer`.
+- **MUST:** semantic HTML first; WCAG 2.2 AA (contrast, focus, keyboard, reduced motion); values from tokens, no raw colours in components; selectors start at the component's root; direct-child parts in component-owned markup use `>`; one mechanism per state (native, then ARIA, then `data-state`).
+- **SHOULD:** concise role-based names without repeated root, page or ancestor context; dash modifiers that name only the difference (`.-hor`, `.-sm`, `.-dark`, `.-compact`); parts nested under their owning element, with a class only when the tag is not enough; native CSS nesting that follows the owned markup; compact declaration groups on one line when readable; component variables read with a fallback (`var(--card-p, var(--space-4))`) so a parent or a theme can set them; themes through `data-theme`; priority through order and `@layer`.
 - **MAY:** flat selectors where simpler; an optional tool with a reason in `docs/DECISIONS.md`; layout primitives after Every Layout (`stack`, `center`, `cluster`, `grid`, `cover`), small utilities (`row`, `between`, `absfill`, `ellipsis`) and grouped selectors (`:where(h1, h2, .price)`) once a need repeats.
 - **MUST NOT in DS Native Contextual:** new BEM names or an appended variant (`.btn-lg`; write `.btn.-lg`). A project on a chosen BEM or Sass profile follows that profile. Do not duplicate a state already carried by a native or ARIA attribute, or invent helpers before a repeated need.
 - **No artificial limits:** no closed list of names, no forced splitting of components, no nesting depth limit. These three specifically must not be forced on you; other limits (page style lines, performance budgets) are configurable via `ds7.config.json` and can be turned off or adjusted. Do not nest deeply, and flatten the HTML first (fewer wrapper elements, `gap` and layout helpers instead of spacing `div`s).
@@ -247,6 +247,7 @@ Full rules: `07-testing/TESTING-STRATEGY.md`.
 The project keeps these files, and agents read them when a task needs them: `docs/BRAND.md` (brand specification and foundations intake, created during `init`), `docs/ARCHITECTURE.md` (layer map), `docs/DECISIONS.md` (dated decisions), `docs/METRICS.md` (measured values).
 
 - Each rule has one home. Do not repeat a rule in several files; link to the home.
+- In a consuming project, DS7 owns the general standard. Keep the root `ALL.md` project section and project documentation to local facts, decisions and genuine differences; link to the relevant document in `node_modules/@ai.all/ds7/` instead of copying its rules. Put intentional stricter or different requirements in `ds7/local/CUSTOM-LAYER.md`. The pack links directly to the lockfile-pinned package; `npx ds7 update` refreshes the generated manifest after the package is upgraded. Existing vendored projects switch with `npx ds7 migrate`, which preserves edited files for review.
 - Docs describe the current state. Decisions and their reasons go to `docs/DECISIONS.md` with a date.
 - When behaviour changes, update the doc in the same commit.
 

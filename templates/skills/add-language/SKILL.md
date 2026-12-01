@@ -5,7 +5,7 @@ description: Add a site language, or decide whether to. Finish and approve one s
 
 # Add a site language
 
-Purpose: keep i18n cheap; the reason for one language first is in `ds7/05-internationalization/I18N-ARCHITECTURE.md`, section 2b.
+Purpose: keep i18n cheap; the reason for one language first is in [DS7's i18n architecture](../../../node_modules/@ai.all/ds7/05-internationalization/I18N-ARCHITECTURE.md), section 2b.
 
 Trigger: the owner asks for another language, a translation, a language switch or `hreflang`; or someone starts a second locale while the source text still changes.
 

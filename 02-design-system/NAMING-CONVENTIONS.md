@@ -8,10 +8,10 @@ Short, semantic class names keep HTML small and CSS readable. The rules are in `
 
 | Long name | DS7 name | Why |
 |---|---|---|
-| `.catalog-product-card` | `.p-card` or `.model-card` | The root says what it is, nothing more |
+| `.catalog-product-card` | `.product-card` or `.model-card` | The root says what reusable role it has, not where it appears |
 | `.catalog-product-card--featured` | `.p-card.-top` | A modifier is a separate class |
-| `.catalog-product-card__description` | `.p-card p`, or `.p-card .desc` when there are several | The tag first, a part class only when needed |
-| `.section-heading-eyebrow` | `.s-head .kicker` | A part is named inside its root |
+| `.catalog-product-card__description` | `.product-card > p`, or `.product-card > .desc` when there are several | Use the tag first; a direct part is scoped with `>` |
+| `.section-heading-eyebrow` | `.section-head > .kicker` | A short part name stays inside its root |
 | `.overlap-panel` | `.panel.-overlap` | The difference is a modifier |
 | `.hook-bill-calculator` | `.hook.-bill` | One component, one variant |
 | `.button-variant-primary-large` | `.btn.-primary.-big` | Modifiers combine |
@@ -24,10 +24,10 @@ Short, semantic class names keep HTML small and CSS readable. The rules are in `
 ```
 .[component]         root: btn, hero, model-card, info-block
 .-[modifier]         what differs from the base: -hor, -sm, -dark, -compact
-.[part]              only when the tag is not enough: body, title, desc, img
+.[part]              only when the tag is not enough; follow owned DOM levels with >
 ```
 
-There is no closed list of names. Choose the shortest name that stays clear, and check that a new part name is not already a root or a utility in the project.
+There is no closed list or character limit. Choose the shortest name that stays clear; do not repeat root, page or ancestor context in a part name. Check that a new part name is not already a root or a utility in the project. Nest selectors along the owned DOM hierarchy, and do not reach into slots or nested components.
 
 ---
 
