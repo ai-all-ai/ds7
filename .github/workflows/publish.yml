@@ -6,9 +6,10 @@ name: Release
 # Pushing a version tag (vX.Y.Z, or vX.Y.Z-beta.N for a pre-release) runs, in order:
 # 1. npm: checks that the tag matches package.json and that CHANGELOG.md has a section for it, installs the
 #    dependencies, runs `npm run verify`, and publishes with provenance through npm trusted publishing.
-#    Final versions go to the npm `latest` dist-tag, pre-releases to `next`. A version already on npm is skipped.
+#    Final versions go to the npm `latest` dist-tag, pre-releases to `next`. A version already on npm is skipped, and a
+#    re-run that hits a transparency-log 409 succeeds when the version is already on npm.
 #    Set up once per package on npmjs.com: package settings, Trusted publisher, this repository, workflow
-#    release.yml, environment npm. The `npm` environment can require an approval, so nothing ships without a click.
+#    publish.yml, environment npm. The `npm` environment can require an approval, so nothing ships without a click.
 # 2. release: creates or updates the GitHub Release with the CHANGELOG.md section as notes; pre-release tags are
 #    marked as pre-releases.
 # 3. homebrew: final versions only, asks ai-all-ai/homebrew-tap to update the formula named after this repository.
@@ -36,7 +37,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
-      - uses: actions/setup-node@v6
+      - uses: actions/setup-node@v7
         with:
           node-version: 24
           registry-url: https://registry.npmjs.org
@@ -90,9 +91,28 @@ jobs:
       - name: Publish with provenance
         if: steps.published.outputs.skip != 'true'
         run: |
+          package="$(node -p "require('./package.json').name")"
+          version="${GITHUB_REF_NAME#v}"
           dist_tag=latest
           if [[ "$GITHUB_REF_NAME" == *-* ]]; then dist_tag=next; fi
-          npm publish --provenance --access public --tag "$dist_tag"
+          log="$RUNNER_TEMP/npm-publish.log"
+          if npm publish --provenance --access public --tag "$dist_tag" 2>&1 | tee "$log"; then
+            exit 0
+          fi
+          # A re-run after a publish that already reached the registry is answered with a 409 "equivalent
+          # entry already exists in the transparency log". Accept that when the version is on npm now.
+          for attempt in 1 2 3 4 5; do
+            if npm view "$package@$version" version >/dev/null 2>&1; then
+              echo "$package@$version is on npm (the publish was already done): treating the 409 as success"
+              exit 0
+            fi
+            sleep 10
+          done
+          if grep -q "transparency log" "$log"; then
+            echo "npm rejected the publish with a transparency-log 409 and $package@$version is not on npm yet." >&2
+            echo "Wait a few minutes and re-run the failed jobs; do not publish by hand." >&2
+          fi
+          exit 1
 
   release:
     needs: npm
