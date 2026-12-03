@@ -720,6 +720,11 @@ function ensurePackageScripts(init) {
       pkg.scripts['check:strict'] = 'ds7 check --strict';
       changed = true;
     }
+    const hasDs = pkg.dependencies?.['@ai.all/ds'] || pkg.devDependencies?.['@ai.all/ds'];
+    if (hasDs && pkg.scripts.generate && !pkg.scripts['generate:optimized']) {
+      pkg.scripts['generate:optimized'] = 'ds build';
+      changed = true;
+    }
     for (const [name, cmd] of [
       ['graph', 'ds7 graph'],
       ['graph:check', 'ds7 graph --check'],

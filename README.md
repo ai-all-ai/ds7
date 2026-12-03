@@ -31,6 +31,7 @@ DS7 is a framework-independent frontend standard with rules, templates and check
 | Set up a project or choose a stack | [Quick start](#quick-start) · [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md) · [SPEC.md](SPEC.md) |
 | Apply CSS, tokens, and component rules | [CSS conventions](02-design-system/CSS-CONVENTIONS.md) · [Token specification](02-design-system/TOKENS-SPEC.md) · [Component anatomy](01-architecture/COMPONENT-ANATOMY.md) |
 | Build and deliver production assets | [Asset pipeline](03-performance-web-vitals/ASSETS-PIPELINE.md) · [Delivery](03-performance-web-vitals/DELIVERY-AND-CACHING.md) |
+| Add the beta static build optimizer | [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) |
 | Browse and process source media in development | [UI Source gallery](https://github.com/ai-all-ai/ui/blob/main/docs/GALLERY.md) |
 | Check SEO, accessibility, and localization | [SEO checklist](04-seo-ai-optimization/SEO-CHECKLIST.md) · [Testing strategy](07-testing/TESTING-STRATEGY.md) · [Internationalization](05-internationalization/I18N-ARCHITECTURE.md) |
 | Configure or upgrade DS7 | [CONFIG.md](CONFIG.md) · [Release process](docs/RELEASE.md) · [CHANGELOG.md](CHANGELOG.md) |
@@ -47,19 +48,47 @@ DS7 is a framework-independent frontend standard with rules, templates and check
 <!-- ecosystem:begin -->
 ### Product boundaries
 
-| Product | Responsibility | Release status |
-| --- | --- | --- |
-| [AI.ALL](https://github.com/ai-all-ai/aiall) ([`@ai.all/aiall`](https://www.npmjs.com/package/@ai.all/aiall)) | AI agent instructions, pack routing, entrypoint synchronization, and ecosystem registry. | Published on npm `latest` |
-| [DS7](https://github.com/ai-all-ai/ds7) ([`@ai.all/ds7`](https://www.npmjs.com/package/@ai.all/ds7)) | Framework-independent web standards, architecture guidance, templates, and quality checks. | Published on npm `latest` |
-| [UI](https://github.com/ai-all-ai/ui) ([`@ai.all/ui`](https://www.npmjs.com/package/@ai.all/ui)) | Vue components, design tokens, a living Brandbook, developer tools, and the Media Engine. | Pre-release on npm `next` |
-| [DS](https://github.com/ai-all-ai/ds) (`@ai.all/ds`, not published) | Planned production build and optimization engine; not yet published or supported as an installable package. | In development; not published |
+| Product | npm `latest` | npm `next` | GitHub release | Responsibility |
+| --- | --- | --- | --- | --- |
+| [AI.ALL](https://github.com/ai-all-ai/aiall) ([`@ai.all/aiall`](https://www.npmjs.com/package/@ai.all/aiall)) | ![npm latest](https://img.shields.io/npm/v/@ai.all/aiall?label=latest) | ![npm next](https://img.shields.io/npm/v/@ai.all/aiall/next?label=next) | ![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/aiall?include_prereleases&label=release) | AI agent instructions, pack routing, entrypoint synchronization, and ecosystem registry. |
+| [DS7](https://github.com/ai-all-ai/ds7) ([`@ai.all/ds7`](https://www.npmjs.com/package/@ai.all/ds7)) | ![npm latest](https://img.shields.io/npm/v/@ai.all/ds7?label=latest) | ![npm next](https://img.shields.io/npm/v/@ai.all/ds7/next?label=next) | ![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ds7?include_prereleases&label=release) | Framework-independent web standards, architecture guidance, templates, and quality checks. |
+| [UI](https://github.com/ai-all-ai/ui) ([`@ai.all/ui`](https://www.npmjs.com/package/@ai.all/ui)) | ![npm latest](https://img.shields.io/npm/v/@ai.all/ui?label=latest) | ![npm next](https://img.shields.io/npm/v/@ai.all/ui/next?label=next) | ![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ui?include_prereleases&label=release) | Vue components, design tokens, a living Brandbook, developer tools, and the Media Engine. |
+| [DS](https://github.com/ai-all-ai/ds) ([`@ai.all/ds`](https://www.npmjs.com/package/@ai.all/ds)) | ![npm latest](https://img.shields.io/npm/v/@ai.all/ds?label=latest) | ![npm next](https://img.shields.io/npm/v/@ai.all/ds/next?label=next) | ![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ds?include_prereleases&label=release) | Static build orchestration, safe HTML optimization, optional document-matched CSS inlining, compression and size reporting, as a CLI, a Node API and a Nuxt module. |
+
+The badges show live npm and GitHub values. DS7 2.12.0 is in preparation and appears here once it is on npm.
 
 See [ecosystem boundaries, dependencies, compatibility and verified versions](docs/ECOSYSTEM.md).
 <!-- ecosystem:end -->
 
-DS Native Contextual is a CSS method, not a package. Future production optimization belongs to the planned DS engine; see [ROADMAP.md](ROADMAP.md).
+DS Native Contextual is a CSS method, not a package. The DS static build optimizer is an experimental local beta; see [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) and [ROADMAP.md](ROADMAP.md).
 
 The [static HTML example](examples/static-html/README.md) demonstrates the same native CSS contract and independent calculator logic without Vue, Nuxt or DS Core.
+
+## Install
+
+<!-- install:begin -->
+Requires Node.js 18 or newer. Run the commands in the root folder of your project.
+
+**macOS** (Terminal):
+
+```bash
+brew install node                   # once, only if Node.js is missing
+npm install --save-dev @ai.all/ds7
+npx ds7
+```
+
+**Windows** (PowerShell):
+
+```powershell
+winget install OpenJS.NodeJS.LTS    # once, only if Node.js is missing; then open a new window
+npm install --save-dev @ai.all/ds7
+npx ds7
+```
+
+If PowerShell says that running scripts is disabled, run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or type `npm.cmd` and `npx.cmd` instead of `npm` and `npx`.
+
+On macOS the `ds7` command is also available outside a project through Homebrew: `brew install ai-all-ai/tap/ds7`.
+<!-- install:end -->
 
 ## Quick start
 
@@ -162,7 +191,7 @@ Package-mode updates never copy general DS7 documentation into the project. Lega
 ```yaml
 jobs:
   site:
-    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.11.0
+    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.12.0
     with:
       pages: true
     permissions:
