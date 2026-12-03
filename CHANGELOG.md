@@ -4,6 +4,14 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [2.13.0] — 2026-12-03
+
+### Changed
+- Depend on the current AI.ALL and UI releases: `@ai.all/aiall` `^1.3.0` and `@ai.all/ui` `^1.1.0`. New Nuxt projects scaffold UI `^1.1.0`; the UI 0.4 beta range is dropped.
+- Update the development dependency PostCSS to 8.5.34 and refresh the lock file.
+- Move every workflow to the current GitHub Actions majors: `actions/checkout@v7`, `actions/setup-node@v7`, `actions/configure-pages@v6`, `actions/upload-pages-artifact@v5` and `actions/deploy-pages@v5`, including the reusable `site.yml` and the `ds7.yml` and `pages.yml` project templates.
+- The release workflow is named `publish.yml`, matching the npm trusted publisher setting (repository `ai-all-ai/ds7`, workflow `publish.yml`, environment `npm`). CI runs on `main` and pull requests only.
+
 ## [2.12.0] — 2026-12-03
 
 ### Added
