@@ -18,7 +18,7 @@ npm pack --dry-run                                # the files that would be publ
 npm run verify                                    # what CI runs: format check, every test, pack; run it before each push
 ```
 
-CI runs on Linux and macOS with Node 18, 20, 22 and 24 (`.github/workflows/ci.yml`). Keep code and tests to APIs that Node 18 has: for example no `fs.readdirSync(dir, { recursive: true })`, `Object.groupBy`, `Array.prototype.toSorted` or `import.meta.dirname`. Write a small helper instead.
+CI runs the full Node 18, 20, 22 and 24 matrix on Linux, plus Node 22 on Windows, for `main` and stable `v*` tags. Run the workflow manually to include the optional macOS Node 22 check (`.github/workflows/ci.yml`). Keep code and tests to APIs that Node 18 has: for example no `fs.readdirSync(dir, { recursive: true })`, `Object.groupBy`, `Array.prototype.toSorted` or `import.meta.dirname`. Write a small helper instead.
 
 ## Tests
 

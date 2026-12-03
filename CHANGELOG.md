@@ -4,6 +4,16 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [2.12.0] — 2026-12-03
+
+### Added
+- Document the experimental DS static-build optimizer and add `generate:optimized` to initialized projects only when DS and a `generate` script are already present.
+- Document the DS package's tested beta release workflow, which lives in its own repository; DS7 releases stay stable-only.
+
+### Changed
+- Allow the Nuxt scaffold to resolve the existing UI beta or stable UI 1.x during the transition (`@ai.all/ui` `^0.4.0-beta.4 || ^1.0.0`).
+- DS7 releases are final stable versions only: the release workflow rejects prerelease tags and always publishes to npm `latest`. CI runs Node 18, 20, 22 and 24 on Linux plus Node 22 on Windows for `main` and stable tags; macOS is a manual check. `docs/RELEASE.md` describes the tag-driven publish.
+
 ## [2.11.0] — 2026-12-02
 
 ### Added

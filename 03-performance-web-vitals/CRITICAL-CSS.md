@@ -34,14 +34,18 @@ What this does during `nuxt generate`:
 3. Measure First Contentful Paint before and after on a real phone (section 3). Keep it only if it helps.
 4. Record the decision in `docs/DECISIONS.md`.
 
+## 3. DS beta for generated static output
+
+The experimental `@ai.all/ds` package can inline CSS rules that match selected prerendered HTML files. It uses document matching, not a browser viewport, and therefore must not be presented as viewport-accurate above-the-fold extraction. It is disabled by default, requires explicit routes, and preserves the emitted stylesheet rather than changing a hashed asset; matched rules can therefore be transferred twice. Test visual states and measure total bytes as well as first paint before enabling it. See the [DS integration guide](DS-INTEGRATION.md) and the DS package critical-CSS guide.
+
 ---
 
-## 3. What to measure
+## 4. What to measure
 
 Record First Contentful Paint and render-blocking requests on a real phone, with the build and date, in `docs/METRICS.md`. Lab numbers from a sandbox are not evidence for this.
 
 ---
 
-## 4. Budget
+## 5. Budget
 
 Keep the entry stylesheet small enough to inline without delaying HTML. `ds7 audit perf` enforces the static budgets (`04-seo-ai-optimization/SEO-CHECKLIST.md`, section 5); a stricter budget goes to `perf.budgets` in `ds7.config.json`, with the reason in `docs/DECISIONS.md`.

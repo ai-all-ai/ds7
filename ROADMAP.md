@@ -2,9 +2,9 @@
 
 DS7 owns web standards, templates, source checks and build-output validation. Ideas below are not promises or part of the current DS7 contract.
 
-## Future DS engine
+## DS engine beta
 
-The planned `@ai.all/ds` product is the target owner for production build and optimization capabilities, including CSS output and asset workflows. It is in development and has no published package or supported API.
+`@ai.all/ds` now has a local `0.1.0-beta.0` implementation for configured static generation, safe post-generation HTML processing, opt-in document-matched CSS inlining, compression sidecars and output-size reports. It is published to npm as `0.1.0-beta.0`; the beta API is experimental. See [DS integration](03-performance-web-vitals/DS-INTEGRATION.md).
 
 ## Transitional DS7 behavior
 
