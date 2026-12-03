@@ -4,6 +4,13 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+### Added
+- The static build optimizer `@ai.all/ds` is built in as a dependency: `ds7 build` runs the generator and optimizes its output, `ds7 ds init|optimize|analyze` run the other DS commands. A project's own `@ai.all/ds` takes precedence. The DS commands need Node.js 20.19+; the rest of DS7 still runs on Node.js 18.
+- The DS integration guide covers commands, configuration, the Nuxt module, CI and common errors.
+
+### Changed
+- `init` adds `generate:optimized: "ds7 build"` whenever a `generate` script exists, without requiring a separate DS install.
+
 ## [2.13.0] — 2026-12-03
 
 ### Changed

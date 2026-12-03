@@ -57,6 +57,7 @@
   },
   "dependencies": {
     "@ai.all/aiall": "^1.3.0",
+    "@ai.all/ds": "^0.1.0-beta.1",
     "@ai.all/ui": "^1.1.0"
   },
   "peerDependencies": {

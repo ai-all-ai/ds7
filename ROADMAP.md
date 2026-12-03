@@ -4,7 +4,7 @@ DS7 owns web standards, templates, source checks and build-output validation. Id
 
 ## DS engine beta
 
-`@ai.all/ds` now has a local `0.1.0-beta.0` implementation for configured static generation, safe post-generation HTML processing, opt-in document-matched CSS inlining, compression sidecars and output-size reports. It is published to npm as `0.1.0-beta.0`; the beta API is experimental. See [DS integration](03-performance-web-vitals/DS-INTEGRATION.md).
+`@ai.all/ds` (`0.1.x` beta) handles configured static generation, safe post-generation HTML processing, opt-in document-matched CSS inlining, compression sidecars and output-size reports. It ships inside DS7 as a dependency and runs as `ds7 build` and `ds7 ds …`; the beta API is experimental. See [DS integration](03-performance-web-vitals/DS-INTEGRATION.md).
 
 ## Transitional DS7 behavior
 

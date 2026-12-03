@@ -720,9 +720,8 @@ function ensurePackageScripts(init) {
       pkg.scripts['check:strict'] = 'ds7 check --strict';
       changed = true;
     }
-    const hasDs = pkg.dependencies?.['@ai.all/ds'] || pkg.devDependencies?.['@ai.all/ds'];
-    if (hasDs && pkg.scripts.generate && !pkg.scripts['generate:optimized']) {
-      pkg.scripts['generate:optimized'] = 'ds build';
+    if (pkg.scripts.generate && !pkg.scripts['generate:optimized']) {
+      pkg.scripts['generate:optimized'] = 'ds7 build';
       changed = true;
     }
     for (const [name, cmd] of [
@@ -1652,6 +1651,7 @@ const SCRIPT_COMMANDS = [
   'adopt',
   'skills',
   'hooks',
+  'ds',
 ];
 const AUDITS = ['html', 'seo', 'a11y', 'perf'];
 function runScript(name, args) {
@@ -1724,6 +1724,8 @@ DS7 ${version}
   npx @ai.all/ds7 docs      check that what the docs mention (scripts, paths, links, sections, skills) exists
   npx @ai.all/ds7 audit     static checks over the build: html, seo, a11y, perf (name one to run one)
                             layout, docs and audit also take --json, --update-baseline and --no-baseline
+  npx @ai.all/ds7 build     generate the static site, then minify, inline critical CSS and compress it (ds.config.json)
+  npx @ai.all/ds7 ds        the built-in static optimizer: "ds init", "ds optimize", "ds analyze" (Node.js 20.19+)
   npx @ai.all/ds7 lab       LCP, CLS and blocking in a browser (--axe for accessibility); needs Playwright
   npx @ai.all/ds7 css       dead classes and orphan stylesheets; "css diff [REV]" proves a CSS refactor changed no rule
   npx @ai.all/ds7 unused    components, composables, data files and public assets nothing refers to
@@ -1750,6 +1752,7 @@ else if (cmd === 'guard') cmdGuard();
 else if (cmd === 'check') cmdCheck();
 else if (cmd === 'audit') cmdAudit(process.argv.slice(3));
 else if (cmd === 'patch') cmdPatch(process.argv.slice(3));
+else if (cmd === 'build') process.exit(runScript('ds', ['build', ...process.argv.slice(3)]));
 else if (SCRIPT_COMMANDS.includes(cmd)) process.exit(runScript(cmd, process.argv.slice(3)));
 // a bare flag such as `npx ds7 --yes` means init with that flag
 else if (!cmd || cmd === 'init' || cmd === '--yes' || cmd === '-y') cmdInit();

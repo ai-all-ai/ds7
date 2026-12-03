@@ -58,7 +58,7 @@ This approach is established practice, not an invention of DS7. Related referenc
 |---|---|
 | **DS7** (`@ai.all/ds7`) | The canonical web standard: rules, recommendations, agent instructions, source checks and build-output validation. |
 | **DS Native Contextual** | The recommended CSS method, usable directly in project styles. It is not a package. |
-| **DS** (`@ai.all/ds`) | EXPERIMENTAL: a local beta static-build and optimization engine. It is published to npm as the beta `0.1.0-beta.0`; its API may change. |
+| **DS** (`@ai.all/ds`) | EXPERIMENTAL beta static-build and optimization engine, a dependency of DS7: run it as `ds7 build` and `ds7 ds …` (Node.js 20.19+). Its API may change. |
 | **AI.ALL** (`@ai.all/aiall`) | Shared agent entrypoints, routing, ecosystem registry and delivery of DS7 instructions as a pack. |
 | **UI** (`@ai.all/ui`) | AS-IS: Vue components, design tokens, the Media Engine, Brandbook and development tools. Use only exports verified in the installed package. |
 | **DevTools, Brandbook, Asset Gallery** | Optional development helpers from UI. The Nuxt module excludes its managed routes by default in production; verify emitted bundles in each consumer. |

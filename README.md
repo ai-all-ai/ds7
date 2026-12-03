@@ -31,7 +31,7 @@ DS7 is a framework-independent frontend standard with rules, templates and check
 | Set up a project or choose a stack | [Quick start](#quick-start) · [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md) · [SPEC.md](SPEC.md) |
 | Apply CSS, tokens, and component rules | [CSS conventions](02-design-system/CSS-CONVENTIONS.md) · [Token specification](02-design-system/TOKENS-SPEC.md) · [Component anatomy](01-architecture/COMPONENT-ANATOMY.md) |
 | Build and deliver production assets | [Asset pipeline](03-performance-web-vitals/ASSETS-PIPELINE.md) · [Delivery](03-performance-web-vitals/DELIVERY-AND-CACHING.md) |
-| Add the beta static build optimizer | [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) |
+| Optimize the static build (built-in DS beta) | [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) |
 | Browse and process source media in development | [UI Source gallery](https://github.com/ai-all-ai/ui/blob/main/docs/GALLERY.md) |
 | Check SEO, accessibility, and localization | [SEO checklist](04-seo-ai-optimization/SEO-CHECKLIST.md) · [Testing strategy](07-testing/TESTING-STRATEGY.md) · [Internationalization](05-internationalization/I18N-ARCHITECTURE.md) |
 | Configure or upgrade DS7 | [CONFIG.md](CONFIG.md) · [Release process](docs/RELEASE.md) · [CHANGELOG.md](CHANGELOG.md) |
@@ -58,7 +58,7 @@ DS7 is a framework-independent frontend standard with rules, templates and check
 See [ecosystem boundaries, dependencies, compatibility and verified versions](docs/ECOSYSTEM.md).
 <!-- ecosystem:end -->
 
-DS Native Contextual is a CSS method, not a package. The DS static build optimizer is an experimental local beta; see [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) and [ROADMAP.md](ROADMAP.md).
+DS Native Contextual is a CSS method, not a package. The DS static build optimizer (beta) is built in: `ds7 build`; see [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) and [ROADMAP.md](ROADMAP.md).
 
 The [static HTML example](examples/static-html/README.md) demonstrates the same native CSS contract and independent calculator logic without Vue, Nuxt or DS Core.
 

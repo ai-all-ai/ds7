@@ -1,41 +1,114 @@
-# DS static build integration (beta)
+# DS static build optimizer (built in, beta)
 
-DS7 owns web standards and quality checks. The separate `@ai.all/ds` package is an experimental build engine for static output; the frameworks still own rendering, route discovery, bundling and content hashes.
+DS7 owns web standards and quality checks. The static build optimizer `@ai.all/ds` is a dependency of DS7, so a project that has DS7 has DS too: `ds7 build` and `ds7 ds …` run it without a second install. The framework still owns rendering, route discovery, bundling and content hashes; DS works on the generated output.
 
 ## Status
 
-DS is an active package repository with a working `0.1.0-beta.0` implementation and a prepared prerelease. It is published to npm as `0.1.0-beta.0`; do not rely on a stable API yet.
+DS is a beta (`0.1.x` prerelease line). Its configuration and API may change between betas; DS7 pins a compatible range and moves it in its own releases. HTML minification and critical CSS are off by default.
 
-## Local setup
+## Requirements
 
-Install the published beta, or a local DS checkout, as a development dependency. For the published beta:
+- Node.js 20.19 or newer for the DS commands. The rest of DS7 still runs on Node.js 18; on older Node `ds7 build` stops with one line that names the required version.
+- A static generator whose output lands in a folder inside the project, by default `npm run generate` writing `.output/public` (Nuxt).
 
-```bash
-npm install --save-dev @ai.all/ds@0.1.0-beta.0
-npx ds init
-```
-
-For a local checkout, replace the example path with its actual location:
+## Quick start
 
 ```bash
-npm install --save-dev /path/to/ds-checkout
-npx ds init
+npm i -D @ai.all/ds7       # DS comes with it
+npx ds7 ds init            # writes ds.config.json, adds "generate:optimized": "ds7 build" when a generate script exists
+npx ds7 build              # runs the generator, then optimizes its output and prints a size report
 ```
 
-In the consuming Nuxt 4 project, register the module in the Nuxt configuration:
+`npx ds7` (init) also adds `generate:optimized: "ds7 build"` to `package.json` when the project has a `generate` script and no `generate:optimized` yet. An existing script is never overwritten, so a project that already has `"ds build"` keeps it.
+
+The commands are the same on macOS, Linux and Windows (PowerShell or cmd.exe); DS starts the generator without a shell, so no quoting differs between systems.
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `ds7 build [--config <file>]` | Runs `generator.command`, then optimizes `generator.outputDir`. Same as `ds7 ds build`. |
+| `ds7 ds init` | Writes `ds.config.json` with the defaults; an existing file is kept. |
+| `ds7 ds optimize [<dir>] [--dir <dir>] [--config <file>]` | Optimizes an already generated folder, for example after a CI build step. |
+| `ds7 ds analyze [<dir>] [--dir <dir>] [--config <file>] [--json]` | Raw, gzip and Brotli sizes of the output without changing it. `--json` for CI. |
+| `ds7 ds --version` | Version of the DS that runs. |
+
+Every command exits with a non-zero code on an error, so it can stand in a CI step as is.
+
+Which DS runs: if the project installs its own `@ai.all/ds` (for example a newer beta), that one; otherwise the one shipped with DS7.
+
+## Configuration
+
+`ds.config.json` in the project root:
+
+```json
+{
+  "$schema": "https://raw.githubusercontent.com/ai-all-ai/ds/main/ds.config.schema.json",
+  "schemaVersion": 1,
+  "generator": {
+    "command": ["npm", "run", "generate"],
+    "outputDir": ".output/public"
+  },
+  "optimization": {
+    "html": { "minify": false },
+    "criticalCss": { "enabled": false, "routes": [], "allowRules": [], "preload": "body" },
+    "compression": { "gzip": true, "brotli": true }
+  }
+}
+```
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `generator.command` | `["npm", "run", "generate"]` | Executable and arguments `ds7 build` runs. Never passed through a shell. |
+| `generator.outputDir` | `.output/public` | Generated site, inside the project. |
+| `optimization.html.minify` | `false` | Conservative HTML minification: comments (hydration markers) and inline scripts and styles stay. |
+| `optimization.criticalCss.enabled` | `false` | Inline the CSS rules that match each listed page. |
+| `optimization.criticalCss.routes` | `[]` | Exact `.html` paths relative to `outputDir`, such as `index.html`, `es/index.html`. |
+| `optimization.criticalCss.allowRules` | `[]` | Selectors to keep although the prerendered markup lacks them (states set by JavaScript). |
+| `optimization.criticalCss.preload` | `"body"` | How the rest of the CSS loads; `false` keeps the original blocking links. |
+| `optimization.compression.gzip` / `.brotli` | `true` | `.gz` and `.br` next to every compressible file, for servers that serve precompressed files. |
+
+Every key is validated before a file is written; an unknown key stops the command, so a typo cannot pass silently. The full reference is the DS [configuration guide](https://github.com/ai-all-ai/ds/blob/main/docs/CONFIG.md).
+
+Other frameworks set their own generator, for example Astro:
+
+```json
+{ "schemaVersion": 1, "generator": { "command": ["npx", "astro", "build"], "outputDir": "dist" } }
+```
+
+## Nuxt module (optional)
+
+For Nuxt 4 the module turns on the Vite JavaScript and CSS minifiers and Nitro gzip and Brotli output when the project has not set them; explicit project settings are kept. Because DS is a dependency of DS7, it resolves without a separate install in npm's flat `node_modules`; with pnpm or a strict layout add `@ai.all/ds` to the project.
 
 ```ts
 export default defineNuxtConfig({
-  modules: ['@ai.all/ds/nuxt', '@nuxtjs/i18n'],
+  modules: ['@ai.all/ds/nuxt'],
 })
 ```
 
-The optional module explicitly enables the active Vite JavaScript/CSS minifiers and Nitro gzip/Brotli output when those settings are unset. Existing explicit project choices are preserved. DS7 adds `generate:optimized: "ds build"` only when `@ai.all/ds` and an existing `generate` script are both present.
+## CI
 
-When DS7 detects both the DS package and an existing generator script, it adds a `generate:optimized` script that runs `ds build`. That command runs the configured generator and then processes its output directory. By default, DS uses the project's static generator and reads `.output/public`; another framework should set its generator command and output directory in the DS config file.
+```yaml
+- uses: actions/setup-node@v7
+  with: { node-version: 22 }
+- run: npm ci
+- run: npx ds7 build
+- run: npx ds7 audit        # static checks run on the optimized output
+- run: npx ds7 ds analyze --json > ds-size.json
+```
 
-## Keep transforms opt-in
+## Turning transforms on safely
 
-HTML minification and critical CSS are off by default. Critical CSS requires exact generated `.html` paths, and its document-matched result is not viewport-specific. The current mode preserves the full external stylesheet to avoid stale content hashes, so matched rules may be transferred twice. Enable one page group at a time; compare visuals, hydration, accessibility, CSP behavior and output sizes before widening the route list. See [Critical CSS](CRITICAL-CSS.md) and the [DS package guide](https://github.com/ai-all-ai/ds/blob/main/README.md).
+Critical CSS requires exact generated `.html` paths, and its result is matched against the document, not a browser viewport. The full external stylesheet stays (hashed assets are not rewritten), so matched rules may be transferred twice. Enable one page group at a time and compare visuals, hydration, accessibility, CSP behavior and total bytes before widening the route list. See [Critical CSS](CRITICAL-CSS.md).
 
-DS does not post-process hashed JavaScript or CSS. This protects asset hashes, source maps and framework manifests. See the DS package README and critical-CSS guide in the package checkout for configuration details.
+DS does not post-process hashed JavaScript or CSS. This protects asset hashes, source maps and framework manifests.
+
+## Common errors
+
+| Message | Fix |
+| --- | --- |
+| `ds7 build needs Node.js 20.19 or newer` | Use Node.js 20.19+, 22 or 24 for the build step. |
+| `Configuration not found … Run "ds7 ds init" first.` | Run `npx ds7 ds init`, or pass `--config <file>`. |
+| `Generator failed with exit code N.` | The framework build failed; its own output above says why. |
+| `Critical CSS route does not exist in the output: …` | Fix the path in `criticalCss.routes`; it is relative to `outputDir` and ends in `.html`. |
+| `The output directory must be a child of the project directory.` | Point `generator.outputDir` (or `--dir`) at a folder inside the project. |
