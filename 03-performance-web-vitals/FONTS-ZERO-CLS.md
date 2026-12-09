@@ -56,4 +56,5 @@ Text appears at once with the fallback and swaps when the brand font is ready. N
 - [ ] Every logo and inline SVG has `width` and `height`.
 - [ ] Every card and media box has a fixed `aspect-ratio`.
 - [ ] Fixed-position panels (cookie banner, intro) do not push content.
+- [ ] The font's licence allows self-hosting on the web (for example `OFL-1.1`); the licence file and its source are in the asset register (`ASSETS-PIPELINE.md`, section 5).
 - [ ] Measured CLS recorded in `docs/METRICS.md` on a real device.

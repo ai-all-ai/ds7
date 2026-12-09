@@ -25,7 +25,7 @@
 ## 0.1 Route the task to its rules
 
 1. Read the root `ALL.md` for project instructions and `docs/DECISIONS.md` for its chosen profiles and exceptions. Inspect the actual package, build and source files before assuming a tool or component exists. If no profile is recorded, preserve the project's existing stack and record the choice before an architecture change.
-2. For CSS, read `02-design-system/CSS-CONVENTIONS.md`; for values and viewport thresholds, read `02-design-system/TOKENS-SPEC.md`. For rendering, framework adapters and build choices, read `01-architecture/TECHNOLOGY-PROFILES.md`. The relevant document must be in the agent's working context before the change; an unread link is not enough.
+2. For CSS, read `02-design-system/CSS-CONVENTIONS.md`; for values and viewport thresholds, read `02-design-system/TOKENS-SPEC.md`. For rendering, framework adapters and build choices, read `01-architecture/TECHNOLOGY-PROFILES.md`. For legal pages, cookies and consent, forms that take personal data, prices, reviews, marketing e-mail or AI-generated content, read `11-compliance/COMPLIANCE-RULES.md`. The relevant document must be in the agent's working context before the change; an unread link is not enough.
 3. Run the checks that apply to the chosen profile. `ds7 check`, `css`, `audit`, `console` and `lab` cover different source/build/browser concerns; the Nuxt-specific layout and scaffolding gates do not prove a static HTML or Astro build correct. Record exceptions in `docs/DECISIONS.md` and measured results in `docs/METRICS.md`.
 
 DS7 is the source of rules. This file is a compact task router, not a second full CSS specification. Requirement strength (MUST, SHOULD, MAY, MUST NOT) and implementation status (AS-IS, TARGET, PLANNED, IMPLEMENTED, VERIFIED, EXPERIMENTAL, LEGACY, DEPRECATED) are independent; see the profile document.
@@ -135,6 +135,7 @@ Full rules: `03-performance-web-vitals/ASSETS-PIPELINE.md`, `03-performance-web-
 - **Tight trim:** remove transparent padding before export. Ship WebP (and AVIF where it helps). Generate 1x and 2x variants with the asset script; commit the generated manifest.
 - **One preloaded font weight** on the first screen. Fallback font metrics (`size-adjust`, `ascent-override`, …) so swapping fonts moves nothing.
 - **Missing asset = build error.** Check every `/images/…` and `/fonts/…` reference against `public/` in the QA gate.
+- **Every shipped asset has a licence row** in `docs/ASSETS.md` (source, author, licence, credit, AI). Keep rights and C2PA metadata in files that need it: they stay out of `images.strip.dirs`. See `03-performance-web-vitals/ASSETS-PIPELINE.md`, section 5.
 
 ## 5.1 Delivery
 
@@ -153,7 +154,7 @@ Full rules: `03-performance-web-vitals/DELIVERY-AND-CACHING.md`.
 
 - **Media with sound never starts silently on its own.** Autostart only after a real user activation (`pointerdown`, `keydown`, `touchend`) and only if the visitor did not switch it off. Store the visitor's choice explicitly. Probe on reload whether the browser allows playback.
 - **Browser storage is listed** in `docs/ARCHITECTURE.md` (key, value shape, owner). Every read and write is wrapped in `try/catch`. The page must still render when storage is blocked.
-- **Consent** is stored under one key, documented, and respected by every third-party script.
+- **Consent** is stored under one key, documented, and respected by every third-party script. Nothing optional runs, stores or sends before its category is allowed; reject is as easy as accept; a "Cookie settings" link on every page reopens the choice. Banner, registers and the consent-flow test: `11-compliance/COMPLIANCE-RULES.md`, section 2.
 - **Section navigation** counts only visible sections (`offsetParent !== null`) and recalculates on resize.
 - **Non-critical widgets** (chat, cookie banner, sound, modals) hydrate on idle or on visibility, not on load.
 - **Floating controls** never overlap each other on phones. Offsets come from one variable.
@@ -173,13 +174,29 @@ Full rules: `05-internationalization/I18N-ARCHITECTURE.md`.
 
 ## 8. Accessibility
 
-Full rules: `07-testing/TESTING-STRATEGY.md`.
+Full rules: `04-seo-ai-optimization/SEO-CHECKLIST.md`, section 4 (what the scripts check and what is checked by hand).
 
 - **Target:** WCAG 2.2 AA. Axe reports **0 violations** at 390, 820 and 1440 px on every page. The scripted gate and the manual checklist: `04-seo-ai-optimization/SEO-CHECKLIST.md`, section 4.
 - **Text contrast:** at least 4.5:1 for body text, 3:1 for large text and UI borders.
 - **Every interactive element** is reachable by keyboard, has a visible focus style and a name.
 - **Icons-only buttons** have an accessible name. Decorative images have `alt=""`.
 - **Contrast is measured**, not estimated, when a palette changes.
+- **Forms** name the field in error and how to fix it; messages that appear without a page change are announced.
+- **Targets** are at least 24 x 24 CSS px or spaced; pages reflow at 320 px and 200 % zoom without horizontal scroll.
+- **Automatic checks are not a conformance claim.** Sites in scope of the European Accessibility Act publish an accessibility statement (`11-compliance/COMPLIANCE-RULES.md`, section 1.5).
+
+---
+
+## 8.1 Legal, privacy and fair design
+
+Full rules: `11-compliance/COMPLIANCE-RULES.md`. They are not legal advice: legal texts and the final review belong to the owner and their adviser.
+
+- **Profile first:** record the compliance profile (jurisdictions, B2C, cookies, online contracts, accounts, marketing e-mail, children, AI content, EAA scope) in `docs/DECISIONS.md`; it decides which rules apply.
+- **Legal pages** (privacy, cookies, legal notice with company details, and terms, withdrawal and accessibility statement where they apply) exist in every locale and are linked from the footer of every page. Company details come from one data file shared with the footer and the structured data.
+- **Personal data:** every form field that takes it has a purpose in the field register; nothing hidden is collected; every external origin is in the third-party register.
+- **MUST NOT:** pre-ticked options, a reject that is harder than accept, prices without taxes and mandatory fees, invented reviews, ratings, countdowns or stock numbers, unsourced figures, generic environmental claims, marketing e-mail without its own consent and an unsubscribe link.
+- **AI content** that looks real is labelled next to it, and the asset register marks it.
+- Before launch, go through the new project closure checklist at the top of `11-compliance/COMPLIANCE-MATRIX.md`.
 
 ---
 

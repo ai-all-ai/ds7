@@ -51,8 +51,16 @@ By hand in a browser, at 390 and 1440 px, before a release (a static script cann
 - 200 percent zoom and 320 px width without horizontal scroll or lost content (1.4.4, 1.4.10); text spacing overrides do not clip (1.4.12).
 - Contrast of text over photos and gradients; motion stops under `prefers-reduced-motion`.
 - A screen reader reads a page, a form with an error and a modal in a sensible order; help and contact links sit in the same place on every page (3.2.6); a form never asks twice for what it already has (3.3.7).
+- Borders of fields and buttons, focus rings and icons that carry meaning reach 3 to 1 against their background (1.4.11). The contrast audit reads only colour pairs set in one CSS rule.
+- A submitted form with an error names the field and says how to fix it (3.3.1, 3.3.3); focus moves to the error or to a summary; a message that appears without a page change (added to cart, sent) is announced through a live region (4.1.3).
+- Anything that moves, blinks or scrolls on its own for more than five seconds has a pause button (2.2.2). Headings follow the outline without skipped levels (1.3.1, 2.4.6).
+- A login, if the site has one, accepts paste and password managers and needs no puzzle (3.3.8).
+- The cookie banner and the cookie settings (`11-compliance/COMPLIANCE-RULES.md`, section 2.2) are reachable and usable by keyboard and screen reader, and never hide the focused element.
+- The screen reader pass uses NVDA with Firefox or Chrome on Windows and VoiceOver with Safari on macOS or iOS. Record the date, the tools and the findings in `docs/METRICS.md`.
 
-`ds7 lab --axe` runs axe-core in a real browser at three widths for what needs a rendered page.
+`ds7 lab --axe` runs axe-core in a real browser at three widths for what needs a rendered page, including `target-size` (2.5.8). It is optional and not part of the CI template; a project that wants it as a gate adds a job that installs Playwright and axe-core and runs `npx ds7 lab --axe` after the build.
+
+Automatic checks prove that a rule is followed where a script can see it. They are not a conformance claim. A site in scope of the European Accessibility Act publishes an accessibility statement (`11-compliance/COMPLIANCE-RULES.md`, section 1.5). EN 301 549 V4.1.1, which builds on WCAG 2.2, was published in September 2026 but was not yet cited as a harmonised standard for that Act in December 2026.
 
 ---
 
