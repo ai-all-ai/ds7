@@ -4,6 +4,8 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [2.15.0] — 2026-12-09
+
 ### Added
 - `11-compliance/COMPLIANCE-RULES.md`: rules for agents and projects on the compliance profile, legal pages and company details, privacy policy, terms and the withdrawal function, accessibility statement, cookie and storage register, consent banner, script gating, consent records and withdrawal, a consent-flow test, the third-party and field registers, data subject requests and retention, children, marketing e-mail, fair design (choices, prices, reviews, urgency, subscriptions, claims including the 2024/825 environmental-claim bans) and AI content labelling. Each rule names whether it comes from law, regulator guidance, a standard or DS7. Not legal advice; no command checks these rules yet.
 - `ALL.md` section 8.1 summarises those rules for agents; section 0.1 routes to them.
@@ -13,6 +15,7 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 - Stage 2 status, coverage and the list of what is still not described in `11-compliance/COMPLIANCE-MATRIX.md`.
 
 ### Changed
+- Depend on `@ai.all/ds` `^1.0.0` (first stable release).
 - `07-testing/VALIDATORS-AND-GUARDS.md` names WCAG 2.2 instead of 2.1 and no longer claims an overflow check that no command performs; it points to the SEO checklist.
 - `ALL.md` section 8 points to the SEO checklist, the file that holds the accessibility checks, and adds form, target size and reflow rules; section 6 states the consent rules in short.
 - The dependency licence allow-list lives only in `10-operations/DEPENDENCIES-AND-CHANGES.md`; the security document points to it.
