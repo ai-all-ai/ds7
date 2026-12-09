@@ -5,7 +5,11 @@
 ## 1. Dependency policy
 
 - **Add a dependency only when it removes real work.** Write the reason in the pull request: what it does, why the platform or existing code cannot do it.
-- **Licence:** MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause and ISC are accepted. Any other licence needs the owner's written approval.
+- **Licence:** MIT, Apache-2.0, BSD-2-Clause, BSD-3-Clause and ISC are accepted. Any other licence needs the owner's written approval, recorded in `docs/DECISIONS.md`. This is the only licence allow-list; other documents point here.
+  - Read the licence as its SPDX identifier from the package's `license` field. A package without one, with `UNLICENSED`, `SEE LICENSE IN …` or a custom text is read by a person before it is added.
+  - Copyleft licences (GPL, AGPL, LGPL, MPL) in code that ships to the browser or the server need the owner's approval, because they can oblige the project to publish source or licence texts.
+  - Before each release, list the licences of everything installed, with npm's own tools and no extra package: `npm sbom --sbom-format spdx --omit dev > sbom.spdx.json` writes an SPDX bill of materials with each package's licence. Compare it with the allow-list and keep the file as a release artefact, not in the repository. An automatic check is planned as `ds7 audit licenses`.
+  - Fonts, images, icons, video and audio are not packages; their licences are recorded in the asset register (`03-performance-web-vitals/ASSETS-PIPELINE.md`, section 5).
 - **Maintenance:** the package has a release in the last 12 months and a named maintainer. A package with no release for two years is replaced when a replacement exists.
 - **Lockfile:** commit `package-lock.json` (or the lockfile of the package manager in use). Install with `npm ci` in CI.
 - **Versions:** pin the major version of framework modules (for example `@nuxtjs/i18n`). Updates to them are reviewed as their own pull request.

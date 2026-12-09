@@ -20,6 +20,8 @@ Rules:
 - Introduce a Content Security Policy first as `Content-Security-Policy-Report-Only`. Read the violations for one release, fix them, then enforce.
 - Nuxt generates inline scripts for hydration. Allow them with hashes or nonces, or with a header module (for example `nuxt-security`). Check the module's options against the Nuxt version in use.
 - A change to any header is recorded in `docs/DECISIONS.md` with the date and the reason.
+- A script or stylesheet loaded from another origin carries `integrity` and `crossorigin="anonymous"` ([Subresource Integrity](https://www.w3.org/TR/SRI/)). A vendor that changes its file in place cannot use it; record that exception. Prefer self-hosting (`11-compliance/COMPLIANCE-RULES.md`, section 3.1).
+- For a deeper review, use [OWASP ASVS 5.0](https://owasp.org/www-project-application-security-verification-standard/) level 1 as the checklist and record the result in `docs/METRICS.md`. Consent, cookies and personal data follow `11-compliance/COMPLIANCE-RULES.md`.
 - `templates/nginx.conf` and `templates/Caddyfile` set the baseline headers that are safe on every site. `Content-Security-Policy` and `Strict-Transport-Security` are present there as comments: enable them by the steps above.
 
 ## 2. Secrets
@@ -33,7 +35,7 @@ Rules:
 
 - Commit the lockfile.
 - Before each release, run `npm audit --omit=dev`. Fix high and critical advisories. If a fix is not possible, record the advisory, the reason and the review date in `docs/DECISIONS.md`.
-- A new dependency needs a reason, an active maintainer and a licence. MIT, Apache-2.0, BSD and ISC are accepted; any other licence needs the owner's approval.
+- A new dependency needs a reason, an active maintainer and an accepted licence (`10-operations/DEPENDENCIES-AND-CHANGES.md`, section 1).
 - Pin major versions of framework modules (see `ALL.md` section 12).
 - The full dependency policy, with licences, maintenance and update rules, is in `10-operations/DEPENDENCIES-AND-CHANGES.md`.
 

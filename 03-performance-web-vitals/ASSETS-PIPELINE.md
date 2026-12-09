@@ -60,3 +60,30 @@ Keep a small script in `tools/` (Sharp or Python) that:
 - has a `--check` mode that fails when a referenced image has no manifest entry.
 
 Commit the manifest with the images it describes.
+
+---
+
+## 5. Licences and metadata
+
+Every font, image, icon set, video and audio file the site ships has a row in the asset register, `docs/ASSETS.md` in the project. One row may cover a folder that shares a source and a licence.
+
+| Column | Content |
+| --- | --- |
+| Path | file or folder in `public/` or the source folder |
+| Source | where it came from: own work, a stock site with the item URL, a designer, a library |
+| Author | the creator, as the licence requires it to be credited |
+| Licence | SPDX identifier where one exists (`OFL-1.1`, `CC-BY-4.0`, `MIT`), otherwise the licence name and URL |
+| Proof | where the licence or invoice is kept (path outside the public folder, or a document reference) |
+| Credit | whether attribution is required, and where the site shows it |
+| Limits | expiry date, number of uses, print or web only, no AI training, model or property release |
+| AI | whether it is AI-generated or AI-altered, and the tool (`11-compliance/COMPLIANCE-RULES.md`, section 8) |
+
+Rules:
+
+- An asset without a row is not shipped. When an agent adds an asset, it adds the row in the same change; when the source is unknown, it asks the owner instead of guessing.
+- A licence that needs a credit (`CC-BY-*`, some icon sets) gets it next to the asset or on a credits page linked from the footer.
+- Fonts ship with their licence file. Not every desktop font licence covers web self-hosting.
+- Stock and commissioned media stay within their licence limits; an expiry date is a release check.
+- **Metadata:** copyright, creator and licence fields (IPTC, XMP) and C2PA manifests are rights-management and provenance information. Removing them can breach copyright law (Directive 2001/29 art. 7) and the AI Act labelling duty. `ds7 images strip` removes them today, so record the rights in the register before stripping, and keep files that must carry their metadata (AI-generated images, licensed photos that require it) outside `images.strip.dirs` (`CONFIG.md`). A version of `strip` that keeps these fields is planned.
+- UI's media gallery is the target place to record these fields while the media is processed (`ALL.md` section 5); until it does, the register file is the source.
+- An automatic check that every file in `public/` has a row is planned as part of `ds7 audit licenses`.

@@ -120,9 +120,9 @@ Before a release, these run on the build:
    - Opens every prerendered route at each width of `console.widths` and scrolls it to the end.
    - Fails on hydration mismatches, uncaught exceptions, console errors and warnings, failed requests and HTTP errors. Known, explained messages go into `console.allow`.
 
-3. **Accessibility (WCAG 2.1 AA via Axe-Core):**
-   - Evaluates contrast ratio, ARIA landmarks (`<header>`, `<main>`, `<nav>`, `<footer>`), and keyboard focus indicators.
-   - Verifies no horizontal layout overflow on mobile viewports (390 px, 820 px, 1440 px).
+3. **Accessibility (WCAG 2.2 AA):**
+   - `ds7 audit a11y` checks the static part on the build; `ds7 lab --axe` runs axe-core (tags `wcag2a` to `wcag22aa`) in a real browser at 390, 820 and 1440 px.
+   - No command measures horizontal overflow, reflow at 320 px, keyboard order or focus yet: check them by hand. The list of automatic and manual checks is `04-seo-ai-optimization/SEO-CHECKLIST.md`, section 4.
 
 ---
 
@@ -132,4 +132,4 @@ Before a release, these run on the build:
 - **SVGO:** [https://svgo.dev/](https://svgo.dev/)
 - **Playwright:** [https://playwright.dev/](https://playwright.dev/)
 - **Axe-core:** [https://github.com/dequelabs/axe-core](https://github.com/dequelabs/axe-core)
-- **W3C Web Content Accessibility Guidelines (WCAG) 2.1:** [https://www.w3.org/TR/WCAG21/](https://www.w3.org/TR/WCAG21/)
+- **W3C Web Content Accessibility Guidelines (WCAG) 2.2:** [https://www.w3.org/TR/WCAG22/](https://www.w3.org/TR/WCAG22/)

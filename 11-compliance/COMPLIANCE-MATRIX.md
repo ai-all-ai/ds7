@@ -1,6 +1,6 @@
 # 11 · Legal, privacy, ethics, accessibility and licensing: audit matrix
 
-> Stage 1 audit. Status: **AS-IS findings and proposals, not a standard yet.** Nothing here is a rule until the owner approves stage 2. This file is the single place for the matrix; stage 2 turns the approved parts into rules in the existing canonical documents (see section 7) and keeps this file as the requirement register.
+> Requirement register. Stage 1 (audit) and stage 2 (rules in the documentation) are done; the rules themselves are in `COMPLIANCE-RULES.md` in this folder and in the canonical documents it names. Section "Stage 2 status" below is the current state; sections 3 to 5 keep the stage 1 baseline. Automated checks are stage 3 and PLANNED.
 >
 > **Not legal advice.** Automated checks prove only what a script can see in the build or a browser session. They never prove legal compliance. Legal texts, the lawful basis of each processing and the final review belong to the site owner and their legal adviser.
 
@@ -8,7 +8,7 @@
 
 > **Not legal advice.** What applies depends on the jurisdiction, the business model and the data processed. Use this list to prepare questions for the site owner's lawyer, who decides what each project needs and approves its texts. An automated check, now or planned, never proves legal compliance.
 >
-> **Status: proposal checklist.** It is not a DS7 rule and not an agent rule until the owner approves stage 2. The automated checks named below (`ds7 audit legal`, `ds7 audit licenses`, the consent check in `ds7 console`) and the `UiConsent` component are **PLANNED for 2.15.0**; they are not part of 2.14.0.
+> **Status: closure checklist.** The rules behind each row are in `COMPLIANCE-RULES.md` (approved as documentation on 2026-12-09). The automated checks named below (`ds7 audit legal`, `ds7 audit licenses`, the consent check in `ds7 console`) and the `UiConsent` component are **PLANNED for 2.15.0**; they are not part of 2.14.0.
 
 How to use it: before a new site goes live, go through every row. Close it, or record in the project's `docs/DECISIONS.md` why it does not apply. **REQUIRED** rows apply to every new public site within their condition; **CONDITIONAL** rows apply only when their condition is true; **RECOMMENDED** rows are good practice. Legal bases are those checked in section 2 and the matrix; a basis marked *to verify* was not checked for every country. The last column links the matrix rows with the detail.
 
@@ -31,6 +31,52 @@ How to use it: before a new site goes live, go through every row. Close it, or r
 | NPC-15 | Accessibility statement | CONDITIONAL | Services in scope of the European Accessibility Act, such as B2C e-commerce; micro-enterprises providing services are exempt | EAA (Directive 2019/882) Annex V; Spain: Ley 11/2023 | An accessibility page with the conformance status and a feedback channel | Manual | EXT-007 |
 | NPC-16 | Accessibility baseline | RECOMMENDED; REQUIRED in EAA scope | All sites | WCAG 2.2 level AA; EAA where in scope | No axe violations at 390, 820 and 1440 px; keyboard, focus and alt text reviewed | Now: `ds7 audit a11y`, `ds7 lab --axe`, plus a manual review | A11Y-001 to A11Y-009 |
 | NPC-17 | Legal texts in the consumer's language | RECOMMENDED | Sites selling to consumers in several countries or languages | Consumer information duties in the consumer's language (*to verify* per country) | Every legal page exists in every locale | Now: locale parity in `ds7 check --strict` | EXT-008 |
+
+## Stage 2 status (2026-12-09)
+
+The owner approved describing the rules in the documentation, in English, in the canonical documents. No code, configuration key or template changed.
+
+**Where each area is described now**
+
+| Area | IDs | Canonical place |
+| --- | --- | --- |
+| Compliance profile, legal pages, company details, privacy policy, terms, withdrawal function, accessibility statement | LEG-001 to LEG-004, EXT-007, EXT-008 | `COMPLIANCE-RULES.md` sections 0 and 1 |
+| Storage register, banner, script gating, consent records, withdrawal, consent-flow test | PRV-001 to PRV-003, PRV-008 | `COMPLIANCE-RULES.md` section 2; summary in `ALL.md` section 6 |
+| Third-party register, SRI, field register, privacy by default | PRV-004, PRV-005, EXT-001, EXT-003 | `COMPLIANCE-RULES.md` section 3; `09-security-errors/SECURITY-AND-ERRORS.md` section 1 |
+| Requests, deletion, export, retention table | PRV-007, PRV-009, PRV-010, EXT-010 | `COMPLIANCE-RULES.md` section 4 |
+| Children | PRV-006 | `COMPLIANCE-RULES.md` section 5 |
+| Marketing consent, unsubscribe | COM-001, COM-002 | `COMPLIANCE-RULES.md` section 6 |
+| Choices, prices, reviews, urgency, subscriptions, claims | ETH-001 to ETH-006, EXT-011 | `COMPLIANCE-RULES.md` section 7; summary in `ALL.md` section 8.1 |
+| AI content labelling and metadata | EXT-005 | `COMPLIANCE-RULES.md` section 8; `03-performance-web-vitals/ASSETS-PIPELINE.md` section 5 |
+| Accessibility, manual and automatic | A11Y-001 to A11Y-009, EXT-009, EXT-012 | `04-seo-ai-optimization/SEO-CHECKLIST.md` section 4; summary in `ALL.md` section 8; `07-testing/VALIDATORS-AND-GUARDS.md` section 4 points there |
+| Dependency licences, SBOM | LIC-004, EXT-004 | `10-operations/DEPENDENCIES-AND-CHANGES.md` section 1 (the only allow-list) |
+| Font, image and media licences, rights metadata | LIC-001 to LIC-003 | `03-performance-web-vitals/ASSETS-PIPELINE.md` section 5; `FONTS-ZERO-CLS.md` section 3; `ALL.md` section 5 |
+| Security review depth | EXT-002 | `09-security-errors/SECURITY-AND-ERRORS.md` section 1 (OWASP ASVS 5.0 level 1) |
+| Agent behaviour | EXT-006 | `ALL.md` sections 0.1 and 8.1; agent tasks 7 to 9 in `07-testing/TESTING-STRATEGY.md` section 9 |
+
+**Coverage after stage 2.** Same eight dimensions as section 3. A requirement that was missing now has a standard and a rule (S = 1, R = 1) and documentation without an example project (D = ½), usable by hand (U = ½): 38 %. Checks, tests and CI did not change.
+
+| Direction | Stage 1 | Stage 2 | PARTIAL | DOCUMENTED | MISSING |
+| --- | --- | --- | --- | --- | --- |
+| LEG legal pages | 5 % | **38 %** | 0 | 4 | 0 |
+| PRV privacy and consent | 13 % | **43 %** | 1 | 9 | 0 |
+| ETH ethical design | 12 % | **39 %** | 1 | 5 | 0 |
+| A11Y accessibility | 84 % | **85 %** | 9 | 0 | 0 |
+| COM communications | 0 % | **38 %** | 0 | 2 | 0 |
+| LIC licensing | 11 % | **41 %** | 0 | 4 | 0 |
+| **All 35** | 29 % | **52 %** | 11 | 24 | 0 |
+
+PRV-005 rises to 88 % (rule, register and check instructions on top of the existing `third-party` rule), A11Y-009 to 75 % (targets and reflow are now a rule in `ALL.md` section 8), LIC-004 to 50 % (an SBOM procedure with npm's own `npm sbom`). No requirement is IMPLEMENTED: that needs stage 3.
+
+**Duplications from section 5.4:** 1 (WCAG versions), 2 (overflow claim), 4 (licence allow-list) and 5 (consent in six files) are resolved by pointers. 3 (axe gate not in CI) is documented as an optional CI job. 6 (two a11y checkers) and 7 (image metadata in two packages) need code. 8 (`images strip` and rights metadata) has a documented workaround until `strip` changes.
+
+**Still not described (stage 3 or other packages):**
+
+- The `compliance` block of `ds7.config.json`: described as PLANNED in `COMPLIANCE-RULES.md` section 0, not in `CONFIG.md`, because no command reads it yet.
+- Templates and examples: legal page skeletons, `docs/ASSETS.md` and register templates, a Playwright consent-flow test file, an example in `examples/static-html`. Templates ship to projects, so they wait for the owner's go-ahead.
+- `UiConsent`, a withdrawal-form pattern and licence fields in the media gallery (UI); agent rules and review checklist items in AIALL. Neither package's documentation was changed.
+- Checks: `ds7 audit legal`, `ds7 audit licenses`, `ds7 console --consent`, keyboard, focus, reflow and form-error checks in `ds7 lab`, heading order in `audit a11y`, a `strip` that keeps rights and C2PA.
+- Jurisdictions outside the EU and Spain, platform duties under the DSA, and EN 301 549 clauses beyond the web content of WCAG.
 
 ## 1. Scope and what was read
 
@@ -229,8 +275,8 @@ Order: P0 first (LEG-001, LEG-004, PRV-001/002/003/005/008), then P1. One releas
 ## 8. Decisions needed from the owner
 
 1. **Decided 2026-12-09 by the owner:** compliance checks stay in DS7 and extend its existing commands; DS stays the build optimiser.
-2. Language of this file: the repository rule (`CONTRIBUTING.md:32`, `ALL.md` §1) requires English; the report to the owner is in Russian in the chat.
-3. Whether `11-compliance/` is published in the npm package after stage 2 (`package.json` `files`).
+2. **Decided 2026-12-09:** documents in English in the canonical documents (repository rule); reports to the owner in Russian in the chat.
+3. `11-compliance/` is in the npm package `files` from 2.14.0.
 
 ## 9. Readiness criteria (definition of done)
 
