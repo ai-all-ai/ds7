@@ -31,7 +31,8 @@ DS7 is a framework-independent frontend standard with rules, templates and check
 | Set up a project or choose a stack | [Quick start](#quick-start) · [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md) · [SPEC.md](SPEC.md) |
 | Apply CSS, tokens, and component rules | [CSS conventions](02-design-system/CSS-CONVENTIONS.md) · [Token specification](02-design-system/TOKENS-SPEC.md) · [Component anatomy](01-architecture/COMPONENT-ANATOMY.md) |
 | Build and deliver production assets | [Asset pipeline](03-performance-web-vitals/ASSETS-PIPELINE.md) · [Delivery](03-performance-web-vitals/DELIVERY-AND-CACHING.md) |
-| Optimize the static build (built-in DS beta) | [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) |
+| Optimize the static build (built-in DS beta) | [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) · [Technology catalog](01-architecture/TECHNOLOGY-PROFILES.md#technology-catalog--revision-2026-12-09) |
+| Review legal, privacy and licensing findings | [Compliance matrix](11-compliance/COMPLIANCE-MATRIX.md) (stage 1: findings and proposals, not rules) · [New project closure checklist](11-compliance/COMPLIANCE-MATRIX.md#new-project-closure-checklist-proposal) (proposal checklist, not legal advice) |
 | Browse and process source media in development | [UI Source gallery](https://github.com/ai-all-ai/ui/blob/main/docs/GALLERY.md) |
 | Check SEO, accessibility, and localization | [SEO checklist](04-seo-ai-optimization/SEO-CHECKLIST.md) · [Testing strategy](07-testing/TESTING-STRATEGY.md) · [Internationalization](05-internationalization/I18N-ARCHITECTURE.md) |
 | Configure or upgrade DS7 | [CONFIG.md](CONFIG.md) · [Release process](docs/RELEASE.md) · [CHANGELOG.md](CHANGELOG.md) |
@@ -142,12 +143,20 @@ A project that already has its own scripts in `tools/` can see which ones a ds7 
 | `npx ds7 css` | Dead classes and orphan stylesheets; repeated selectors, identical blocks and `!important` as advice. `css diff [rev]` proves a CSS refactor changed no rule. |
 | `npx ds7 unused` | Components, exports, data files and public assets nothing refers to. |
 
+**Build and optimize** (built-in DS; Node.js 20.19+)
+
+| Command | What it does |
+|---|---|
+| `npx ds7 build` | Runs the generator from `ds.config.json`, then applies the DS options the project switched on; compression and the manifest are on by default. See [DS integration](03-performance-web-vitals/DS-INTEGRATION.md). |
+| `npx ds7 ds` | The other DS commands: `ds7 ds init`, `ds7 ds optimize`, `ds7 ds analyze`. |
+
 **Check the build** (after `npm run generate`)
 
 | Command | What it does |
 |---|---|
 | `npx ds7 audit` | `html`, `seo`, `a11y`, `perf` over `.output/public`; name one to run one. `audit html --base /repo/` proves no path leaves a base path. |
 | `npx ds7 console` | Console errors, exceptions and failed requests of every page in a browser. Needs Playwright. |
+| `npx ds7 icons` | Favicon, Apple touch, web manifest and theme icons on every page, and the 404 and 500 error pages. |
 | `npx ds7 lab` | LCP, CLS and blocking in a browser; `--axe` for accessibility. Needs Playwright. |
 | `npx ds7 psi <url>` | PageSpeed Insights scores and field data of a live URL. |
 

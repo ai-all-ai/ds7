@@ -2,9 +2,32 @@
 
 DS7 owns the standards; a project chooses its implementation. The CSS, rendering and build choices are independent. Record the choices, browser targets and exceptions in the project's `docs/DECISIONS.md` before changing its architecture. Existing projects keep their working conventions until a measured, reviewed migration is worthwhile.
 
+## How to choose
+
+DS7 is a set of framework-independent standards. Nuxt 4 with Vue is its reference implementation, not a requirement. Nothing below is on by default for a project: each technology is a choice the project records in `docs/DECISIONS.md`.
+
+1. **Find your project type** and its DS mode (the same table as the DS [beginner guide](https://github.com/ai-all-ai/ds/blob/main/docs/GUIDE.md)):
+
+| Your project | Profile | DS mode |
+| --- | --- | --- |
+| Astro site, Vue islands allowed | Astro SSG/islands | `astro-ssg` |
+| Nuxt site that can be generated statically | Nuxt SSG | `nuxt-ssg` |
+| Vue site with a render entry, no Astro or Nuxt | Vue SSG | `vue-ssg` |
+| A folder of finished HTML, CSS and JS | Static HTML | `static-html` |
+| Vite/Vue single-page app | Vue SPA | `vue-spa` |
+| Nuxt with a server or hybrid output | Nuxt SSR/hybrid | `nuxt-build` |
+| Anything else | existing/custom | `custom` |
+
+2. **Start safe.** DS defaults are gzip/Brotli files and the output manifest; everything else is off.
+3. **Switch on one option at a time** and check the result: minification, then critical CSS on listed routes, then class mangling starting in `audit` mode. Each option's ID, default, risk and test is in the catalog below.
+4. **Measure** with the same content before and after, and record results in `docs/METRICS.md`. No saving is assumed.
+5. **Before launch,** go through the [new project closure checklist](../11-compliance/COMPLIANCE-MATRIX.md#new-project-closure-checklist-proposal) (legal pages, cookies and consent, licences, AI content labelling, accessibility statement). It is a proposal checklist, not legal advice.
+
+Who does what: **DS7** decides the rules and checks them; **DS** builds and optimises the output and measures it against those rules; **UI** owns components, tokens and image/SVG handling; **AIALL** routes agents to these tools.
+
 ## Status and force
 
-These are separate axes. **AS-IS** describes observed code; **TARGET** an intended architecture; **PLANNED** scheduled work; **IMPLEMENTED** code that exists; **VERIFIED** code checked by a named, reproducible test or build; **EXPERIMENTAL** a hypothesis; **LEGACY** a supported older solution; **DEPRECATED** a solution scheduled for removal. A document alone cannot make a feature IMPLEMENTED or VERIFIED.
+These are separate axes. **AS-IS** describes observed code; **TARGET** an intended architecture; **PLANNED** scheduled work; **IMPLEMENTED** code that exists; **VERIFIED** code checked by a named, reproducible test or build; **EXPERIMENTAL** a hypothesis; **LEGACY** a supported older solution; **DEPRECATED** a solution scheduled for removal; **PROPOSED** a candidate under review; **DEFERRED** a recorded candidate that is not scheduled. A document alone cannot make a feature IMPLEMENTED or VERIFIED.
 
 **MUST** and **MUST NOT** express requirements of the selected profile. **SHOULD** is the recommended choice with a documented reason to diverge. **MAY** is an allowed choice. Do not turn a preference for DS Native Contextual into a global ban on BEM, Tailwind, Sass or Vue scoped CSS.
 
@@ -45,28 +68,73 @@ An npm dependency is not proof of browser payload. Inspect emitted HTML, routes,
 
 Official references: [CSS Nesting](https://www.w3.org/TR/css-nesting-1/), [Media Queries 4](https://www.w3.org/TR/mediaqueries-4/), [Astro islands](https://docs.astro.build/en/concepts/islands/), [Nuxt rendering](https://nuxt.com/docs/4.x/guide/concepts/rendering), [Vue SSR](https://vuejs.org/guide/scaling-up/ssr.html).
 
-## Technology catalog — revision 2026-12-05
+## Technology catalog — revision 2026-12-09
 
-These IDs specify requirements. Implementation and verification remain separate
-states in each owner's report. All technologies are optional for existing projects.
+IDs are permanent. **Requirement** is the force of the entry: `approved` (a rule for projects that select the technology), `proposed` (under review, not a rule), `deferred` (recorded, not scheduled). **Implementation** uses the states defined above and moves to IMPLEMENTED or VERIFIED only with the test named in the last table; a requirement never implies an implementation. All entries are optional for existing projects. Version ranges are the ones declared in `@ai.all/ds` `package.json`; "tested" versions come from the DS [test results](https://github.com/ai-all-ai/ds/blob/main/docs/TEST-RESULTS.md).
 
-| ID | Status | Owner | Profile and acceptance |
+### Rendering, build and delivery (owner: DS)
+
+Default "on" means DS does it unless the project switches it off; "off" means the project must opt in.
+
+| ID | Requirement | Implementation | Default | Use when / not when | Alternatives | Versions and docs | Limits |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| RENDER-ASTRO-01 | approved | VERIFIED | project choice | Content sites with a few interactive parts. Not for apps that are interactive on every page. | Nuxt SSG, Eleventy, static HTML | `astro` and `@astrojs/vue` from the project; [Astro islands](https://docs.astro.build/en/concepts/islands/), [Astro Vue](https://docs.astro.build/en/guides/integrations-guide/vue/) | Pages without islands load no Vue runtime. Components must be SSR-compatible; `client:only` has no server HTML. |
+| BUILD-NUXT-01 | approved | VERIFIED | project choice | Nuxt sites (SSG via `nuxt-ssg`, or server output via `nuxt-build`). Not a way to make server routes static. | Astro, Vue SSG | `nuxt` ^4.0.0, optional peer; [Nuxt rendering](https://nuxt.com/docs/4.x/guide/concepts/rendering) | DS works on generated output; runtime APIs and server routes stay server-side. |
+| BUILD-ASSETS-01 | approved | IMPLEMENTED | off | The generator does not already minify standalone CSS/JS. Not needed when Vite or Nuxt already minify. | framework minifier | `esbuild` ^0.28.2; [esbuild](https://esbuild.github.io/), [Vite build](https://vite.dev/guide/build) | Framework owns tree shaking, splitting and hashes; DS keeps references and cascade. Files with source maps are skipped. |
+| BUILD-HTML-MINIFY-01 | approved | IMPLEMENTED | off | Large pages where hydration and text can be checked. | HTMLNano | `html-minifier-terser` ^7.2.0; [html-minifier-terser](https://github.com/terser/html-minifier-terser) | Check interactive parts and whitespace-sensitive text after enabling. |
+| BUILD-CRITICAL-CSS-01 | approved | IMPLEMENTED | off | Large CSS and a known list of key routes. Not for pages behind a strict CSP without a check. | none (full stylesheet) | `beasties` ^0.5.7; [Beasties](https://github.com/danielroe/beasties) | Needs `routes`; keeps the full stylesheet. Gains on large pages are not measured yet. |
+| CSS-MANGLE-01 | approved | VERIFIED | off | Smallest HTML/CSS when classes use a private prefix. Not for public selectors, CMS or third-party class contracts. | standard minification only | `postcss` ^8.5.34, `postcss-selector-parser` ^7.2.1, `acorn` ^8.19.0; [PostCSS](https://postcss.org/) | Start in `audit` mode. Public tokens, IDs and dynamic selectors are kept; mapping is deterministic; compare computed styles. |
+| DELIVERY-COMPRESS-01 | approved | IMPLEMENTED | on | The server or CDN can serve `.gz`/`.br` files. Switch off when the host compresses on the fly. | host-side compression | `node:zlib`; [Content-Encoding](https://developer.mozilla.org/docs/Web/HTTP/Headers/Content-Encoding) | Originals are kept. The host must negotiate `Content-Encoding` and send `Vary: Accept-Encoding`. |
+| BUILD-MANIFEST-01 | approved | VERIFIED | on | Checking output before upload or in CI. Switch off if the extra file is unwanted. | none | Node `>=20.19.0`; [DS REFERENCE](https://github.com/ai-all-ai/ds/blob/main/docs/REFERENCE.md) | `ds verify --hashes` fails on changed, missing or extra files. No secrets or absolute local paths. |
+| PERF-BUDGET-01 | approved | IMPLEMENTED | off (no limit) | The project has agreed size limits. | Lighthouse budgets | DS `budgets.javascriptGzipKb`, `cssGzipKb`; [Web Vitals](https://web.dev/articles/vitals) | DS7 owns the policy and numbers; DS measures gzip totals and fails the build, keeping the previous output. No universal limit. |
+| BUILD-CACHE-01 | approved | VERIFIED | off | Frequent rebuilds with many assets. | full rebuild | Node `>=20.19.0`; [DS CONFIG](https://github.com/ai-all-ai/ds/blob/main/docs/CONFIG.md) | Caches post-processing per file (step, settings, tool version, input bytes). The generator still runs in full: not an incremental build. |
+| DELIVERY-HOSTING-01 | approved | IMPLEMENTED | off | Hosting on `netlify`, `github-pages`, `vercel`, `nginx` or `apache`. | hand-written host config | [DS DELIVERY](https://github.com/ai-all-ai/ds/blob/main/docs/DELIVERY.md); [nginx gzip_static](https://nginx.org/en/docs/http/ngx_http_gzip_static_module.html) | Writes config files only; never deploys. `nginx` is checked on a fixture, the others by unit tests. |
+| DEV-PREVIEW-01 | approved | VERIFIED | command | Local check of built output with base path and 404. Not a production server. | any static server | Node `>=20.19.0`; [DS REFERENCE](https://github.com/ai-all-ai/ds/blob/main/docs/REFERENCE.md) | Listens on localhost only. |
+
+### Shared policy (owner: DS7, measured by DS)
+
+| ID | Requirement | Implementation | Versions | Docs | Alternatives | Limits |
+| --- | --- | --- | --- | --- | --- | --- |
+| PERF-BUDGET-01 | approved | IMPLEMENTED | DS `budgets.javascriptGzipKb`, `budgets.cssGzipKb` | [Web Vitals](https://web.dev/articles/vitals) | Lighthouse budgets | DS7 sets the policy and the numbers per project; DS measures gzip sizes at build time and fails the build over budget. No universal limit. |
+| QUALITY-SEO-A11Y-01 | approved | IMPLEMENTED in DS7 | `ds7 audit`, `ds7 lab`, `ds7 console` | [Google Search Central](https://developers.google.com/search/docs), [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [Lighthouse](https://developer.chrome.com/docs/lighthouse) | axe-core | SEO, accessibility and Lighthouse checks stay in DS7. DS produces the build that DS7 checks; DS adds no second QA framework. |
+| COMPLIANCE-01 | proposed | PROPOSED | — | [Compliance matrix](../11-compliance/COMPLIANCE-MATRIX.md), [closure checklist](../11-compliance/COMPLIANCE-MATRIX.md#new-project-closure-checklist-proposal) | — | Stage 1 findings and a proposal checklist for new projects (`NPC-01` to `NPC-17`); not a rule until the owner approves stage 2. Automated checks are PLANNED for 2.15.0. |
+
+### Owned by UI and AIALL
+
+| ID | Requirement | Implementation | Versions | Docs | Alternatives | Limits |
+| --- | --- | --- | --- | --- | --- | --- |
+| UI-CONTRACT-01 | approved | AS-IS | `@ai.all/ui` | [UI README](https://github.com/ai-all-ai/ui#readme) | — | Public components, tokens, selectors and media APIs remain owned by UI. Build transforms consume their public contract and preserve it by default. |
+| MEDIA-OPTIMIZE-01 | approved | AS-IS | `@ai.all/ui`, optional `sharp` peer | [UI gallery](https://github.com/ai-all-ai/ui/blob/main/docs/GALLERY.md) | `ds7 images` for responsive WebP variants | Source image processing belongs to UI: its development gallery trims, removes flat backgrounds and recompresses PNG, JPEG, WebP and AVIF. SVG optimisation is not implemented yet (SVG files are skipped). DS has no image engine. |
+| AGENT-ORCHESTRATE-01 | approved | AS-IS | `@ai.all/aiall` | [AIALL README](https://github.com/ai-all-ai/aiall#readme) | — | Agents invoke DS through its CLI/API. Rendering and CSS transforms remain in DS. |
+
+### Roadmap candidates (not rules)
+
+| ID | Requirement | Implementation | Candidates | Docs | Limits |
+| --- | --- | --- | --- | --- | --- |
+| CSS-TARGETS-01 | proposed | PROPOSED | Lightning CSS, Browserslist | [Lightning CSS](https://lightningcss.dev/), [Browserslist](https://github.com/browserslist/browserslist) | One browser-target source per project. Not a replacement for class mangling. |
+| BUILD-MINIFIER-01 | proposed | PROPOSED | esbuild (current), Oxc, Terser | [Oxc](https://oxc.rs/), [Terser](https://terser.org/) | One minifier per build profile, chosen by measurement on the same input. |
+| CSS-PURGE-01 | deferred | DEFERRED | PurgeCSS | [PurgeCSS](https://purgecss.com/) | Opt-in only, with a safelist for dynamic classes, CSS variables, transitions and third-party components. |
+| BUILD-MULTI-TARGET-01 | deferred | DEFERRED | explicit DS adapters and profiles | — | Builds only compatible entry points. |
+| DELIVERY-PWA-01 | deferred | DEFERRED | Workbox | [Workbox](https://developer.chrome.com/docs/workbox) | Check offline behaviour, updates and invalidation before any project uses it. |
+| DELIVERY-PARTYTOWN-01 | deferred | DEFERRED | Partytown | [Partytown](https://partytown.qwik.dev/) | Only for compatible third-party scripts, with the project's explicit consent. |
+
+Select native framework capabilities first. Lightning CSS and PostCSS plugins are alternative or complementary stages only where a measured requirement calls for them. Class mangling is a DS compiler feature with explicit production opt-in.
+
+### Where each requirement is implemented and tested
+
+| ID | Implemented in `@ai.all/ds` | Test | State |
 | --- | --- | --- | --- |
-| RENDER-ASTRO-01 | approved | DS | Native Astro static build with explicit Vue islands. Pages without islands load no Vue runtime. Test all client strategies, no-JS content, subpaths, locale routes and SSR-compatible component reuse. |
-| CSS-MANGLE-01 | approved | DS | Opt-in advanced/aggressive private-symbol rewriting before hashing, using CSS, template and JS ASTs. Preserve public tokens, IDs, dynamic selectors and external contracts. Require deterministic mappings, hydration, lazy imports and visual comparisons. |
-| BUILD-ASSETS-01 | approved | DS | Framework-owned minification, tree shaking and code splitting. Preserve content hashes, dependency references, cascade and source files. Measure initial and asynchronous bytes independently. |
-| DELIVERY-COMPRESS-01 | approved | DS | Keep originals and create gzip/Brotli sidecars. Hosting must negotiate Content-Encoding and Vary correctly. |
-| UI-CONTRACT-01 | approved | UI | Public components, tokens, selectors and media APIs remain owned by UI. Build transforms consume their public contract and preserve it by default. |
-| AGENT-ORCHESTRATE-01 | approved | AIALL | Agents invoke DS through CLI/API. Rendering and CSS transforms remain in DS. |
+| RENDER-ASTRO-01 | `src/adapters/astro.mjs` | browser check of islands; tarball install | VERIFIED |
+| CSS-MANGLE-01 | `src/mangle/` | `test/mangle.test.mjs`, `test/mangle-generic.test.mjs`; computed styles in Chrome | VERIFIED |
+| BUILD-ASSETS-01 | `src/optimize.mjs` | `test/optimize.test.mjs` | IMPLEMENTED |
+| BUILD-HTML-MINIFY-01 | `src/optimize.mjs` | `test/optimize.test.mjs` | IMPLEMENTED |
+| BUILD-CRITICAL-CSS-01 | `src/optimize.mjs` | `test/optimize.test.mjs`, `test/cli.test.mjs` | IMPLEMENTED |
+| BUILD-CACHE-01 | `src/cache.mjs` | `test/cache.test.mjs`; cold/warm fixture build | VERIFIED |
+| BUILD-MANIFEST-01 | `src/manifest.mjs` | `test/manifest.test.mjs`; `ds verify --hashes` on a fixture | VERIFIED |
+| DELIVERY-COMPRESS-01 | `src/optimize.mjs` | `test/optimize.test.mjs` | IMPLEMENTED |
+| DELIVERY-HOSTING-01 | `src/deploy.mjs` | `test/deploy.test.mjs`; `nginx` on a fixture | IMPLEMENTED |
+| DEV-PREVIEW-01 | `src/preview.mjs` | `test/preview.test.mjs`; island check in Chrome | VERIFIED |
+| BUILD-NUXT-01 | `nuxt/module.mjs`, `src/nuxt-options.mjs`, `src/adapters/nuxt.mjs` | `test/nuxt-options.test.mjs`; generated Nuxt 4 site, link and tarball | VERIFIED |
+| PERF-BUDGET-01 | `src/optimize.mjs`, `src/config.mjs` | `test/budgets.test.mjs` | IMPLEMENTED |
 
-Select native framework capabilities first. Lightning CSS and PostCSS plugins
-are alternative or complementary stages only where a measured requirement calls
-for them. Class mangling is a DS compiler feature with explicit production opt-in.
-A technology's approved requirements do not imply that an installed DS release
-implements them. Record tested versions, engines, licenses, unsupported inputs
-and commands in the implementation report before changing a project profile.
-
-References for the catalog are [Astro islands](https://docs.astro.build/en/concepts/islands/),
-[Astro Vue integration](https://docs.astro.build/en/guides/integrations-guide/vue/),
-[Vite build](https://vite.dev/guide/build), [Lightning CSS](https://lightningcss.dev/),
-[PostCSS](https://postcss.org/), and [Vue SSR](https://vuejs.org/guide/scaling-up/ssr.html).
+VERIFIED means a unit test plus a fixture or browser check listed in the DS test results; IMPLEMENTED means unit tests only. Fixtures are small: no size saving is claimed for large sites.

@@ -3,7 +3,7 @@
 > **How it fits with AI-ALL.** [AI-ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) creates the agent entrypoints and the routing file, and keeps them in sync. This document is delivered to agents as the `ds7` pack of AI-ALL. AI-ALL works without DS7; for web projects, install both.
 
 
-Version 2.13.0. This is the **Nuxt/Vue reference implementation** of DS7, not the mandatory stack for every project. Choose independent CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md`. Agent routing is in `ALL.md`; this file describes the Nuxt layout and its quality gates.
+Version 2.14.0. This is the **Nuxt/Vue reference implementation** of DS7, not the mandatory stack for every project. Choose independent CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md`. Agent routing is in `ALL.md`; this file describes the Nuxt layout and its quality gates.
 
 ---
 
@@ -107,6 +107,8 @@ A change is done when these pass:
 9. Layout (`ds7 layout`, Gate 5 of `ds7 check` when `ds7.config.json` exists): every file in its place, no import across a layer. `ds7 graph --check`: the generated graph is current.
 10. Code hygiene: no CSS rule without a class in the templates and no unused component or composable (`ds7 css`, `ds7 unused`); pictures optimised once, without hidden metadata or duplicates (`ds7 images`).
 11. Static audits over the build (`ds7 audit`): HTML, SEO, WCAG 2.2 (scriptable part) and performance budgets. `ds7 lab` and `ds7 psi` add browser and live measurements. `ds7 audit perf` also prints advice that does not fail yet: missing pre-compressed files, missing `404.html`.
+
+Before a new public site goes live, also go through the [new project closure checklist](11-compliance/COMPLIANCE-MATRIX.md#new-project-closure-checklist-proposal): privacy, cookies and consent, company details, terms, withdrawal, licences, AI content labelling and accessibility. It is a proposal checklist, not a quality gate and not legal advice, until the owner approves stage 2 of the compliance work.
 
 ---
 

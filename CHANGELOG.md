@@ -4,12 +4,21 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [2.14.0] — 2026-12-09
+
 ### Added
 - The static build optimizer `@ai.all/ds` is built in as a dependency: `ds7 build` runs the generator and optimizes its output, `ds7 ds init|optimize|analyze` run the other DS commands. A project's own `@ai.all/ds` takes precedence. The DS commands need Node.js 20.19+; the rest of DS7 still runs on Node.js 18.
 - The DS integration guide covers commands, configuration, the Nuxt module, CI and common errors.
+- Technology catalog in `01-architecture/TECHNOLOGY-PROFILES.md` with 24 permanent IDs, among them `RENDER-ASTRO-01`, `CSS-MANGLE-01`, `BUILD-ASSETS-01`, `DELIVERY-COMPRESS-01`, `BUILD-CRITICAL-CSS-01`, `BUILD-CACHE-01`, `PERF-BUDGET-01`, `UI-CONTRACT-01`, `MEDIA-OPTIMIZE-01` and `AGENT-ORCHESTRATE-01`. Each entry has a requirement state, an implementation state, its default, when it applies and when not, alternatives, version ranges, documentation and limits; a closing table maps each DS requirement to its source and test. Roadmap items (Lightning CSS, minifier choice, PurgeCSS, multi-target builds, PWA, Partytown) are proposed or deferred, not rules. Requirements do not imply that the current DS beta implements them.
+- A short "How to choose" section in the technology profiles: project type, DS mode and which options to switch on, matching the DS beginner guide, and who decides (DS7), builds and measures (DS), owns components and media (UI) and routes agents (AIALL).
+- README: `ds7 build`, `ds7 ds` and `ds7 icons` in the command list, and links to the technology catalog and the compliance matrix.
+- New project closure checklist (`NPC-01` to `NPC-17`) in `11-compliance/COMPLIANCE-MATRIX.md`: privacy policy, company details, cookie policy and banner, consent records and withdrawal, third-party register, terms, refund and withdrawal function, data subject rights, retention, e-mail unsubscribe, licences, AI content labelling with rights metadata, accessibility statement and baseline, legal texts per locale. Each row gives its level, when it applies, the legal basis checked in the matrix, the evidence in the project and who checks it. A proposal checklist, not a rule and not legal advice; README, SPEC.md and the technology profiles link it. Automated checks and `UiConsent` are planned for 2.15.0.
+- `11-compliance/COMPLIANCE-MATRIX.md`: a stage 1 audit of legal, privacy, ethics, accessibility and licensing requirements across the four packages. Findings and proposals only, not rules and not legal advice, until the owner approves stage 2. `ROADMAP.md` links it.
 
 ### Changed
 - `init` adds `generate:optimized: "ds7 build"` whenever a `generate` script exists, without requiring a separate DS install.
+- The DS integration guide links the Astro/Vue Islands profile and the DS test results, lists which DS options are opt-in, points to the DS beginner guide for choosing them, and describes opt-in CSS/JS minification correctly.
+- `@ai.all/ds` accepts `^0.1.0-beta.1 || ^0.2.0-beta.0`, so DS 0.2 betas install once published; the test suite passes with DS 0.1.0-beta.1 and 0.2.0-beta.0.
 
 ## [2.13.0] — 2026-12-03
 

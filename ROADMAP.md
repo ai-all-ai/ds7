@@ -13,3 +13,7 @@ DS7 owns web standards, templates, source checks and build-output validation. Id
 - Do not remove, redirect or rename an existing DS7 command based only on this roadmap. Require feature parity, compatibility coverage and a release migration plan first.
 
 Current projects keep their selected framework build. DS7 validates applicable source and output properties; it does not replace the framework's production compiler.
+
+## Legal, privacy, ethics, accessibility and licensing
+
+The stage 1 audit of these requirements, with coverage, gaps and the proposed plan, is in [11-compliance/COMPLIANCE-MATRIX.md](11-compliance/COMPLIANCE-MATRIX.md). Nothing in it is a rule until the owner approves it.

@@ -6,7 +6,9 @@ DS7 owns web standards and quality checks. The static build optimizer `@ai.all/d
 
 ## Status
 
-DS is a beta (`0.1.x` prerelease line). Its configuration and API may change between betas; DS7 pins a compatible range and moves it in its own releases. HTML minification and critical CSS are off by default.
+DS is a beta (prerelease versions). Its configuration and API may change between betas; DS7 declares a compatible range and moves it in its own releases.
+
+Everything except gzip/Brotli files and the output manifest is opt-in: CSS/JS minification, HTML minification, critical CSS, class mangling, the build cache, size budgets and hosting profiles are off until the project switches them on. To choose, find your project type and DS mode in the DS [beginner guide](https://github.com/ai-all-ai/ds/blob/main/docs/GUIDE.md), then switch on one option at a time. Each option's ID, default, risk and test is in the [technology catalog](../01-architecture/TECHNOLOGY-PROFILES.md#technology-catalog--revision-2026-12-09).
 
 ## Requirements
 
@@ -103,7 +105,7 @@ export default defineNuxtConfig({
 
 Critical CSS requires exact generated `.html` paths, and its result is matched against the document, not a browser viewport. The full external stylesheet stays (hashed assets are not rewritten), so matched rules may be transferred twice. Enable one page group at a time and compare visuals, hydration, accessibility, CSP behavior and total bytes before widening the route list. See [Critical CSS](CRITICAL-CSS.md).
 
-DS does not post-process hashed JavaScript or CSS. This protects asset hashes, source maps and framework manifests.
+By default DS leaves JavaScript and CSS files untouched, which protects asset hashes, source maps and framework manifests. `minifyCss` and `minifyJs` are opt-in, keep names and skip files with a source map; leave them off if anything checks file integrity, and when your generator already minifies.
 
 ## Common errors
 
