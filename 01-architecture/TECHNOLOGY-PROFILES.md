@@ -44,3 +44,29 @@ An npm dependency is not proof of browser payload. Inspect emitted HTML, routes,
 - **DS Core — TARGET:** a separate, framework-independent CSS implementation of DS7 standards. No standalone DS Core dependency or the proposed subpath exports are part of the current DS7 contract.
 
 Official references: [CSS Nesting](https://www.w3.org/TR/css-nesting-1/), [Media Queries 4](https://www.w3.org/TR/mediaqueries-4/), [Astro islands](https://docs.astro.build/en/concepts/islands/), [Nuxt rendering](https://nuxt.com/docs/4.x/guide/concepts/rendering), [Vue SSR](https://vuejs.org/guide/scaling-up/ssr.html).
+
+## Technology catalog — revision 2026-12-05
+
+These IDs specify requirements. Implementation and verification remain separate
+states in each owner's report. All technologies are optional for existing projects.
+
+| ID | Status | Owner | Profile and acceptance |
+| --- | --- | --- | --- |
+| RENDER-ASTRO-01 | approved | DS | Native Astro static build with explicit Vue islands. Pages without islands load no Vue runtime. Test all client strategies, no-JS content, subpaths, locale routes and SSR-compatible component reuse. |
+| CSS-MANGLE-01 | approved | DS | Opt-in advanced/aggressive private-symbol rewriting before hashing, using CSS, template and JS ASTs. Preserve public tokens, IDs, dynamic selectors and external contracts. Require deterministic mappings, hydration, lazy imports and visual comparisons. |
+| BUILD-ASSETS-01 | approved | DS | Framework-owned minification, tree shaking and code splitting. Preserve content hashes, dependency references, cascade and source files. Measure initial and asynchronous bytes independently. |
+| DELIVERY-COMPRESS-01 | approved | DS | Keep originals and create gzip/Brotli sidecars. Hosting must negotiate Content-Encoding and Vary correctly. |
+| UI-CONTRACT-01 | approved | UI | Public components, tokens, selectors and media APIs remain owned by UI. Build transforms consume their public contract and preserve it by default. |
+| AGENT-ORCHESTRATE-01 | approved | AIALL | Agents invoke DS through CLI/API. Rendering and CSS transforms remain in DS. |
+
+Select native framework capabilities first. Lightning CSS and PostCSS plugins
+are alternative or complementary stages only where a measured requirement calls
+for them. Class mangling is a DS compiler feature with explicit production opt-in.
+A technology's approved requirements do not imply that an installed DS release
+implements them. Record tested versions, engines, licenses, unsupported inputs
+and commands in the implementation report before changing a project profile.
+
+References for the catalog are [Astro islands](https://docs.astro.build/en/concepts/islands/),
+[Astro Vue integration](https://docs.astro.build/en/guides/integrations-guide/vue/),
+[Vite build](https://vite.dev/guide/build), [Lightning CSS](https://lightningcss.dev/),
+[PostCSS](https://postcss.org/), and [Vue SSR](https://vuejs.org/guide/scaling-up/ssr.html).

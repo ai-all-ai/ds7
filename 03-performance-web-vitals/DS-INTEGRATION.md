@@ -1,5 +1,7 @@
 # DS static build optimizer (built in, beta)
 
+For the Astro-first production adapter, Vue Islands requirements, CSS transformation profile and acceptance IDs, see [Technology Profiles](../01-architecture/TECHNOLOGY-PROFILES.md) and the verified results in the DS package's [`docs/TEST-RESULTS.md`](https://github.com/ai-all-ai/ds/blob/main/docs/TEST-RESULTS.md). `RENDER-ASTRO-01`, `CSS-MANGLE-01`, `BUILD-ASSETS-01` and `DELIVERY-COMPRESS-01` are normative requirements, not claims that the current beta implements every criterion. Check those results before enabling advanced transforms.
+
 DS7 owns web standards and quality checks. The static build optimizer `@ai.all/ds` is a dependency of DS7, so a project that has DS7 has DS too: `ds7 build` and `ds7 ds …` run it without a second install. The framework still owns rendering, route discovery, bundling and content hashes; DS works on the generated output.
 
 ## Status
