@@ -75,19 +75,22 @@ test('init keeps a script the project already has', (t) => {
   assert.equal(JSON.parse(read(dir, 'package.json')).scripts.audit, 'my-own-audit');
 });
 
-test('init adds an optimized generation script when DS and a generate script are installed', (t) => {
+test('init adds the built-in optimized generation script when a generate script exists', (t) => {
+  const dir = bare(t);
+  put(dir, 'package.json', JSON.stringify({ name: 'x', scripts: { generate: 'nuxt generate' } }));
+  const result = cli(dir);
+  assert.equal(result.status, 0, result.out);
+  assert.equal(JSON.parse(read(dir, 'package.json')).scripts['generate:optimized'], 'ds7 build');
+});
+
+test('init keeps an existing generate:optimized script', (t) => {
   const dir = bare(t);
   put(
     dir,
     'package.json',
-    JSON.stringify({
-      name: 'x',
-      scripts: { generate: 'nuxt generate' },
-      devDependencies: { '@ai.all/ds': '0.1.0-beta.0' },
-    }),
+    JSON.stringify({ name: 'x', scripts: { generate: 'g', 'generate:optimized': 'ds build' } }),
   );
-  const result = cli(dir);
-  assert.equal(result.status, 0, result.out);
+  assert.equal(cli(dir).status, 0);
   assert.equal(JSON.parse(read(dir, 'package.json')).scripts['generate:optimized'], 'ds build');
 });
 
