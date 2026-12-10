@@ -31,7 +31,7 @@ DS7 is a framework-independent frontend standard with rules, templates and check
 | Set up a project or choose a stack | [Quick start](#quick-start) · [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md) · [SPEC.md](SPEC.md) |
 | Apply CSS, tokens, and component rules | [CSS conventions](02-design-system/CSS-CONVENTIONS.md) · [Token specification](02-design-system/TOKENS-SPEC.md) · [Component anatomy](01-architecture/COMPONENT-ANATOMY.md) |
 | Build and deliver production assets | [Asset pipeline](03-performance-web-vitals/ASSETS-PIPELINE.md) · [Delivery](03-performance-web-vitals/DELIVERY-AND-CACHING.md) |
-| Optimize the static build (built-in DS beta) | [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) · [Technology catalog](01-architecture/TECHNOLOGY-PROFILES.md#technology-catalog--revision-2026-12-09) |
+| Optimize the static build (built-in DS) | [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) · [Technology catalog](01-architecture/TECHNOLOGY-PROFILES.md#technology-catalog--revision-2026-12-09) |
 | Review legal, privacy and licensing findings | [Compliance matrix](11-compliance/COMPLIANCE-MATRIX.md) (stage 1: findings and proposals, not rules) · [New project closure checklist](11-compliance/COMPLIANCE-MATRIX.md#new-project-closure-checklist-proposal) (proposal checklist, not legal advice) |
 | Browse and process source media in development | [UI Source gallery](https://github.com/ai-all-ai/ui/blob/main/docs/GALLERY.md) |
 | Check SEO, accessibility, and localization | [SEO checklist](04-seo-ai-optimization/SEO-CHECKLIST.md) · [Testing strategy](07-testing/TESTING-STRATEGY.md) · [Internationalization](05-internationalization/I18N-ARCHITECTURE.md) |
@@ -49,17 +49,17 @@ DS7 is a framework-independent frontend standard with rules, templates and check
 <!-- ecosystem:begin -->
 ### Product boundaries
 
-| Product | npm `latest` | npm `next` | GitHub release | Responsibility |
-| --- | --- | --- | --- | --- |
-| [AI.ALL](https://github.com/ai-all-ai/aiall) ([`@ai.all/aiall`](https://www.npmjs.com/package/@ai.all/aiall)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/aiall?label=latest)](https://www.npmjs.com/package/@ai.all/aiall) | [![npm next](https://img.shields.io/npm/v/@ai.all/aiall/next?label=next)](https://www.npmjs.com/package/@ai.all/aiall?activeTab=versions) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/aiall?include_prereleases&label=release)](https://github.com/ai-all-ai/aiall/releases) | AI agent instructions, pack routing, entrypoint synchronization, and ecosystem registry. |
-| [DS7](https://github.com/ai-all-ai/ds7) ([`@ai.all/ds7`](https://www.npmjs.com/package/@ai.all/ds7)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ds7?label=latest)](https://www.npmjs.com/package/@ai.all/ds7) | [![npm next](https://img.shields.io/npm/v/@ai.all/ds7/next?label=next)](https://www.npmjs.com/package/@ai.all/ds7?activeTab=versions) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ds7?include_prereleases&label=release)](https://github.com/ai-all-ai/ds7/releases) | Framework-independent web standards, architecture guidance, templates, and quality checks. |
-| [UI](https://github.com/ai-all-ai/ui) ([`@ai.all/ui`](https://www.npmjs.com/package/@ai.all/ui)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ui?label=latest)](https://www.npmjs.com/package/@ai.all/ui) | [![npm next](https://img.shields.io/npm/v/@ai.all/ui/next?label=next)](https://www.npmjs.com/package/@ai.all/ui?activeTab=versions) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ui?include_prereleases&label=release)](https://github.com/ai-all-ai/ui/releases) | Vue components, design tokens, a living Brandbook, developer tools, and the Media Engine. |
-| [DS](https://github.com/ai-all-ai/ds) ([`@ai.all/ds`](https://www.npmjs.com/package/@ai.all/ds)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ds?label=latest)](https://www.npmjs.com/package/@ai.all/ds) | [![npm next](https://img.shields.io/npm/v/@ai.all/ds/next?label=next)](https://www.npmjs.com/package/@ai.all/ds?activeTab=versions) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ds?include_prereleases&label=release)](https://github.com/ai-all-ai/ds/releases) | Static build orchestration, safe HTML optimization, optional document-matched CSS inlining, compression and size reporting, as a CLI, a Node API and a Nuxt module. |
+| Product | npm `latest` | GitHub release | Responsibility |
+| --- | --- | --- | --- |
+| [AI.ALL](https://github.com/ai-all-ai/aiall) ([`@ai.all/aiall`](https://www.npmjs.com/package/@ai.all/aiall)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/aiall?label=latest)](https://www.npmjs.com/package/@ai.all/aiall) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/aiall?include_prereleases&label=release)](https://github.com/ai-all-ai/aiall/releases) | AI agent instructions, pack routing, entrypoint synchronization, and ecosystem registry. |
+| [DS7](https://github.com/ai-all-ai/ds7) ([`@ai.all/ds7`](https://www.npmjs.com/package/@ai.all/ds7)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ds7?label=latest)](https://www.npmjs.com/package/@ai.all/ds7) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ds7?include_prereleases&label=release)](https://github.com/ai-all-ai/ds7/releases) | Framework-independent web standards, architecture guidance, templates, and quality checks. |
+| [UI](https://github.com/ai-all-ai/ui) ([`@ai.all/ui`](https://www.npmjs.com/package/@ai.all/ui)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ui?label=latest)](https://www.npmjs.com/package/@ai.all/ui) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ui?include_prereleases&label=release)](https://github.com/ai-all-ai/ui/releases) | Vue components, design tokens, a living Brandbook, developer tools, and the Media Engine. |
+| [DS](https://github.com/ai-all-ai/ds) ([`@ai.all/ds`](https://www.npmjs.com/package/@ai.all/ds)) | [![npm latest](https://img.shields.io/npm/v/@ai.all/ds?label=latest)](https://www.npmjs.com/package/@ai.all/ds) | [![GitHub release](https://img.shields.io/github/v/release/ai-all-ai/ds?include_prereleases&label=release)](https://github.com/ai-all-ai/ds/releases) | Static build orchestration, safe HTML optimization, optional document-matched CSS inlining, compression and size reporting, as a CLI, a Node API and a Nuxt module. |
 
 See [ecosystem boundaries, dependencies, compatibility and verified versions](docs/ECOSYSTEM.md).
 <!-- ecosystem:end -->
 
-DS Native Contextual is a CSS method, not a package. The DS static build optimizer (beta) is built in: `ds7 build`; see [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) and [ROADMAP.md](ROADMAP.md).
+DS Native Contextual is a CSS method, not a package. The DS static build optimizer is built in: `ds7 build`; see [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) and [ROADMAP.md](ROADMAP.md).
 
 The [static HTML example](examples/static-html/README.md) demonstrates the same native CSS contract and independent calculator logic without Vue, Nuxt or DS Core.
 
@@ -198,7 +198,7 @@ Package-mode updates never copy general DS7 documentation into the project. Lega
 ```yaml
 jobs:
   site:
-    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.13.0
+    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.16.0
     with:
       pages: true
     permissions:
@@ -212,7 +212,7 @@ Inputs: `node-version` (default from `.nvmrc`), `check` (`check:strict`), `build
 ## Git
 
 - Commit `ds7/` metadata and local additions, `docs/BRAND.md`, the lockfile, the root `ALL.md` and the agent entrypoints (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, ...). Do not commit the contents of `node_modules/`.
-- A `.gitignore` rule such as `/ds[0-9]*/` must not hide the project's DS7 metadata (`ds7 doctor` warns). In development, the UI Nuxt module ignores its configured source-gallery folder (`/ds/` by default); DS7 adds temporary report and UI transaction paths during setup. Add project-specific rules for `node_modules/`, `.nuxt/`, `.output/`, `dist/`, logs, and `.env` files.
+- `init` creates a `.gitignore` for Node.js, Nuxt, TypeScript, Vitest and Playwright output, local environment files and OS/editor temporary files. Lockfiles, source assets and shared editor settings remain trackable. Add only project-specific generated files below `# Project-specific rules`; DS7 adds its report, UI transaction and default gallery paths above that section. A rule such as `/ds[0-9]*/` must not hide the project's DS7 metadata (`ds7 doctor` warns).
 - Never commit secrets. Keep them in a git-ignored `.env` or in the host's environment, and list only their names in `.env.example`. See `node_modules/@ai.all/ds7/09-security-errors/SECURITY-AND-ERRORS.md`.
 
 ## Contributing and security

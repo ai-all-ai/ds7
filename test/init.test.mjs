@@ -98,8 +98,27 @@ test('init scaffolds docs/BRAND.md and the Makefile without adding a legacy DS5 
   const dir = project(t);
   assert.ok(has(dir, 'docs/BRAND.md') && has(dir, 'Makefile'));
   const gitignore = read(dir, '.gitignore');
+  assert.match(gitignore, /^node_modules\/$/m);
+  assert.match(gitignore, /^\.env\.\*$/m);
+  assert.match(gitignore, /^!\.env\.example$/m);
+  assert.match(gitignore, /^\/ds\/$/m);
+  assert.ok(gitignore.indexOf('/ds/') < gitignore.indexOf('# Project-specific rules'));
+  assert.ok(gitignore.endsWith('# Project-specific rules\n'));
   assert.ok(!gitignore.includes('ds5/'));
   assert.ok(!gitignore.includes('.ds5/'));
+});
+
+test('init preserves an existing .gitignore and places managed paths before project rules', (t) => {
+  const dir = bare(t);
+  put(dir, '.gitignore', '# Existing rules\n\n# Project-specific rules\n/local-output/\n');
+  const result = cli(dir, ['--yes']);
+  assert.equal(result.status, 0, result.out);
+  const gitignore = read(dir, '.gitignore');
+  assert.ok(gitignore.includes('# Existing rules'));
+  assert.ok(gitignore.includes('/local-output/'));
+  assert.ok(!gitignore.includes('node_modules/'));
+  assert.ok(gitignore.indexOf('/ds/') < gitignore.indexOf('# Project-specific rules'));
+  assert.equal(gitignore.split('/ds/').length - 1, 1);
 });
 
 test('init a second time keeps edited project files and lists each skill once', (t) => {

@@ -2,7 +2,13 @@
 
 All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.16.0] — 2026-12-10
+
+### Added
+- A Node.js/Nuxt, TypeScript, Vitest and Playwright `.gitignore` starter for new projects. `ds7 init` uses it when no `.gitignore` exists; `ds7 update` preserves existing files and adds missing managed paths before the project-specific section. Existing projects can merge the starter to adopt its full set of shared defaults.
+
+### Changed
+- Remove npm `next` badges from ecosystem documentation while preserving stable and GitHub release badges.
 
 ## [2.15.0] — 2026-12-09
 
