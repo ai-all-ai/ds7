@@ -8,7 +8,7 @@
 > Project-specific rules live in the root `ALL.md`, below the AI-ALL packs block (`<!-- aiall:begin packs -->` to `<!-- aiall:end packs -->`). AI-ALL keeps that text on sync. Longer project documents for agents live in `ds7/local/`, which `ds7 update` never writes; the root `ALL.md` links to them. Where project rules and this file disagree, the project rules win for that project and the disagreement is recorded in `docs/DECISIONS.md`.
 > This file is the `ds7` pack of AI-ALL. The root `ALL.md` lists it in the packs block. Every entrypoint (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/*`, `.windsurf/rules/*`, `.github/copilot-instructions.md`) points to the root `ALL.md`. Sync them with `npx @ai.all/aiall sync`.
 
-**Version:** 2.15.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
+**Version:** 2.16.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
 
 ---
 
@@ -58,12 +58,12 @@ This approach is established practice, not an invention of DS7. Related referenc
 |---|---|
 | **DS7** (`@ai.all/ds7`) | The canonical web standard: rules, recommendations, agent instructions, source checks and build-output validation. |
 | **DS Native Contextual** | The recommended CSS method, usable directly in project styles. It is not a package. |
-| **DS** (`@ai.all/ds`) | EXPERIMENTAL beta static-build and optimization engine, a dependency of DS7: run it as `ds7 build` and `ds7 ds …` (Node.js 20.19+). Its API may change. |
+| **DS** (`@ai.all/ds`) | Static-build and optimization engine, a dependency of DS7: run it as `ds7 build` and `ds7 ds …` (Node.js 20.19+). |
 | **AI.ALL** (`@ai.all/aiall`) | Shared agent entrypoints, routing, ecosystem registry and delivery of DS7 instructions as a pack. |
 | **UI** (`@ai.all/ui`) | AS-IS: Vue components, design tokens, the Media Engine, Brandbook and development tools. Use only exports verified in the installed package. |
 | **DevTools, Brandbook, Asset Gallery** | Optional development helpers from UI. The Nuxt module excludes its managed routes by default in production; verify emitted bundles in each consumer. |
 
-Standards and source/build validation live in DS7. AI.ALL delivers its instructions; UI owns components, design tokens and source-media workflows. The local DS beta orchestrates existing static generators, applies opt-in HTML and document-matched CSS processing, and writes compression sidecars. Frameworks still own rendering, route discovery, bundle minification and content hashes. DS7's current responsive-image generator remains transitional until UI parity and consumer migration are verified. A conflict is resolved in favour of the project's explicit exception, then the applicable DS7 profile, and reported.
+Standards and source/build validation live in DS7. AI.ALL delivers its instructions; UI owns components, design tokens and source-media workflows. DS orchestrates existing static generators, applies opt-in HTML and document-matched CSS processing, and writes compression sidecars. Frameworks still own rendering, route discovery, bundle minification and content hashes. DS7's current responsive-image generator remains transitional until UI parity and consumer migration are verified. A conflict is resolved in favour of the project's explicit exception, then the applicable DS7 profile, and reported.
 
 ---
 

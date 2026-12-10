@@ -497,18 +497,30 @@ function legacyWarnings() {
   }
 }
 
-// .gitignore: temporary files managed by DS7 and UI
+// .gitignore: create the starter once, then add managed paths without replacing project rules.
 function ensureGitignore() {
   const giPath = path.join(TARGET, '.gitignore');
-  const entries = ['*.tmp-pv', '/ui/.transaction.json', '/ui/.lock'];
-  let content = fs.existsSync(giPath) ? fs.readFileSync(giPath, 'utf8') : '';
+  if (!fs.existsSync(giPath)) copyOne('templates/gitignore.template', giPath, false);
+
+  const entries = ['*.tmp-pv', '/ui/.transaction.json', '/ui/.lock', '/ds/'];
+  const content = fs.readFileSync(giPath, 'utf8');
   const missing = entries.filter((entry) => !content.split(/\r?\n/).includes(entry));
-  if (missing.length) {
-    const banner = '\n# UI transactions and DS7 temp reports\n';
-    content = content.trimEnd() + banner + missing.join('\n') + '\n';
-    fs.writeFileSync(giPath, content);
-    ok('.gitignore updated with local file entries');
+  if (!missing.length) return;
+
+  const newline = content.includes('\r\n') ? '\r\n' : '\n';
+  const lines = content.split(/\r?\n/);
+  const projectRules = lines.indexOf('# Project-specific rules');
+  if (projectRules >= 0) {
+    lines.splice(projectRules, 0, '# DS7 and UI local files', ...missing, '');
+  } else {
+    while (lines.length && lines.at(-1) === '') lines.pop();
+    if (lines.length) lines.push('');
+    lines.push('# DS7 and UI local files', ...missing);
   }
+  let updated = lines.join(newline);
+  if (!updated.endsWith(newline)) updated += newline;
+  fs.writeFileSync(giPath, updated);
+  ok('.gitignore updated with local file entries');
 }
 
 // The brand questions of `init`, asked only in a terminal (CI and --yes skip them)
@@ -787,13 +799,13 @@ async function cmdInit() {
     process.exitCode = 1;
     return;
   }
+  ensureGitignore();
   if (!setupUi('init')) {
     process.exitCode = 1;
     return;
   }
   legacyWarnings();
 
-  ensureGitignore();
   const dev = ensurePackageScripts({ dev: devInfo });
   ensureBrandSpec(answers, dev);
   ensureProjectFiles();
@@ -843,12 +855,12 @@ function refreshProjectAfterUpdate() {
     return false;
   }
   if (!enablePack()) return false;
+  ensureGitignore();
   if (!setupUi('update')) {
     process.exitCode = 1;
     return false;
   }
   legacyWarnings();
-  ensureGitignore();
   ensureBrandSpec();
   ensureMakefile();
   ensurePackageScripts();
