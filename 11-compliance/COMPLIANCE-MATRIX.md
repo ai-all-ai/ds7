@@ -8,7 +8,7 @@
 
 > **Not legal advice.** What applies depends on the jurisdiction, the business model and the data processed. Use this list to prepare questions for the site owner's lawyer, who decides what each project needs and approves its texts. An automated check, now or planned, never proves legal compliance.
 >
-> **Status: closure checklist.** The rules behind each row are in `COMPLIANCE-RULES.md` (approved as documentation on 2026-12-09). The automated checks named below (`ds7 audit legal`, `ds7 audit licenses`, the consent check in `ds7 console`) and the `UiConsent` component are **PLANNED for 2.15.0**; they are not part of 2.14.0.
+> **Status: closure checklist.** The rules behind each row are in `COMPLIANCE-RULES.md` (approved as documentation on 2026-12-09). The automated checks named below (`ds7 audit legal`, `ds7 audit licenses`, the consent check in `ds7 console`) and the `UiConsent` component are **PLANNED (stage 3)**; no command implements them yet.
 
 How to use it: before a new site goes live, go through every row. Close it, or record in the project's `docs/DECISIONS.md` why it does not apply. **REQUIRED** rows apply to every new public site within their condition; **CONDITIONAL** rows apply only when their condition is true; **RECOMMENDED** rows are good practice. Legal bases are those checked in section 2 and the matrix; a basis marked *to verify* was not checked for every country. The last column links the matrix rows with the detail.
 

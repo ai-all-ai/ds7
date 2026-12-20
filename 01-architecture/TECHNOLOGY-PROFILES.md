@@ -97,7 +97,7 @@ Default "on" means DS does it unless the project switches it off; "off" means th
 | --- | --- | --- | --- | --- | --- | --- |
 | PERF-BUDGET-01 | approved | IMPLEMENTED | DS `budgets.javascriptGzipKb`, `budgets.cssGzipKb` | [Web Vitals](https://web.dev/articles/vitals) | Lighthouse budgets | DS7 sets the policy and the numbers per project; DS measures gzip sizes at build time and fails the build over budget. No universal limit. |
 | QUALITY-SEO-A11Y-01 | approved | IMPLEMENTED in DS7 | `ds7 audit`, `ds7 lab`, `ds7 console` | [Google Search Central](https://developers.google.com/search/docs), [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [Lighthouse](https://developer.chrome.com/docs/lighthouse) | axe-core | SEO, accessibility and Lighthouse checks stay in DS7. DS produces the build that DS7 checks; DS adds no second QA framework. |
-| COMPLIANCE-01 | proposed | PROPOSED | — | [Compliance matrix](../11-compliance/COMPLIANCE-MATRIX.md), [closure checklist](../11-compliance/COMPLIANCE-MATRIX.md#new-project-closure-checklist-proposal) | — | Stage 1 findings and a proposal checklist for new projects (`NPC-01` to `NPC-17`); not a rule until the owner approves stage 2. Automated checks are PLANNED for 2.15.0. |
+| COMPLIANCE-01 | proposed | PROPOSED | — | [Compliance rules](../11-compliance/COMPLIANCE-RULES.md), [Compliance matrix](../11-compliance/COMPLIANCE-MATRIX.md) | — | Stage 1 (matrix) and stage 2 (documentation rules) are done; automated checks and `UiConsent` are `PLANNED (stage 3)`. |
 
 ### Owned by UI and AIALL
 
@@ -105,6 +105,7 @@ Default "on" means DS does it unless the project switches it off; "off" means th
 | --- | --- | --- | --- | --- | --- | --- |
 | UI-CONTRACT-01 | approved | AS-IS | `@ai.all/ui` | [UI README](https://github.com/ai-all-ai/ui#readme) | — | Public components, tokens, selectors and media APIs remain owned by UI. Build transforms consume their public contract and preserve it by default. |
 | MEDIA-OPTIMIZE-01 | approved | AS-IS | `@ai.all/ui`, optional `sharp` peer | [UI gallery](https://github.com/ai-all-ai/ui/blob/main/docs/GALLERY.md) | `ds7 images` for responsive WebP variants | Source image processing belongs to UI: its development gallery trims, removes flat backgrounds and recompresses PNG, JPEG, WebP and AVIF. SVG optimisation is not implemented yet (SVG files are skipped). DS has no image engine. |
+| MEDIA-SVG-01 | proposed | PROPOSED | `@ai.all/ui` (target), optional `svgo` peer | [SVG optimization (S.C.A.L.E.)](../03-performance-web-vitals/SVG-OPTIMIZATION.md) | manual SVGO / SVGOMG | Canonical spec for SVG profiles (`lossless`, `balanced`, `aggressive`, `network`, `performance`, `brand`), normalization math and visual verification. DS handles `.gz`/`.br` delivery only — no second SVG optimizer. |
 | AGENT-ORCHESTRATE-01 | approved | AS-IS | `@ai.all/aiall` | [AIALL README](https://github.com/ai-all-ai/aiall#readme) | — | Agents invoke DS through its CLI/API. Rendering and CSS transforms remain in DS. |
 
 ### Roadmap candidates (not rules)

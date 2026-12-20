@@ -1,6 +1,6 @@
 # 03 · Assets pipeline: tight trim and responsive images
 
-Images are prepared before they reach the code. Raw exports make pages heavy and products small.
+Images are prepared before they reach the code. Raw exports make pages heavy and products small. For SVG optimization, coordinate normalization and profiles (S.C.A.L.E.), see [SVG-OPTIMIZATION.md](SVG-OPTIMIZATION.md).
 
 ---
 
