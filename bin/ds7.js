@@ -55,6 +55,7 @@ const DS7_DIRS = [
   '08-token-optimization',
   '09-security-errors',
   '10-operations',
+  '11-compliance',
   'templates',
 ];
 // Root-level documents of the standard in legacy vendored projects.
@@ -219,6 +220,13 @@ function packManifest(source = standardSource()) {
         doc: doc('03-performance-web-vitals/DELIVERY-AND-CACHING.md'),
       },
       {
+        id: 'ds7.svg',
+        title: 'SVG optimization and normalization (S.C.A.L.E.)',
+        summary:
+          'Read before creating, normalizing, optimizing or reviewing SVG icons, illustrations or logos.',
+        doc: doc('03-performance-web-vitals/SVG-OPTIMIZATION.md'),
+      },
+      {
         id: 'ds7.i18n',
         title: 'Internationalisation',
         summary: 'Read before adding a locale, a route or a translated string.',
@@ -258,6 +266,13 @@ function packManifest(source = standardSource()) {
         summary:
           'Read before a deploy, a rollback, a feature flag, a content or dependency change, or a change to real-user metrics.',
         doc: doc('10-operations/OPERATIONS.md'),
+      },
+      {
+        id: 'ds7.compliance',
+        title: 'Compliance rules',
+        summary:
+          'Read before adding or changing legal pages, cookies and consent, forms that collect personal data, prices, reviews, marketing e-mail or AI-generated content.',
+        doc: doc('11-compliance/COMPLIANCE-RULES.md'),
       },
     ],
   };

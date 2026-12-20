@@ -1,12 +1,12 @@
-# DS static build optimizer (built in, beta)
+# DS static build optimizer (built in)
 
-For the Astro-first production adapter, Vue Islands requirements, CSS transformation profile and acceptance IDs, see [Technology Profiles](../01-architecture/TECHNOLOGY-PROFILES.md) and the verified results in the DS package's [`docs/TEST-RESULTS.md`](https://github.com/ai-all-ai/ds/blob/main/docs/TEST-RESULTS.md). `RENDER-ASTRO-01`, `CSS-MANGLE-01`, `BUILD-ASSETS-01` and `DELIVERY-COMPRESS-01` are normative requirements, not claims that the current beta implements every criterion. Check those results before enabling advanced transforms.
+For the Astro-first production adapter, Vue Islands requirements, CSS transformation profile and acceptance IDs, see [Technology Profiles](../01-architecture/TECHNOLOGY-PROFILES.md) and the verified results in the DS package's [`docs/TEST-RESULTS.md`](https://github.com/ai-all-ai/ds/blob/main/docs/TEST-RESULTS.md). `RENDER-ASTRO-01`, `CSS-MANGLE-01`, `BUILD-ASSETS-01` and `DELIVERY-COMPRESS-01` are normative requirements; check those results before enabling advanced transforms.
 
 DS7 owns web standards and quality checks. The static build optimizer `@ai.all/ds` is a dependency of DS7, so a project that has DS7 has DS too: `ds7 build` and `ds7 ds …` run it without a second install. The framework still owns rendering, route discovery, bundling and content hashes; DS works on the generated output.
 
 ## Status
 
-DS is a beta (prerelease versions). Its configuration and API may change between betas; DS7 declares a compatible range and moves it in its own releases.
+`@ai.all/ds` `1.x` is published on npm `latest` and follows semantic versioning. DS7 declares a compatible range and moves it in its own releases.
 
 Everything except gzip/Brotli files and the output manifest is opt-in: CSS/JS minification, HTML minification, critical CSS, class mangling, the build cache, size budgets and hosting profiles are off until the project switches them on. To choose, find your project type and DS mode in the DS [beginner guide](https://github.com/ai-all-ai/ds/blob/main/docs/GUIDE.md), then switch on one option at a time. Each option's ID, default, risk and test is in the [technology catalog](../01-architecture/TECHNOLOGY-PROFILES.md#technology-catalog--revision-2026-12-09).
 
@@ -39,7 +39,7 @@ The commands are the same on macOS, Linux and Windows (PowerShell or cmd.exe); D
 
 Every command exits with a non-zero code on an error, so it can stand in a CI step as is.
 
-Which DS runs: if the project installs its own `@ai.all/ds` (for example a newer beta), that one; otherwise the one shipped with DS7.
+Which DS runs: if the project installs its own `@ai.all/ds` (for example a newer version), that one; otherwise the one shipped with DS7.
 
 ## Configuration
 

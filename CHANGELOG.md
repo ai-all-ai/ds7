@@ -2,13 +2,30 @@
 
 All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [2.17.0] — 2026-12-20
+
+### Added
+- `03-performance-web-vitals/SVG-OPTIMIZATION.md`: canonical S.C.A.L.E. reference for SVG optimization, coordinate normalization, 6 profiles (`lossless`, `balanced`, `aggressive`, `network`, `performance`, `brand`), tooling, SVGO plugin matrix, verification workflow and package boundaries (`MEDIA-SVG-01`). Status: `PROPOSED` / `TARGET` (not yet implemented in `@ai.all/ui`).
+- `templates/skills/svg/SKILL.md`: single shared starter skill routing SVG work to `SVG-OPTIMIZATION.md` and `ASSETS-PIPELINE.md`.
+- `ds7.svg` and `ds7.compliance` directives in `packManifest` (`bin/ds7.js`) so AI.ALL routes agents directly to `SVG-OPTIMIZATION.md` and `COMPLIANCE-RULES.md`.
+
+### Fixed
+- Include `11-compliance/` in `DS7_DIRS` (`bin/ds7.js`) so legacy vendored installs and updates ship `COMPLIANCE-RULES.md` and `COMPLIANCE-MATRIX.md`.
+
+### Changed
+- Update `ROADMAP.md`, `03-performance-web-vitals/DS-INTEGRATION.md`, `README.md` and `COMPLIANCE-01` in `01-architecture/TECHNOLOGY-PROFILES.md` to reflect `@ai.all/ds` `1.x` as stable and compliance stage 2 as documented.
+- Update `11-compliance/COMPLIANCE-MATRIX.md` closure checklist status to `PLANNED (stage 3)` instead of `PLANNED for 2.15.0`.
+- Add `docs/ASSETS.md` to the directory layout in `SPEC.md`.
+
 ## [2.16.0] — 2026-12-10
 
 ### Added
 - A Node.js/Nuxt, TypeScript, Vitest and Playwright `.gitignore` starter for new projects. `ds7 init` uses it when no `.gitignore` exists; `ds7 update` preserves existing files and adds missing managed paths before the project-specific section. Existing projects can merge the starter to adopt its full set of shared defaults.
 
 ### Changed
-- Remove npm `next` badges from ecosystem documentation while preserving stable and GitHub release badges.
+- Remove npm `next` badges and make GitHub release badges stable-only in ecosystem documentation.
 
 ## [2.15.0] — 2026-12-09
 

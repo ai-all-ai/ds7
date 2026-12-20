@@ -2,9 +2,9 @@
 
 DS7 owns web standards, templates, source checks and build-output validation. Ideas below are not promises or part of the current DS7 contract.
 
-## DS engine beta
+## DS static build engine
 
-`@ai.all/ds` (`0.1.x` beta) handles configured static generation, safe post-generation HTML processing, opt-in document-matched CSS inlining, compression sidecars and output-size reports. It ships inside DS7 as a dependency and runs as `ds7 build` and `ds7 ds …`; the beta API is experimental. See [DS integration](03-performance-web-vitals/DS-INTEGRATION.md).
+`@ai.all/ds` (`1.x`) handles configured static generation, safe post-generation HTML processing, opt-in document-matched CSS inlining, compression sidecars and output-size reports. It ships inside DS7 as a dependency and runs as `ds7 build` and `ds7 ds …`. See [DS integration](03-performance-web-vitals/DS-INTEGRATION.md).
 
 ## Transitional DS7 behavior
 
@@ -16,4 +16,4 @@ Current projects keep their selected framework build. DS7 validates applicable s
 
 ## Legal, privacy, ethics, accessibility and licensing
 
-The stage 1 audit of these requirements, with coverage, gaps and the proposed plan, is in [11-compliance/COMPLIANCE-MATRIX.md](11-compliance/COMPLIANCE-MATRIX.md). Nothing in it is a rule until the owner approves it.
+Stage 1 (audit, coverage and planned checks) is in [11-compliance/COMPLIANCE-MATRIX.md](11-compliance/COMPLIANCE-MATRIX.md). Stage 2 (documentation rules for projects and agents) is in [11-compliance/COMPLIANCE-RULES.md](11-compliance/COMPLIANCE-RULES.md). Automated checks (stage 3) are planned and not yet implemented in the CLI.

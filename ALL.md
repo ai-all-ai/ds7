@@ -8,7 +8,7 @@
 > Project-specific rules live in the root `ALL.md`, below the AI-ALL packs block (`<!-- aiall:begin packs -->` to `<!-- aiall:end packs -->`). AI-ALL keeps that text on sync. Longer project documents for agents live in `ds7/local/`, which `ds7 update` never writes; the root `ALL.md` links to them. Where project rules and this file disagree, the project rules win for that project and the disagreement is recorded in `docs/DECISIONS.md`.
 > This file is the `ds7` pack of AI-ALL. The root `ALL.md` lists it in the packs block. Every entrypoint (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/*`, `.windsurf/rules/*`, `.github/copilot-instructions.md`) points to the root `ALL.md`. Sync them with `npx @ai.all/aiall sync`.
 
-**Version:** 2.16.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
+**Version:** 2.17.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
 
 ---
 
@@ -25,7 +25,7 @@
 ## 0.1 Route the task to its rules
 
 1. Read the root `ALL.md` for project instructions and `docs/DECISIONS.md` for its chosen profiles and exceptions. Inspect the actual package, build and source files before assuming a tool or component exists. If no profile is recorded, preserve the project's existing stack and record the choice before an architecture change.
-2. For CSS, read `02-design-system/CSS-CONVENTIONS.md`; for values and viewport thresholds, read `02-design-system/TOKENS-SPEC.md`. For rendering, framework adapters and build choices, read `01-architecture/TECHNOLOGY-PROFILES.md`. For legal pages, cookies and consent, forms that take personal data, prices, reviews, marketing e-mail or AI-generated content, read `11-compliance/COMPLIANCE-RULES.md`. The relevant document must be in the agent's working context before the change; an unread link is not enough.
+2. For CSS, read `02-design-system/CSS-CONVENTIONS.md`; for values and viewport thresholds, read `02-design-system/TOKENS-SPEC.md`. For rendering, framework adapters and build choices, read `01-architecture/TECHNOLOGY-PROFILES.md`. For SVG optimization and normalization, read `03-performance-web-vitals/SVG-OPTIMIZATION.md`. For legal pages, cookies and consent, forms that take personal data, prices, reviews, marketing e-mail or AI-generated content, read `11-compliance/COMPLIANCE-RULES.md`. The relevant document must be in the agent's working context before the change; an unread link is not enough.
 3. Run the checks that apply to the chosen profile. `ds7 check`, `css`, `audit`, `console` and `lab` cover different source/build/browser concerns; the Nuxt-specific layout and scaffolding gates do not prove a static HTML or Astro build correct. Record exceptions in `docs/DECISIONS.md` and measured results in `docs/METRICS.md`.
 
 DS7 is the source of rules. This file is a compact task router, not a second full CSS specification. Requirement strength (MUST, SHOULD, MAY, MUST NOT) and implementation status (AS-IS, TARGET, PLANNED, IMPLEMENTED, VERIFIED, EXPERIMENTAL, LEGACY, DEPRECATED) are independent; see the profile document.
@@ -125,7 +125,7 @@ Full rules, with before and after examples: `02-design-system/CSS-CONVENTIONS.md
 
 ## 5. Images and fonts
 
-Full rules: `03-performance-web-vitals/ASSETS-PIPELINE.md`, `03-performance-web-vitals/FONTS-ZERO-CLS.md`.
+Full rules: `03-performance-web-vitals/ASSETS-PIPELINE.md`, `03-performance-web-vitals/SVG-OPTIMIZATION.md`, `03-performance-web-vitals/FONTS-ZERO-CLS.md`.
 
 - **Source media:** UI owns development-time browsing and processing; its guide is `node_modules/@ai.all/ui/docs/GALLERY.md`. The gallery source folder is not the production asset pipeline. Production image rules remain in `03-performance-web-vitals/ASSETS-PIPELINE.md`.
 - **Responsive variants:** UI is the target owner of source-media generation. DS7's `images` command still generates responsive WebP variants and its validation/metadata/duplicate checks remain supported until a compatible UI migration is verified.

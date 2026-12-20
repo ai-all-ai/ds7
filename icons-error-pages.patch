@@ -1,0 +1,573 @@
+diff --git a/CHANGELOG.md b/CHANGELOG.md
+index 326be33..a8d8361 100644
+--- a/CHANGELOG.md
++++ b/CHANGELOG.md
+@@ -4,6 +4,9 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
+ 
+ ## [Unreleased]
+ 
++### Added
++- `ds7 icons`: the favicon, Apple touch icon, web manifest icons (192, 512 and maskable), theme colour and Open Graph image on every page, and the error pages (`app/error.vue` for every status, `404.html` in the build). Templates `templates/error.vue` and `templates/site.webmanifest`; see `04-seo-ai-optimization/ICONS-AND-ERROR-PAGES.md`.
++
+ ### Fixed
+ - `ds7 audit a11y`: content that is `inert` as well as `aria-hidden` (a hidden carousel slide) is not reported as focusable.
+ - `ds7 audit perf`: a metric fallback `@font-face` that downloads nothing (`src: local(Arial)`) does not need `font-display`.
+diff --git a/CONFIG.md b/CONFIG.md
+index f125d2b..f57ebd7 100644
+--- a/CONFIG.md
++++ b/CONFIG.md
+@@ -146,6 +146,13 @@ Gate 3 reads `.ts` and `.js` locale files with a small tokenizer: words inside s
+ | `images.strip` | `{ dirs: ["public"], xmp: true, stopwords: [...] }` | Metadata removal. With `xmp`, a WebP in `public/` gets a title and keywords from its file name. |
+ | `images.dupes` | `{ distance: 4 }` | How close two perceptual hashes may be to count as the same picture. |
+ 
++## icons (`ds7 icons`)
++
++Favicon, Apple touch icon, manifest icons, the icon and social tags on every page, and the error pages (`app/error.vue`, `404.html`). Explained in `04-seo-ai-optimization/ICONS-AND-ERROR-PAGES.md`.
++
++- `"icons": false` turns the command off.
++- `"icons": { "errorPages": false }` keeps the icon checks and skips the error page checks.
++
+ ## Optional packages
+ 
+ `postcss` (`ds7 css`, contrast in `audit a11y`), `sharp` (`ds7 images` except `strip`) and `playwright` (`ds7 console`, `ds7 lab`) are optional. They are loaded from the project. A command that needs a missing one prints the install line and stops without failing; on CI (`CI` is set) it fails, so a missing tool never looks like a passed check. `ds7 doctor` shows which are installed.
+diff --git a/bin/cmd/doctor.mjs b/bin/cmd/doctor.mjs
+index ff663ff..8a92c71 100644
+--- a/bin/cmd/doctor.mjs
++++ b/bin/cmd/doctor.mjs
+@@ -74,6 +74,7 @@ if (cfg?.exists) {
+   const user = JSON.parse(fs.readFileSync(path.join(ROOT, 'ds7.config.json'), 'utf8'));
+   const KNOWN = [
+     '$schema',
++    'icons',
+     'layout',
+     'seo',
+     'a11y',
+diff --git a/bin/ds7.js b/bin/ds7.js
+index 271a0b7..a4986b0 100644
+--- a/bin/ds7.js
++++ b/bin/ds7.js
+@@ -489,6 +489,9 @@ function ensureProjectFiles() {
+     ['templates/local/RECURRING-RULES.md', 'ds7/local/RECURRING-RULES.md'],
+     // a project whose own workflow already runs the DS7 checks gets no second one
+     ...(ownCiRunsDs7() ? [] : [['templates/workflows/ds7.yml', '.github/workflows/ds7.yml']]),
++    // icons and error pages (`ds7 icons`): the site's own copies, kept when they exist
++    ['templates/error.vue', 'app/error.vue'],
++    ['templates/site.webmanifest', 'public/site.webmanifest'],
+     ...skills,
+   ];
+   const created = [];
+@@ -1351,6 +1354,7 @@ const SCRIPT_COMMANDS = [
+   'css',
+   'unused',
+   'console',
++  'icons',
+   'images',
+   'pages',
+   'adopt',
+@@ -1430,6 +1434,7 @@ DS7 ${version}
+   npx @ai.all/ds7 css       dead classes and orphan stylesheets; "css diff [REV]" proves a CSS refactor changed no rule
+   npx @ai.all/ds7 unused    components, composables, data files and public assets nothing refers to
+   npx @ai.all/ds7 console   console errors, exceptions and failed requests of every page in a browser; needs Playwright
++  npx @ai.all/ds7 icons     favicon, Apple, manifest and theme icons on every page; the 404 and 500 error pages
+   npx @ai.all/ds7 pages     GitHub Pages preset: asset() helper and a deploy workflow under the base path
+   npx @ai.all/ds7 adopt     which local tools/ scripts a ds7 command replaces (--write rewrites the npm scripts)
+   npx @ai.all/ds7 patch F   record a local edit of the vendored file ds7/F as a patch that update re-applies
+diff --git a/bin/lib/config.mjs b/bin/lib/config.mjs
+index d482ae4..c0f2986 100644
+--- a/bin/lib/config.mjs
++++ b/bin/lib/config.mjs
+@@ -20,6 +20,7 @@ const DEFAULT_RULES = [
+     what: 'Vendored DS7 standard; `ds7 update` replaces it. Local additions live in ds7/local/',
+   },
+   { path: 'app/app.vue', what: 'Application root' },
++  { path: 'app/error.vue', what: 'Error page for every status (404, 500): ds7 icons' },
+   { path: 'app/layouts/*.vue', what: 'Page layouts' },
+   { path: 'app/pages/**/*.vue', what: 'Routes: data in, sections out' },
+   {
+@@ -200,6 +201,11 @@ export function loadConfig(root = process.cwd()) {
+       warnings: user.console?.warnings ?? true,
+       allow: user.console?.allow ?? [],
+     },
++    // icons: false turns `ds7 icons` off; errorPages: false skips the error page checks
++    icons: {
++      off: user.icons === false,
++      errorPages: user.icons?.errorPages ?? true,
++    },
+     // images: false turns `ds7 images` off; the variants, optimize, strip and dupes modes each read their part
+     images: {
+       off: user.images === false,
+diff --git a/04-seo-ai-optimization/ICONS-AND-ERROR-PAGES.md b/04-seo-ai-optimization/ICONS-AND-ERROR-PAGES.md
+new file mode 100644
+index 0000000..6fba472
+--- /dev/null
++++ b/04-seo-ai-optimization/ICONS-AND-ERROR-PAGES.md
+@@ -0,0 +1,73 @@
++# Icons and error pages
++
++Every DS7 site has the same icon set and the same error pages, in the style of the site. `ds7 icons` checks both on the generated site (`.output/public`) and on `app/error.vue`. The templates are `templates/error.vue` and `templates/site.webmanifest`; the init command copies them into a new project and keeps existing files.
++
++## The icon set
++
++| File | Used by | Size |
++| --- | --- | --- |
++| `public/favicon.ico` | browsers, bookmarks, old tabs | multi-size ICO |
++| `public/apple-touch-icon.png` | iPhone and iPad home screen | 180 × 180 PNG, no transparency |
++| `public/android-chrome-192x192.png` | Android, installed app | 192 × 192 PNG |
++| `public/android-chrome-512x512.png` | Android, installed app, splash | 512 × 512 PNG |
++| `public/maskable-icon-512x512.png` | Android adaptive icon | 512 × 512 PNG, the logo inside the central 80 % circle |
++| `public/site.webmanifest` | install prompt, home screen name and colours | JSON, see the template |
++
++Every page needs these head tags. Put them once in `nuxt.config.ts` under `app.head` so each page inherits them:
++
++```ts
++app: {
++  head: {
++    link: [
++      { rel: 'icon', href: '/favicon.ico', sizes: 'any' },
++      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
++      { rel: 'manifest', href: '/site.webmanifest' },
++    ],
++    meta: [
++      { name: 'theme-color', content: '#ffffff' },
++      { property: 'og:image', content: 'https://example.com/og-image.jpg' },
++    ],
++  },
++},
++```
++
++Use the real domain in `og:image`, and an image of 1200 × 630 px for link previews. The colour in `theme-color` is the site's brand colour. The same values go into `site.webmanifest` (`theme_color`, `background_color`). Pages that set their own `og:image` (articles, products) keep it; the check only needs the tag to exist.
++
++Generate the PNG and ICO files from one master logo (SVG or a square PNG of at least 512 px). Keep the logo's transparent background for the Android and favicon files, and fill the apple-touch icon with the background colour, because iOS draws transparency as black.
++
++## What `ds7 icons` checks
++
++- `favicon.ico` exists.
++- `apple-touch-icon.png` exists and is 180 × 180.
++- `site.webmanifest` parses, lists a 192 × 192 and a 512 × 512 icon and one icon with `"purpose": "maskable"`. Every icon file it names exists and has the size it declares.
++- Every `*.html` page in the build has an icon link, an `apple-touch-icon` link, a manifest link, a `theme-color` meta and an `og:image` meta.
++- The error page: `app/error.vue` exists, shows `statusCode`, and links to at least three sections. The build contains `404.html`.
++
++Findings name the file or page and what is missing. The command follows the shared rules: new problems fail, accepted ones go to `ds7-baseline.json` with `--update-baseline`.
++
++## The error pages
++
++The 404 and 500 pages are required for every site. Nuxt renders `app/error.vue` for every status, and the static build writes it as `404.html`, so the same file serves all errors.
++
++The template (`templates/error.vue`):
++
++- shows the status code and a short title for 404 and for other errors;
++- links to the main sections of the site (the `sections` list at the top of the file), so a visitor who lands on a dead link can continue;
++- offers a button back to the home page, which calls `clearError`;
++- uses the site's own tokens and classes. Change the colours and fonts there, not in the page.
++
++Replace the three sample sections (`/`, `/contact`, `/sitemap`) with the site's real main sections, and write the texts in the site's language. Do not add a new visual style: the error page is part of the site and is reviewed at the same widths as the other pages (390, 820 and 1440 px).
++
++## Settings
++
++In `ds7.config.json`:
++
++```json
++{ "icons": { "errorPages": true } }
++```
++
++`"icons": false` turns the command off. `"errorPages": false` skips the error page checks, for example in a site without Nuxt error pages. Both are listed in `CONFIG.md`.
++
++## Limits
++
++The command checks that the files and tags exist and have the declared sizes. It does not judge the design of the icons, whether the maskable icon keeps the logo inside its safe area, or whether the texts on the error page are right. Those are checked by the owner on a phone and a desktop.
+diff --git a/bin/cmd/icons.mjs b/bin/cmd/icons.mjs
+new file mode 100644
+index 0000000..d89fd90
+--- /dev/null
++++ b/bin/cmd/icons.mjs
+@@ -0,0 +1,123 @@
++#!/usr/bin/env node
++// `ds7 icons`: the icons and head tags a site needs, checked on the generated site (.output/public):
++//   favicon.ico, apple-touch-icon.png (180 x 180), site.webmanifest with 192 and 512 icons and a maskable one,
++//   and on every page: the icon and manifest links, theme-color and og:image.
++// With errorPages (the default): app/error.vue exists, shows the status code and links to the main sections,
++// and the build has 404.html.
++//   ds7 icons [--out .output/public] [--json] [--update-baseline] [--no-baseline]
++// Settings: "icons" in ds7.config.json: false switches the command off; errorPages: false skips the error page checks.
++import fs from 'node:fs';
++import path from 'node:path';
++import { buildDir, walk } from '../lib/cli.mjs';
++import { loadConfig } from '../lib/config.mjs';
++import { conclude } from '../lib/report.mjs';
++
++const cfg = loadConfig().icons;
++if (cfg.off) {
++  console.log('icons: off (icons is false in ds7.config.json)');
++  process.exit(0);
++}
++
++const OUT = buildDir();
++const findings = [];
++const bad = (where, detail) => findings.push({ rule: 'icons', where, detail });
++const exists = (rel) => fs.existsSync(path.join(OUT, rel));
++
++// width and height of a PNG file, or null when the file is not a PNG
++function pngSize(file) {
++  const b = fs.readFileSync(file);
++  if (b.length < 24 || b.readUInt32BE(0) !== 0x89504e47) return null;
++  return { w: b.readUInt32BE(16), h: b.readUInt32BE(20) };
++}
++function checkSize(where, file, w, h) {
++  const size = pngSize(file);
++  if (size && (size.w !== w || size.h !== h))
++    bad(where, `is ${size.w} x ${size.h}, expected ${w} x ${h}`);
++}
++
++if (!exists('favicon.ico')) bad('favicon.ico', 'missing: browsers and bookmarks ask for it');
++if (!exists('apple-touch-icon.png'))
++  bad('apple-touch-icon.png', 'missing: iPhone and iPad home screen icon');
++else checkSize('apple-touch-icon.png', path.join(OUT, 'apple-touch-icon.png'), 180, 180);
++
++const manifestFile = 'site.webmanifest';
++if (!exists(manifestFile))
++  bad(manifestFile, 'missing: Android, install and home screen icons come from it');
++else {
++  let manifest = null;
++  try {
++    manifest = JSON.parse(fs.readFileSync(path.join(OUT, manifestFile), 'utf8'));
++  } catch (e) {
++    bad(manifestFile, `not valid JSON: ${e.message}`);
++  }
++  if (manifest) {
++    const icons = Array.isArray(manifest.icons) ? manifest.icons : [];
++    for (const size of ['192x192', '512x512'])
++      if (!icons.some((i) => i.sizes === size)) bad(manifestFile, `no ${size} icon`);
++    if (!icons.some((i) => /maskable/.test(i.purpose ?? '')))
++      bad(manifestFile, 'no maskable icon (purpose "maskable")');
++    for (const i of icons) {
++      const rel = String(i.src ?? '').replace(/^\//, '');
++      if (!rel || !exists(rel)) bad(manifestFile, `icon ${i.src} is missing`);
++      else {
++        const [w, h] = String(i.sizes ?? '')
++          .split('x')
++          .map(Number);
++        if (w && h) checkSize(manifestFile, path.join(OUT, rel), w, h);
++      }
++    }
++  }
++}
++
++// every page: the links a browser, a phone and a link preview read
++const pages = walk(OUT).filter((f) => f.endsWith('.html'));
++const headTags = [
++  ['icon link', /<link[^>]*rel="(?:shortcut )?icon"/i],
++  ['apple-touch-icon link', /<link[^>]*rel="apple-touch-icon"/i],
++  ['manifest link', /<link[^>]*rel="manifest"/i],
++  ['theme-color', /<meta[^>]*name="theme-color"/i],
++  ['og:image', /<meta[^>]*property="og:image"/i],
++];
++for (const file of pages) {
++  const where = path.relative(OUT, file).split(path.sep).join('/');
++  const html = fs.readFileSync(file, 'utf8');
++  const missing = headTags.filter(([, re]) => !re.test(html)).map(([name]) => name);
++  if (missing.length) bad(where, `missing ${missing.join(', ')}`);
++}
++
++if (cfg.errorPages) {
++  const errorFile = 'app/error.vue';
++  if (!fs.existsSync(errorFile))
++    bad(errorFile, 'missing: one error page for every status, in the style of the site');
++  else {
++    const src = fs.readFileSync(errorFile, 'utf8');
++    if (!/statusCode/.test(src)) bad(errorFile, 'does not show the status code (error.statusCode)');
++    // links to the main sections: entries such as { to: '/about' } or <NuxtLink> tags, at least three
++    const entries = (src.match(/\b(?:to|href):\s*['"]/g) ?? []).length;
++    const tags = (src.match(/<NuxtLink|<a[\s>]/g) ?? []).length;
++    if (Math.max(entries, tags) < 3)
++      bad(
++        errorFile,
++        `links to the main sections: ${Math.max(entries, tags)} found, at least 3 expected`,
++      );
++  }
++  if (!exists('404.html'))
++    bad('404.html', 'not in the build: the 404 page is generated from app/error.vue');
++}
++
++conclude({
++  command: 'icons',
++  summary: (n) =>
++    n
++      ? `icons: ${n} problem(s) in the icons, the head or the error pages`
++      : `icons OK: ${pages.length} page(s) with the icons and head tags, error pages in place`,
++  findings,
++  show: (fresh) => {
++    for (const f of fresh) console.log(`  ${f.where}: ${f.detail}`);
++    if (fresh.length)
++      console.log(
++        '\nIcon sources and sizes: see ds7/04-seo-ai-optimization/ICONS-AND-ERROR-PAGES.md',
++      );
++  },
++  notes: [`${pages.length} page(s) checked`],
++});
+diff --git a/templates/error.vue b/templates/error.vue
+new file mode 100644
+index 0000000..2aab385
+--- /dev/null
++++ b/templates/error.vue
+@@ -0,0 +1,83 @@
++<script setup lang="ts">
++// Error page for every status (404, 500, ...). DS7 requires it: `ds7 icons` checks that it shows the status code
++// and links to the main sections. Replace the sections below with the site's own, and keep the style of the site
++// (tokens and classes from the site's theme, not new colours).
++import type { NuxtError } from '#app';
++
++const props = defineProps<{ error: NuxtError }>();
++
++const sections = [
++  { to: '/', label: 'Home' },
++  { to: '/contact', label: 'Contact' },
++  { to: '/sitemap', label: 'All pages' },
++];
++
++const title = computed(() =>
++  props.error.statusCode === 404 ? 'This page could not be found' : 'Something went wrong',
++);
++
++function goHome() {
++  clearError({ redirect: '/' });
++}
++</script>
++
++<template>
++  <div class="error-page">
++    <p class="error-page__code">{{ error.statusCode }}</p>
++    <h1 class="error-page__title">{{ title }}</h1>
++    <p class="error-page__text">
++      The link may be old or mistyped. You can start again from one of the main sections.
++    </p>
++    <nav class="error-page__links" aria-label="Main sections">
++      <NuxtLink v-for="s in sections" :key="s.to" :to="s.to" class="error-page__link">
++        {{ s.label }}
++      </NuxtLink>
++    </nav>
++    <button type="button" class="error-page__back" @click="goHome">Back to the home page</button>
++  </div>
++</template>
++
++<style scoped>
++.error-page {
++  min-height: 70vh;
++  display: grid;
++  align-content: center;
++  justify-items: start;
++  gap: 1rem;
++  padding: 4rem 1rem;
++  max-width: 40rem;
++  margin: 0 auto;
++  color: var(--color-text);
++  background: var(--color-bg);
++}
++.error-page__code {
++  font-size: clamp(3rem, 10vw, 6rem);
++  font-weight: 700;
++  line-height: 1;
++  margin: 0;
++  color: var(--color-accent);
++}
++.error-page__title {
++  font-size: clamp(1.5rem, 4vw, 2.25rem);
++  margin: 0;
++}
++.error-page__text {
++  margin: 0;
++}
++.error-page__links {
++  display: flex;
++  flex-wrap: wrap;
++  gap: 0.75rem;
++}
++.error-page__link,
++.error-page__back {
++  padding: 0.6rem 1rem;
++  border: 1px solid currentColor;
++  border-radius: 0.375rem;
++  color: inherit;
++  background: transparent;
++  text-decoration: none;
++  font: inherit;
++  cursor: pointer;
++}
++</style>
+diff --git a/templates/site.webmanifest b/templates/site.webmanifest
+new file mode 100644
+index 0000000..910057c
+--- /dev/null
++++ b/templates/site.webmanifest
+@@ -0,0 +1,15 @@
++{
++  "name": "Site name",
++  "short_name": "Site",
++  "description": "One sentence about the site.",
++  "start_url": "/",
++  "scope": "/",
++  "display": "standalone",
++  "background_color": "#ffffff",
++  "theme_color": "#ffffff",
++  "icons": [
++    { "src": "/android-chrome-192x192.png", "sizes": "192x192", "type": "image/png" },
++    { "src": "/android-chrome-512x512.png", "sizes": "512x512", "type": "image/png" },
++    { "src": "/maskable-icon-512x512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
++  ]
++}
+diff --git a/test/icons.test.mjs b/test/icons.test.mjs
+new file mode 100644
+index 0000000..d701ab6
+--- /dev/null
++++ b/test/icons.test.mjs
+@@ -0,0 +1,151 @@
++// `ds7 icons`: icon files and head tags on every page, the site manifest, and the error pages. One test per rule.
++import test from 'node:test';
++import assert from 'node:assert/strict';
++import fs from 'node:fs';
++import path from 'node:path';
++import { root, site, cli, put, read, has, editPage, PAGES, tmp } from './helpers.mjs';
++
++// A PNG header of the given size: the signature and the IHDR chunk, which is all the check reads.
++function png(w, h) {
++  const b = Buffer.alloc(24);
++  Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]).copy(b, 0);
++  b.writeUInt32BE(13, 8);
++  b.write('IHDR', 12, 'latin1');
++  b.writeUInt32BE(w, 16);
++  b.writeUInt32BE(h, 20);
++  return b;
++}
++
++const HEAD = [
++  '<link rel="icon" href="/favicon.ico" sizes="any">',
++  '<link rel="apple-touch-icon" href="/apple-touch-icon.png">',
++  '<link rel="manifest" href="/site.webmanifest">',
++  '<meta name="theme-color" content="#ffffff">',
++].join('');
++
++// The icon files of a DS7 site, all of the right size.
++function iconFiles(dir, out = '.output/public') {
++  put(dir, `${out}/favicon.ico`, 'ico');
++  put(dir, `${out}/apple-touch-icon.png`, png(180, 180));
++  put(dir, `${out}/android-chrome-192x192.png`, png(192, 192));
++  put(dir, `${out}/android-chrome-512x512.png`, png(512, 512));
++  put(dir, `${out}/maskable-icon-512x512.png`, png(512, 512));
++  put(dir, `${out}/site.webmanifest`, read(root, 'templates/site.webmanifest'));
++}
++
++// Puts the head tags into every built page, as the layout does through app.head.
++function headTags(dir) {
++  for (const route of Object.keys(PAGES))
++    editPage(dir, route, (html) =>
++      html.replace('<link rel="stylesheet"', HEAD + '<link rel="stylesheet"'),
++    );
++}
++
++// A site that passes `ds7 icons`; `mutate(dir)` may break it afterwards.
++function iconSite(t, mutate) {
++  return site(t, (dir) => {
++    iconFiles(dir);
++    headTags(dir);
++    put(
++      dir,
++      '.output/public/404.html',
++      `<!DOCTYPE html><html lang="en"><head><title>404</title>${HEAD}<meta property="og:image" content="https://example.test/og.jpg"></head><body>404</body></html>`,
++    );
++    put(dir, 'app/error.vue', read(root, 'templates/error.vue'));
++    mutate?.(dir);
++  });
++}
++
++const icons = (dir) => cli(dir, ['icons']);
++
++test('icons passes when the icon set, the head tags and the error pages are in place', (t) => {
++  const r = icons(iconSite(t));
++  assert.equal(r.status, 0, r.out);
++  assert.match(r.out, /icons OK/);
++});
++
++test('icons names every missing icon file, the manifest and the error page', (t) => {
++  const dir = site(t);
++  const r = icons(dir);
++  assert.equal(r.status, 1);
++  assert.match(r.out, /favicon\.ico: missing/);
++  assert.match(r.out, /apple-touch-icon\.png: missing/);
++  assert.match(r.out, /site\.webmanifest: missing/);
++  assert.match(r.out, /app\/error\.vue: missing/);
++  assert.match(r.out, /404\.html: not in the build/);
++});
++
++test('icons flags a page without the icon and social head tags', (t) => {
++  const dir = iconSite(t, (d) =>
++    editPage(d, '/about', (html) => html.replace(/<meta name="theme-color"[^>]*>/, '')),
++  );
++  const r = icons(dir);
++  assert.equal(r.status, 1);
++  assert.match(r.out, /about\/index\.html: missing theme-color/);
++});
++
++test('icons checks the size of the apple touch icon', (t) => {
++  const dir = iconSite(t, (d) => put(d, '.output/public/apple-touch-icon.png', png(100, 100)));
++  assert.match(icons(dir).out, /apple-touch-icon\.png: is 100 x 100, expected 180 x 180/);
++});
++
++test('icons checks the manifest: a 512 icon, a maskable one and every file it names', (t) => {
++  const dir = iconSite(t, (d) => {
++    const m = JSON.parse(read(d, '.output/public/site.webmanifest'));
++    m.icons = m.icons.filter((i) => i.purpose !== 'maskable' && i.sizes !== '512x512');
++    m.icons.push({ src: '/gone.png', sizes: '96x96', type: 'image/png' });
++    put(d, '.output/public/site.webmanifest', JSON.stringify(m));
++  });
++  const r = icons(dir);
++  assert.equal(r.status, 1);
++  assert.match(r.out, /no 512x512 icon/);
++  assert.match(r.out, /no maskable icon/);
++  assert.match(r.out, /icon \/gone\.png is missing/);
++});
++
++test('icons switches off with "icons": false', (t) => {
++  const dir = site(t);
++  put(dir, 'ds7.config.json', JSON.stringify({ icons: false }));
++  const r = icons(dir);
++  assert.equal(r.status, 0, r.out);
++  assert.match(r.out, /icons: off/);
++});
++
++test('icons skips the error page checks with errorPages: false', (t) => {
++  const dir = iconSite(t, (d) => {
++    fs.rmSync(path.join(d, 'app', 'error.vue'));
++    fs.rmSync(path.join(d, '.output/public/404.html'));
++    put(d, 'ds7.config.json', JSON.stringify({ icons: { errorPages: false } }));
++  });
++  const r = icons(dir);
++  assert.equal(r.status, 0, r.out);
++});
++
++test('icons requires the error page to show the status code and at least three links', (t) => {
++  const dir = iconSite(t, (d) => put(d, 'app/error.vue', '<template><p>Oops</p></template>\n'));
++  const r = icons(dir);
++  assert.equal(r.status, 1);
++  assert.match(r.out, /app\/error\.vue: does not show the status code/);
++  assert.match(r.out, /app\/error\.vue: links to the main sections: 0 found, at least 3 expected/);
++});
++
++test('the templates are valid: the manifest parses, the error page shows the code and three sections', () => {
++  const manifest = JSON.parse(
++    fs.readFileSync(path.join(root, 'templates', 'site.webmanifest'), 'utf8'),
++  );
++  assert.ok(manifest.icons.some((i) => i.sizes === '192x192'));
++  assert.ok(manifest.icons.some((i) => i.sizes === '512x512'));
++  assert.ok(manifest.icons.some((i) => i.purpose === 'maskable'));
++  const vue = fs.readFileSync(path.join(root, 'templates', 'error.vue'), 'utf8');
++  assert.match(vue, /statusCode/);
++  assert.ok((vue.match(/\bto:\s*'/g) ?? []).length >= 3);
++});
++
++test('ds7 init gives a new project the error page and the manifest, and keeps its own', (t) => {
++  const dir = tmp(t, 'ds7-icons-');
++  put(dir, 'package.json', '{ "name": "fixture", "private": true }\n');
++  put(dir, 'public/site.webmanifest', '{"name":"Mine"}\n');
++  assert.equal(cli(dir).status, 0);
++  assert.ok(has(dir, 'app/error.vue'));
++  assert.match(read(dir, 'public/site.webmanifest'), /Mine/);
++});
