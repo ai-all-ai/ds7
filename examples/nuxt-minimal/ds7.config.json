@@ -1,0 +1,8 @@
+{
+  "seo": {
+    "site": "https://fixture.test"
+  },
+  "a11y": {
+    "skipLink": "off"
+  }
+}

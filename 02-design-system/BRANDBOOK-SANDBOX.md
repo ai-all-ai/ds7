@@ -1,4 +1,4 @@
-# 02 · Brandbook and sandbox (`/ui`)
+# Brandbook and sandbox (`/ui`)
 
 The `/ui` page of a project is a live sandbox: every foundation token and every base component, shown in its real code. It is the shared vocabulary between people and agents.
 

@@ -1,4 +1,4 @@
-# 07 · Validators, Guards, and Quality Gates
+# Validators, Guards, and Quality Gates
 
 The checks below keep a project on the standard without long briefings for agents and without scripts copied into every repository.
 
@@ -22,7 +22,7 @@ The checks ship in the DS7 CLI. Most need nothing but Node.js; the few that need
 | `npx ds7 lab [--axe]` | the build | Playwright | LCP, CLS and blocking on a phone profile; axe at three widths with `--axe`. |
 | `npx ds7 psi <url>` | live URL | network | PageSpeed Insights scores and field data. |
 | `npx ds7 images [--check]` | `public/images/` | sharp | Responsive WebP variants (400, 800, 1200 px) and `image-variants.json`; `--check` fails when one is missing or older than its picture. |
-| `npx ds7 images strip --check` | `public/` | Node.js | Fails while a picture carries hidden metadata (C2PA, EXIF, XMP, text chunks). |
+| `npx ds7 images strip --check` | `public/` | Node.js | Fails while a picture carries hidden metadata (EXIF, XMP, text chunks, comments). C2PA provenance is accepted. |
 | `npx ds7 images dupes` | `public/images/` | sharp for near copies | The same picture saved twice. |
 | `npx ds7 doctor` | the project | Node.js | What to do next: standard version, settings and what they switch off, required documents, package scripts, stale graph, baseline, optional packages, build. Changes nothing; `--json` for agents. |
 
@@ -99,10 +99,10 @@ Unoptimized images are the leading cause of Core Web Vitals failures (LCP regres
 Three more modes of `ds7 images` keep the pictures in order:
 
 - `images optimize` re-encodes each WebP once at quality 75 and records it, so a second run never compresses the same picture again; pictures whose PSNR drops under 36 dB are listed to look at by eye. `--check` fails while a picture over 300 kB has not been optimised.
-- `images strip` removes hidden metadata (C2PA manifests, EXIF, XMP, PNG text chunks, JPEG comments) without touching pixels (`--verify` compares them), and gives each WebP in `public/` a small XMP title from its file name.
+- `images strip` removes hidden metadata (EXIF, XMP, PNG text chunks, JPEG comments) without touching pixels (`--verify` compares them), keeps C2PA manifests unless `--strip-rights` is passed, and gives each WebP in `public/` a small XMP title from its file name.
 - `images dupes` finds the same picture saved twice: identical files, and near copies by a perceptual hash.
 
-For vector assets, [SVGO](https://svgo.dev/) (`^3.3.x`) strips editor metadata and unused IDs from SVG files in `public/brand/` and `public/icons.svg`.
+For vector assets, [SVGO](https://svgo.dev/) (4.x; settings in `03-performance-web-vitals/SVG-OPTIMIZATION.md`) strips editor metadata and unused IDs from SVG files in `public/brand/` and `public/icons.svg`.
 
 ---
 

@@ -1,4 +1,4 @@
-# 10 · Observability: real users and errors
+# Observability: real users and errors
 
 Lab numbers (Lighthouse, WebPageTest) are targets, not proof. Measure what real visitors get.
 

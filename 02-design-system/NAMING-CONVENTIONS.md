@@ -1,4 +1,4 @@
-# 02 · Naming conventions
+# Naming conventions
 
 Short, semantic class names keep HTML small and CSS readable. The rules are in `CSS-CONVENTIONS.md`, section 1; this page shows them on examples.
 
@@ -21,7 +21,7 @@ Short, semantic class names keep HTML small and CSS readable. The rules are in `
 
 ## 2. Formula (guidance, not a rule)
 
-```
+```text
 .[component]         root: btn, hero, model-card, info-block
 .-[modifier]         what differs from the base: -hor, -sm, -dark, -compact
 .[part]              only when the tag is not enough; follow owned DOM levels with >

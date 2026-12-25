@@ -100,7 +100,7 @@ test('docs reports a document in docs/ that nothing refers to', (t) => {
   assert.match(docs(dir).out, /docs\/LONELY\.md:1: no document refers to it/);
 });
 
-test('docs does not scan the files AI-ALL manages', (t) => {
+test('docs does not scan the files AI.ALL manages', (t) => {
   const dir = project(t);
   put(dir, '.ai/NOTE.md', '# x\n\nSee [nothing](../nothing.md) and `npm run nope`.\n');
   assert.equal(docs(dir).status, 0);
@@ -113,4 +113,12 @@ test('docs does not check the generated placement table', (t) => {
   );
   assert.equal(docs(dir).status, 0);
   assert.ok(fs.existsSync(path.join(dir, 'docs/ARCHITECTURE.md')));
+});
+
+test('docs reads a skill saved with Windows line endings', (t) => {
+  const dir = project(t);
+  assert.equal(cli(dir, ['docs']).status, 0);
+  edit(dir, '.agents/skills/seo-page/SKILL.md', (s) => s.replace(/\r?\n/g, '\r\n'));
+  const r = cli(dir, ['docs']);
+  assert.equal(r.status, 0, r.out);
 });

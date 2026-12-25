@@ -3,9 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
-import { site, put, bin } from './helpers.mjs';
+import { site, put, bin, tmp } from './helpers.mjs';
+import { noBrowser } from './browser.mjs';
 
-// Found without loading it: Playwright needs Node 20, and on Node 18 loading it exits the process
+// Found without loading it: on Node 18 loading Playwright exits the process
 const req = createRequire(import.meta.url);
 let found = false;
 try {
@@ -14,8 +15,6 @@ try {
 } catch {
   /* not installed: only the message is tested */
 }
-const playwright =
-  found && Number(process.versions.node.split('.')[0]) >= 20 ? req('playwright') : null;
 const run = (dir, env = {}) => {
   const r = spawnSync(process.execPath, [bin, 'console', '--widths', '390'], {
     cwd: dir,
@@ -32,14 +31,14 @@ test(
     const dir = site(t);
     const r = run(dir);
     assert.equal(r.status, 0);
-    assert.match(r.out, /npm i -D playwright/);
+    assert.match(r.out, /npm install --save-dev playwright/);
     assert.equal(run(dir, { CI: 'true' }).status, 1);
   },
 );
 
 test(
   'console reports a console error and passes a message listed in console.allow',
-  { skip: !playwright },
+  { skip: noBrowser },
   (t) => {
     const dir = site(t);
     put(
@@ -54,3 +53,29 @@ test(
     assert.doesNotMatch(run(dir).out, /boom/);
   },
 );
+
+for (const args of [['console'], ['lab'], ['pwa', '--verify'], ['svg', '--write', '--verify']]) {
+  test(
+    `${args.join(' ')} says how to install the browser when only Playwright is there`,
+    { skip: !found || Number(process.versions.node.split('.')[0]) < 20 },
+    (t) => {
+      const dir = site(t);
+      put(
+        dir,
+        'public/icon.svg',
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><!-- c --><rect width="10" height="10"/></svg>',
+      );
+      const go = (CI) =>
+        spawnSync(process.execPath, [bin, ...args], {
+          cwd: dir,
+          encoding: 'utf8',
+          env: { ...process.env, CI, PLAYWRIGHT_BROWSERS_PATH: tmp(t) },
+        });
+      const local = go('');
+      assert.equal(local.status, 0, local.stdout + local.stderr);
+      assert.match(local.stdout, /Run: npx playwright install chromium/);
+      assert.doesNotMatch(local.stderr, /Error/);
+      assert.equal(go('true').status, 1);
+    },
+  );
+}

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Conventional Commits for the subject line: type(scope): subject, lowercase, no trailing period.
 # Install: npx ds7 hooks (or copy to .git/hooks/commit-msg and make it executable).
-if grep -Eiq '^[[:space:]]*(co-authored-by|signed-off-by|claude-session)[[:space:]]*:|generated with' "$1"; then
+if grep -Eiq '^[[:space:]]*(co-authored-by|signed-off-by|claude-session)[[:space:]]*:|(generated|created|written|made|assisted) (with|by)[^a-z]*(ai|an ai|copilot|github copilot|chatgpt|openai|codex|claude|gemini|cursor)|generated with|ai-generated|^[[:space:]]*(copilot|chatgpt|openai|codex|claude|gemini)[[:space:]]*:' "$1"; then
   echo "commit-msg: attribution lines are not allowed"
   exit 1
 fi

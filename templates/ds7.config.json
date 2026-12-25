@@ -1,7 +1,32 @@
 {
   "layout": { "rules": [], "imports": [] },
   "seo": { "internal": ["/ui", "/ds"], "trailingSlash": false, "llms": false },
-  "a11y": { "exceptions": [] },
+  "a11y": {
+    "exceptions": [],
+    "manual": { "required": false, "register": "docs/ACCESSIBILITY-BASELINE.md" }
+  },
   "perf": { "budgets": {} },
-  "css": { "profile": "ds-native" }
+  "compliance": {
+    "legal": { "required": [] },
+    "licenses": { "register": "docs/ASSETS.md", "required": false, "allow": [] },
+    "consent": {
+      "required": false,
+      "policy": "docs/legal/COOKIE.md",
+      "withdrawal": "docs/legal/WITHDRAWAL.md",
+      "markers": ["cookie", "consent", "consentimiento", "cookies"]
+    },
+    "thirdParty": { "register": "docs/THIRD-PARTY.md", "required": false },
+    "dataRights": { "register": "docs/DATA-RIGHTS.md", "required": false },
+    "marketing": { "register": "docs/MARKETING.md", "required": false, "unsubscribeRoute": null },
+    "ethics": { "register": "docs/ETHICS.md", "required": false },
+    "aiContent": { "register": "docs/AI-CONTENT.md", "required": false },
+    "security": { "register": "docs/SECURITY-EVIDENCE.md", "required": false },
+    "children": { "register": "docs/CHILDREN.md", "required": false },
+    "crossBorder": { "register": "docs/CROSS-BORDER.md", "required": false },
+    "closure": { "register": "docs/COMPLIANCE-CLOSURE.md", "required": false }
+  },
+  "svg": { "dir": "public", "profile": "balanced" },
+  "css": { "profile": "ds-native" },
+  "pwa": false,
+  "partytown": false
 }

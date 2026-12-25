@@ -1,4 +1,4 @@
-# 03 · Fonts and zero layout shift
+# Fonts and zero layout shift
 
 Text that jumps when a web font arrives moves the whole page and raises CLS. This document describes how DS7 avoids that.
 

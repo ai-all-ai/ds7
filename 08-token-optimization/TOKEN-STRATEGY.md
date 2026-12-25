@@ -1,4 +1,4 @@
-# 08 · Token and context optimisation
+# Token and context optimisation
 
 Goal: an agent reads what the task needs and nothing else, and does not repeat work.
 
@@ -8,7 +8,7 @@ Goal: an agent reads what the task needs and nothing else, and does not repeat w
 
 Find the layer of the task first, then read only the files on its call chain:
 
-```
+```text
 task → layer → files of the layer → direct dependencies only
 ```
 

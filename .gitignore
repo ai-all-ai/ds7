@@ -2,7 +2,7 @@
 node_modules/
 
 # Build output and framework caches
-dist/
+dist
 build/
 out/
 .nuxt/
@@ -33,6 +33,7 @@ pnpm-debug.log*
 lerna-debug.log*
 .npm/
 *.tgz
+.ds7/
 /tmp/
 /temp/
 .tmp/

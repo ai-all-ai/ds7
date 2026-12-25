@@ -9,12 +9,16 @@ const DEFAULT_RULES = [
     what: 'Root: project configuration, root documents, dotfiles',
   },
   { path: '.github/**', what: 'CI workflows and templates' },
-  { path: '.ai/**', what: 'AI-ALL instruction files' },
+  { path: '.ai/**', what: 'AI.ALL instruction files' },
   {
     path: '.agents/skills/*/**',
     what: 'Project skills: one folder per workflow with a SKILL.md, registered in ALL.md',
   },
   { path: 'docs/*.md', what: 'Project documents (BRAND, ARCHITECTURE, DECISIONS, METRICS, rules)' },
+  {
+    path: 'docs/legal/*.md',
+    what: 'Project legal evidence templates and approved local documents',
+  },
   {
     path: 'ds7/**',
     what: 'Vendored DS7 standard; `ds7 update` replaces it. Local additions live in ds7/local/',
@@ -153,8 +157,24 @@ export function loadConfig(root = process.cwd()) {
       exceptions: user.a11y?.exceptions ?? [],
       exceptionPolicy: user.a11y?.exceptionPolicy ?? 'warn',
       skipLink: user.a11y?.skipLink === false ? 'off' : (user.a11y?.skipLink ?? 'warn'),
+      manual: {
+        required: user.a11y?.manual?.required ?? false,
+        register: user.a11y?.manual?.register ?? 'docs/ACCESSIBILITY-BASELINE.md',
+      },
     },
-    perf: { budgets: { ...DEFAULT_BUDGETS, ...(user.perf?.budgets ?? {}) } },
+    perf: {
+      budgets: { ...DEFAULT_BUDGETS, ...(user.perf?.budgets ?? {}) },
+      precompressed:
+        user.perf?.precompressed === false ? 'off' : (user.perf?.precompressed ?? 'warn'),
+    },
+    // ds7 delivery: what the live server must do. compression "br" wants Brotli or Zstandard, "gzip" any compression,
+    // "off" skips the check; cache and notFound false skip those checks; delivery: false turns the command off
+    delivery: {
+      off: user.delivery === false,
+      compression: user.delivery?.compression ?? 'br',
+      cache: user.delivery?.cache ?? true,
+      notFound: user.delivery?.notFound ?? true,
+    },
     // css: false turns `ds7 css` off; dead and orphans fail, repeats and important are advice ("off" hides them)
     css: {
       off: user.css === false,
@@ -219,6 +239,7 @@ export function loadConfig(root = process.cwd()) {
       publicDir: user.images?.publicDir ?? 'public',
       dir: user.images?.dir ?? 'public/images',
       widths: user.images?.widths ?? [400, 800, 1200],
+      formats: user.images?.formats ?? ['webp'],
       minWidth: user.images?.minWidth ?? 900,
       quality: user.images?.quality ?? 72,
       manifest:
@@ -237,13 +258,33 @@ export function loadConfig(root = process.cwd()) {
       strip: {
         dirs: ['public'],
         xmp: true,
+        rights: true,
         stopwords: ['and', 'the', 'with', 'for', 'del', 'por', 'cutout', 'closeup', 'wide', 'view'],
         ...(user.images?.strip ?? {}),
       },
       dupes: { distance: 4, ...(user.images?.dupes ?? {}) },
     },
+    svg: {
+      off: user.svg === false,
+      dir: user.svg?.dir ?? 'public',
+      profile: user.svg?.profile ?? 'balanced',
+      backup: user.svg?.backup ?? true,
+      verify: user.svg?.verify ?? false,
+      widths: user.svg?.widths ?? [],
+      manifest:
+        user.svg?.manifest === false ? null : (user.svg?.manifest ?? 'app/data/svg-variants.json'),
+    },
     // graph.check: "auto" runs the project's own graph:check script when it has one that is not ds7's, else the built-in check; "ds7" always the built-in one; false skips it
     graph: { check: user.graph?.check === false ? 'off' : (user.graph?.check ?? 'auto') },
+    pwa: {
+      off: user.pwa === false,
+      cacheName: user.pwa?.cacheName ?? 'ds7-pwa',
+    },
+    partytown: {
+      off: user.partytown === false,
+      dir: user.partytown?.dir ?? 'public/~partytown',
+      forward: user.partytown?.forward ?? [],
+    },
     docs: {
       skipIgnored: user.docs?.skipIgnored ?? true,
       roots: user.docs?.roots ?? [
@@ -258,6 +299,78 @@ export function loadConfig(root = process.cwd()) {
         '.agents',
         '.ai',
       ],
+    },
+    // compliance: opt-in evidence checks. The scripts do not determine legal applicability or legal compliance.
+    compliance: {
+      off: user.compliance === false,
+      legal: {
+        off: user.compliance?.legal === false,
+        required: user.compliance?.legal?.required ?? [],
+      },
+      licenses: {
+        off: user.compliance?.licenses === false,
+        register: user.compliance?.licenses?.register ?? 'docs/ASSETS.md',
+        required: user.compliance?.licenses?.required ?? false,
+        allow: user.compliance?.licenses?.allow ?? [],
+      },
+      consent: {
+        off: user.compliance?.consent === false,
+        required: user.compliance?.consent?.required ?? false,
+        policy: user.compliance?.consent?.policy ?? 'docs/legal/COOKIE.md',
+        withdrawal: user.compliance?.consent?.withdrawal ?? 'docs/legal/WITHDRAWAL.md',
+        markers: user.compliance?.consent?.markers ?? [
+          'cookie',
+          'consent',
+          'consentimiento',
+          'cookies',
+        ],
+      },
+      thirdParty: {
+        off: user.compliance?.thirdParty === false,
+        register: user.compliance?.thirdParty?.register ?? 'docs/THIRD-PARTY.md',
+        required: user.compliance?.thirdParty?.required ?? false,
+      },
+      dataRights: {
+        off: user.compliance?.dataRights === false,
+        register: user.compliance?.dataRights?.register ?? 'docs/DATA-RIGHTS.md',
+        required: user.compliance?.dataRights?.required ?? false,
+      },
+      marketing: {
+        off: user.compliance?.marketing === false,
+        register: user.compliance?.marketing?.register ?? 'docs/MARKETING.md',
+        required: user.compliance?.marketing?.required ?? false,
+        unsubscribeRoute: user.compliance?.marketing?.unsubscribeRoute ?? null,
+      },
+      ethics: {
+        off: user.compliance?.ethics === false,
+        register: user.compliance?.ethics?.register ?? 'docs/ETHICS.md',
+        required: user.compliance?.ethics?.required ?? false,
+      },
+      aiContent: {
+        off: user.compliance?.aiContent === false,
+        register: user.compliance?.aiContent?.register ?? 'docs/AI-CONTENT.md',
+        required: user.compliance?.aiContent?.required ?? false,
+      },
+      security: {
+        off: user.compliance?.security === false,
+        register: user.compliance?.security?.register ?? 'docs/SECURITY-EVIDENCE.md',
+        required: user.compliance?.security?.required ?? false,
+      },
+      children: {
+        off: user.compliance?.children === false,
+        register: user.compliance?.children?.register ?? 'docs/CHILDREN.md',
+        required: user.compliance?.children?.required ?? false,
+      },
+      crossBorder: {
+        off: user.compliance?.crossBorder === false,
+        register: user.compliance?.crossBorder?.register ?? 'docs/CROSS-BORDER.md',
+        required: user.compliance?.crossBorder?.required ?? false,
+      },
+      closure: {
+        off: user.compliance?.closure === false,
+        register: user.compliance?.closure?.register ?? 'docs/COMPLIANCE-CLOSURE.md',
+        required: user.compliance?.closure?.required ?? false,
+      },
     },
   };
 }

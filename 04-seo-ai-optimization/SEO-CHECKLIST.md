@@ -1,4 +1,4 @@
-# 04 · SEO, accessibility and speed: the working checklist
+# SEO, accessibility and speed: the working checklist
 
 How a DS7 site earns organic search traffic without paid ads: what each page must have, which command proves it, and the local plan that needs the owner's facts. Structured data samples are in `STRUCTURED-DATA.md`, answer blocks for AI search in `AEO-GEO-AI-SEARCH.md`, local search in `GOOGLE-LOCAL-EEAT.md`. This file is the order of work and the gate.
 

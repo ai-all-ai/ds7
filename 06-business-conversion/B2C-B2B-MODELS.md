@@ -1,4 +1,4 @@
-# 06 · Commercial models for energy projects (example)
+# Commercial models for energy projects (example)
 
 > Example document from a Spanish solar company, 2025–2026. Market rules, subsidies and prices change. Verify every figure against current official sources before use.
 

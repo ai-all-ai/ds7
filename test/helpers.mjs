@@ -166,7 +166,7 @@ export function site(t, mutate) {
 export const editPage = (dir, route, fn) =>
   edit(dir, `.output/public/${route === '/' ? '' : route.slice(1) + '/'}index.html`, fn);
 
-// ---- DS7 packed and installed together with AI-ALL, as a user gets it ----
+// ---- DS7 packed and installed together with AI.ALL, as a user gets it ----
 let template;
 function installedTemplate() {
   if (template) return template;
@@ -212,7 +212,7 @@ function installedTemplate() {
   run('npm', ['install', '--no-audit', '--no-fund', tarball, ...extra], template);
   return template;
 }
-// A copy of the project with the packed DS7 and AI-ALL installed, before `init`.
+// A copy of the project with the packed DS7 and AI.ALL installed, before `init`.
 export function installed(t) {
   const dir = tmp(t, 'ds7-pack-');
   fs.cpSync(installedTemplate(), dir, { recursive: true });

@@ -1,4 +1,4 @@
-# 04 · AEO and GEO: writing for AI search engines
+# AEO and GEO: writing for AI search engines
 
 Answer Engine Optimization (AEO) and Generative Engine Optimization (GEO) make a site easy to quote in AI answers: ChatGPT search, Perplexity, Gemini overviews and similar systems.
 

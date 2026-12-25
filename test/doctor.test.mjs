@@ -167,3 +167,23 @@ test('doctor lists what ds7.config.json switches off and keys no command reads',
   assert.match(rows.find((r) => r.name === 'switches').text, /gate tokens, ds7 css/);
   assert.ok(rows.some((r) => /keys no command reads: sweo/.test(r.text)));
 });
+
+test('doctor shows the build optimizer as off without ds.config.json and on with it', (t) => {
+  const dir = project(t);
+  const off = row(dir, 'optimizer');
+  assert.equal(off.state, 'info');
+  assert.match(off.text, /@ai\.all\/ds [\w.-]+ is available and off/);
+  put(dir, 'ds.config.json', '{ "schemaVersion": 1 }\n');
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  const on = row(dir, 'optimizer');
+  if (major > 20 || (major === 20 && minor >= 19)) assert.equal(on.state, 'ok');
+  else assert.match(on.text, /Node\.js 20\.19/);
+});
+
+test('doctor knows the delivery key and lists it when it is off', (t) => {
+  const dir = project(t);
+  edit(dir, 'ds7.config.json', (s) => JSON.stringify({ ...JSON.parse(s), delivery: false }));
+  const rows = rowsOf(dir);
+  assert.ok(!rows.some((r) => /keys no command reads/.test(r.text)));
+  assert.match(rows.find((r) => r.name === 'switches').text, /ds7 delivery/);
+});

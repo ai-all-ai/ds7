@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /ui
+Disallow: /ds
+Sitemap: https://fixture.test/sitemap.xml

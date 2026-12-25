@@ -2,10 +2,12 @@
 // `ds7 images`: the image pipeline of public/. Settings: "images" in ds7.config.json (CONFIG.md).
 //   ds7 images [--check]                       responsive WebP variants (name-400.webp ...) of the large pictures and their manifest
 //   ds7 images optimize [--dry|--check|--adopt] re-encode each WebP once at images.optimize.quality, recorded so it never runs twice
-//   ds7 images strip [--check|--verify] [DIR…] remove hidden metadata (C2PA, EXIF, XMP, text chunks, comments); WebP in public/
+//   ds7 images strip [--check|--verify|--strip-rights] [DIR…] remove hidden metadata (EXIF, XMP, text chunks, comments);
+//                                              creator, copyright, licence and AI fields stay in one small XMP block and
+//                                              C2PA provenance stays as it is, unless --strip-rights is passed; WebP in public/
 //                                              gets a small XMP block with a title and keywords from the file name
 //   ds7 images dupes                           pictures used twice: identical files, and near copies by a perceptual hash
-// strip needs nothing; the other modes need sharp from the project (npm i -D sharp).
+// strip needs nothing; the other modes need sharp from the project (npm install --save-dev sharp).
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
@@ -13,12 +15,25 @@ import { loadConfig } from '../lib/config.mjs';
 import { requireOptional, optional } from '../lib/optional.mjs';
 import { imageSize } from '../lib/image-size.mjs';
 import { walk } from '../lib/cli.mjs';
+import {
+  XMP_JPEG,
+  XMP_PNG,
+  escapeXml,
+  hasRights,
+  mergeRights,
+  rdf,
+  rightsFromExif,
+  rightsFromIptc,
+  rightsFromPngText,
+  rightsFromXmp,
+  xmpPacket,
+} from '../lib/image-rights.mjs';
 
 const cfg = loadConfig().images;
 const argv = process.argv.slice(2);
 const mode = ['optimize', 'strip', 'dupes'].includes(argv[0]) ? argv[0] : 'variants';
 const has = (f) => argv.includes(`--${f}`);
-const VARIANT = /-(\d{2,4})\.webp$/;
+const VARIANT = /-(\d{2,4})\.(webp|avif)$/;
 const posix = (f) => f.split(path.sep).join('/');
 const urlOf = (f) => '/' + posix(path.relative(cfg.publicDir, f));
 const kb = (n) => `${Math.round(n / 1024)} kB`;
@@ -27,7 +42,9 @@ const kb = (n) => `${Math.round(n / 1024)} kB`;
 async function variants() {
   const sharp = requireOptional('sharp', 'ds7 images');
   const check = has('check');
-  const sources = walk(cfg.dir).filter((f) => /\.(webp|jpe?g|png)$/i.test(f) && !VARIANT.test(f));
+  const sources = walk(cfg.dir).filter(
+    (f) => /\.(webp|jpe?g|png|avif)$/i.test(f) && !VARIANT.test(f),
+  );
   const manifest = {};
   const stale = [];
   let built = 0;
@@ -38,16 +55,21 @@ async function variants() {
     const made = [];
     for (const w of cfg.widths) {
       if (w >= meta.width) continue;
-      const out = `${stem}-${w}.webp`;
       made.push(w);
-      if (fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(file).mtimeMs) continue;
-      if (check) stale.push(out);
-      else {
-        await sharp(file)
-          .resize({ width: w, withoutEnlargement: true })
-          .webp({ quality: cfg.quality })
-          .toFile(out);
-        built++;
+      for (const format of cfg.formats) {
+        const ext = format === 'avif' ? 'avif' : 'webp';
+        const out = `${stem}-${w}.${ext}`;
+        if (fs.existsSync(out) && fs.statSync(out).mtimeMs >= fs.statSync(file).mtimeMs) continue;
+        if (check) stale.push(out);
+        else {
+          const resized = sharp(file).resize({ width: w, withoutEnlargement: true });
+          if (ext === 'avif') await resized.avif({ quality: cfg.quality }).toFile(out);
+          else {
+            const webp = await resized.webp({ quality: cfg.quality }).toBuffer();
+            fs.writeFileSync(out, withRights(webp, fs.readFileSync(file)));
+          }
+          built++;
+        }
       }
     }
     if (made.length) manifest[urlOf(file)] = made;
@@ -140,9 +162,10 @@ async function optimize() {
       after += src.length;
       continue;
     }
-    const out = await sharp(src)
+    const made = await sharp(src)
       .webp({ quality: o.quality, alphaQuality: o.alphaQuality, effort: 6, smartSubsample: true })
       .toBuffer();
+    const out = withRights(made, src);
     if (out.length > src.length * (1 - o.minSaving)) {
       after += src.length;
       if (!dry) record[urlOf(file)] = payload(src);
@@ -178,8 +201,8 @@ const humanize = (file) => {
   const text = stem.replace(/[-_]+/g, ' ').trim();
   return text.charAt(0).toUpperCase() + text.slice(1);
 };
-const xmlEsc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-const xmp = (title) => {
+// title and keywords from the file name, as RDF inside the XMP block
+const titleRdf = (title) => {
   const stop = new Set(cfg.strip.stopwords);
   const words = [
     ...new Set(
@@ -189,21 +212,32 @@ const xmp = (title) => {
         .filter((w) => w.length > 2 && !stop.has(w)),
     ),
   ];
-  const t = xmlEsc(title);
-  const kw = words.map((k) => `<rdf:li>${xmlEsc(k)}</rdf:li>`).join('');
-  return Buffer.from(
-    `<?xpacket begin="﻿" id="W5M0MpCehiHzreSzNTczkc9d"?><x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"><rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title><rdf:Alt><rdf:li xml:lang="x-default">${t}</rdf:li></rdf:Alt></dc:title><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${t}</rdf:li></rdf:Alt></dc:description><dc:subject><rdf:Bag>${kw}</rdf:Bag></dc:subject></rdf:Description></rdf:RDF></x:xmpmeta><?xpacket end="w"?>`,
-    'utf8',
-  );
+  const t = escapeXml(title);
+  const kw = words.map((k) => `<rdf:li>${escapeXml(k)}</rdf:li>`).join('');
+  return `<dc:title><rdf:Alt><rdf:li xml:lang="x-default">${t}</rdf:li></rdf:Alt></dc:title><dc:description><rdf:Alt><rdf:li xml:lang="x-default">${t}</rdf:li></rdf:Alt></dc:description><dc:subject><rdf:Bag>${kw}</rdf:Bag></dc:subject>`;
 };
+const xmp = (title, rights) =>
+  title === null ? xmpPacket(rights) : xmpPacket(rights, titleRdf(title), ['dc']);
 const chunk = (type, data) => {
   const head = Buffer.alloc(8);
   head.write(type, 0, 'latin1');
   head.writeUInt32LE(data.length, 4);
   return Buffer.concat([head, data, Buffer.alloc(data.length & 1)]);
 };
-function cleanWebp(file, buf, wantXmp) {
-  const chunks = webpChunks(buf).filter((c) => !['EXIF', 'XMP ', 'C2PA'].includes(c.type));
+const keepRights = (stripRights) => cfg.strip.rights && !stripRights;
+const webpRights = (chunks) => {
+  const data = (type) => chunks.find((c) => c.type === type)?.data;
+  return mergeRights(
+    rightsFromXmp((data('XMP ') ?? '').toString('utf8')),
+    rightsFromExif(data('EXIF') ?? Buffer.alloc(0)),
+  );
+};
+function cleanWebp(file, buf, wantTitle, stripRights, given = null) {
+  const drop = stripRights ? ['EXIF', 'XMP ', 'C2PA'] : ['EXIF', 'XMP '];
+  const before = webpChunks(buf);
+  const rights = given ?? (keepRights(stripRights) ? webpRights(before) : {});
+  const chunks = before.filter((c) => !drop.includes(c.type));
+  const wantXmp = wantTitle || hasRights(rights);
   let vp8x = chunks.find((c) => c.type === 'VP8X');
   if (!vp8x && wantXmp) {
     const size = imageSize(buf);
@@ -220,7 +254,7 @@ function cleanWebp(file, buf, wantXmp) {
     vp8x.data = Buffer.from(vp8x.data);
     vp8x.data[0] = (vp8x.data[0] & ~0x0c) | (wantXmp ? 0x04 : 0); // EXIF and XMP flags
   }
-  if (wantXmp) chunks.push({ type: 'XMP ', data: xmp(humanize(file)) });
+  if (wantXmp) chunks.push({ type: 'XMP ', data: xmp(wantTitle ? humanize(file) : null, rights) });
   const body = Buffer.concat(chunks.map((c) => chunk(c.type, c.data)));
   const riff = Buffer.alloc(12);
   riff.write('RIFF', 0, 'latin1');
@@ -228,44 +262,141 @@ function cleanWebp(file, buf, wantXmp) {
   riff.write('WEBP', 8, 'latin1');
   return Buffer.concat([riff, body]);
 }
-function cleanPng(buf) {
-  const drop = new Set(['caBX', 'tEXt', 'iTXt', 'zTXt', 'eXIf']);
-  const parts = [buf.subarray(0, 8)];
+// CRC-32 of a PNG chunk (zlib.crc32 needs Node 20.15)
+const crc32 = (buf) => {
+  let c = ~0;
+  for (const byte of buf) {
+    c ^= byte;
+    for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
+  }
+  return ~c >>> 0;
+};
+const pngChunk = (type, data) => {
+  const out = Buffer.alloc(12 + data.length);
+  out.writeUInt32BE(data.length, 0);
+  out.write(type, 4, 'latin1');
+  data.copy(out, 8);
+  out.writeUInt32BE(crc32(out.subarray(4, 8 + data.length)), 8 + data.length);
+  return out;
+};
+const pngChunks = (buf) => {
+  const out = [];
   for (let i = 8; i + 12 <= buf.length;) {
     const size = buf.readUInt32BE(i);
-    if (!drop.has(buf.toString('latin1', i + 4, i + 8))) parts.push(buf.subarray(i, i + 12 + size));
+    out.push({
+      type: buf.toString('latin1', i + 4, i + 8),
+      data: buf.subarray(i + 8, i + 8 + size),
+      raw: buf.subarray(i, i + 12 + size),
+    });
     i += 12 + size;
   }
-  return Buffer.concat(parts);
+  return out;
+};
+const pngRights = (chunks) => {
+  const text = chunks
+    .filter((c) => ['tEXt', 'zTXt', 'iTXt'].includes(c.type))
+    .map((c) => rightsFromPngText(c.type, c.data));
+  const exif = chunks.find((c) => c.type === 'eXIf');
+  return mergeRights(...text, exif ? rightsFromExif(exif.data) : {});
+};
+function cleanPng(buf, stripRights) {
+  const chunks = pngChunks(buf);
+  const drop = ['tEXt', 'iTXt', 'zTXt', 'eXIf', ...(stripRights ? ['caBX'] : [])];
+  const rights = keepRights(stripRights) ? pngRights(chunks) : {};
+  const parts = chunks.filter((c) => !drop.includes(c.type)).map((c) => c.raw);
+  // right after IHDR, uncompressed, as the XMP specification asks
+  if (hasRights(rights))
+    parts.splice(
+      1,
+      0,
+      pngChunk('iTXt', Buffer.concat([Buffer.from(`${XMP_PNG}\0\0\0\0\0`), xmpPacket(rights)])),
+    );
+  return Buffer.concat([buf.subarray(0, 8), ...parts]);
 }
-// JPEG: keep JFIF (APP0), ICC (APP2) and the image; drop EXIF, XMP, IPTC (APP1, APP13 ...) and comments
-function cleanJpeg(buf) {
-  const parts = [buf.subarray(0, 2)];
+// JPEG: keep JFIF (APP0), ICC (APP2), Adobe (APP14, which says how the colours are stored) and the image;
+// drop EXIF, XMP, IPTC (APP1, APP13 ...) and comments. C2PA sits in JUMBF boxes in APP11, marked "JP".
+function jpegSegments(buf) {
+  const segments = [];
   let i = 2;
-  while (i + 4 <= buf.length && buf[i] === 0xff) {
-    const marker = buf[i + 1];
-    if (marker === 0xda) break;
+  while (i + 4 <= buf.length && buf[i] === 0xff && buf[i + 1] !== 0xda) {
     const size = buf.readUInt16BE(i + 2);
-    const app = (marker >= 0xe1 && marker <= 0xef && marker !== 0xe2) || marker === 0xfe;
-    if (!app) parts.push(buf.subarray(i, i + 2 + size));
+    segments.push({
+      marker: buf[i + 1],
+      data: buf.subarray(i + 4, i + 2 + size),
+      raw: buf.subarray(i, i + 2 + size),
+    });
     i += 2 + size;
   }
-  parts.push(buf.subarray(i));
-  return Buffer.concat(parts);
+  return { segments, image: buf.subarray(i) };
 }
-const cleanSvg = (text) =>
-  text
-    .replace(/<metadata[\s\S]*?<\/metadata>\s*/gi, '')
-    .replace(/\sxmlns:c2pa="[^"]*"/gi, '')
-    .replace(
-      /<!--[\s\S]*?(generator|created with|adobe|inkscape|sketch|figma|c2pa)[\s\S]*?-->\s*/gi,
-      '',
-    );
+const jpegRights = (segments) => {
+  const starts = (s, text) => s.data.toString('latin1', 0, text.length) === text;
+  const app1 = segments.filter((s) => s.marker === 0xe1);
+  const packet = app1.find((s) => starts(s, XMP_JPEG));
+  const exif = app1.find((s) => starts(s, 'Exif\0\0'));
+  const iptc = segments.find((s) => s.marker === 0xed);
+  return mergeRights(
+    packet ? rightsFromXmp(packet.data.toString('utf8', XMP_JPEG.length)) : {},
+    iptc ? rightsFromIptc(iptc.data) : {},
+    exif ? rightsFromExif(exif.data) : {},
+  );
+};
+function cleanJpeg(buf, stripRights) {
+  const { segments, image } = jpegSegments(buf);
+  const rights = keepRights(stripRights) ? jpegRights(segments) : {};
+  const kept = segments.filter(({ marker, data }) => {
+    const id = data.toString('latin1', 0, 5);
+    if (marker === 0xe2 || (marker === 0xee && id === 'Adobe')) return true;
+    if (marker === 0xeb && id.startsWith('JP')) return !stripRights;
+    return !((marker >= 0xe1 && marker <= 0xef) || marker === 0xfe);
+  });
+  const parts = kept.map((s) => s.raw);
+  if (hasRights(rights)) {
+    const data = Buffer.concat([Buffer.from(XMP_JPEG, 'latin1'), xmpPacket(rights)]);
+    if (data.length > 0xfffd) throw new Error('rights text too long for a JPEG segment');
+    const head = Buffer.from([0xff, 0xe1, 0, 0]);
+    head.writeUInt16BE(data.length + 2, 2);
+    parts.splice(kept[0]?.marker === 0xe0 ? 1 : 0, 0, head, data); // JFIF stays first
+  }
+  return Buffer.concat([buf.subarray(0, 2), ...parts, image]);
+}
+const cleanSvg = (text, stripRights) => {
+  // <metadata> keeps two things: the rights fields, and the C2PA manifest (a <c2pa:manifest> element)
+  let out = text.replace(/<metadata\b[^>]*?(?:\/>|>[\s\S]*?<\/metadata>)\s*/gi, (block) => {
+    if (stripRights) return '';
+    const rights = cfg.strip.rights ? rightsFromXmp(block) : {};
+    const manifest = block.match(/<c2pa:manifest\b[^>]*>[\s\S]*?<\/c2pa:manifest>/i)?.[0] ?? '';
+    if (!manifest && !hasRights(rights)) return '';
+    // the prefix may be declared on <metadata> itself, which must then stay valid XML
+    const ns = manifest && (block.match(/^<metadata\b[^>]*?(\sxmlns:c2pa="[^"]*")/i)?.[1] ?? '');
+    return `<metadata${ns}>${hasRights(rights) ? rdf(rights) : ''}${manifest}</metadata>`;
+  });
+  if (stripRights) out = out.replace(/\sxmlns:c2pa="[^"]*"/gi, '');
+  const drop = stripRights
+    ? /(generator|created with|adobe|inkscape|sketch|figma|c2pa)/i
+    : /(generator|created with|adobe|inkscape|sketch|figma)/i;
+  return out.replace(/<!--([\s\S]*?)-->\s*/g, (match, body) => {
+    if (!stripRights && /c2pa/i.test(body)) return match;
+    return drop.test(body) ? '' : match;
+  });
+};
+// sharp writes a new file without metadata: give a WebP made from a picture the rights fields of that picture
+function withRights(made, source) {
+  if (!cfg.strip.rights) return made;
+  const read = {
+    RIFF: () => webpRights(webpChunks(source)),
+    '\x89PNG': () => pngRights(pngChunks(source)),
+  }[source.toString('latin1', 0, 4)];
+  const rights =
+    source[0] === 0xff && source[1] === 0xd8 ? jpegRights(jpegSegments(source).segments) : read?.();
+  return rights && hasRights(rights) ? cleanWebp('', made, false, false, rights) : made;
+}
 
 async function strip() {
   const dirs = argv.slice(1).filter((a) => !a.startsWith('--'));
   if (!dirs.length) dirs.push(...cfg.strip.dirs);
   const check = has('check');
+  const stripRights = has('strip-rights');
   const sharp = has('verify') ? requireOptional('sharp', 'ds7 images strip --verify') : null;
   const pixels = async (b) =>
     crypto
@@ -282,10 +413,16 @@ async function strip() {
     let next;
     try {
       if (ext === '.webp')
-        next = cleanWebp(file, buf, cfg.strip.xmp && path.resolve(file).startsWith(pub));
-      else if (ext === '.svg') next = Buffer.from(cleanSvg(buf.toString('utf8')), 'utf8');
-      else if (ext === '.png') next = cleanPng(buf);
-      else next = cleanJpeg(buf);
+        next = cleanWebp(
+          file,
+          buf,
+          cfg.strip.xmp && path.resolve(file).startsWith(pub),
+          stripRights,
+        );
+      else if (ext === '.svg')
+        next = Buffer.from(cleanSvg(buf.toString('utf8'), stripRights), 'utf8');
+      else if (ext === '.png') next = cleanPng(buf, stripRights);
+      else next = cleanJpeg(buf, stripRights);
     } catch (e) {
       console.log(`  skipped ${posix(file)}: ${e.message}`);
       continue;
@@ -367,7 +504,9 @@ async function dupes() {
   );
   for (const [kind, list] of groups) console.log(`  ${kind}: ${list.map(posix).join(', ')}`);
   if (!sharp)
-    console.log('Only identical files were compared; near copies need sharp: npm i -D sharp');
+    console.log(
+      'Only identical files were compared; near copies need sharp: npm install --save-dev sharp',
+    );
   process.exit(groups.length ? 1 : 0);
 }
 

@@ -1,11 +1,9 @@
-# Brand Specification & Design System Intake
+# Brand specification
 
 > **Single source of truth for visual identity, typography, and page requirements.**
 > AI agents and developers must consult this document before creating or modifying UI components.
 
----
-
-## 1. Brand Identity
+## Brand identity
 
 - **Project / Brand Name:** My Brand
 - **Tagline / Offer:** Short summary of the main value proposition
@@ -16,9 +14,7 @@
 - **Local Dev URL:** `http://<project>.localhost:<port>` (e.g. `http://my-project.localhost:3010`), started with `npm run dev` (`ds7 dev`)
 - **Quick Commands:** `make dev` (start dev server), `make guard` (verify modifiers & atomic layers)
 
----
-
-## 2. Color Palette (Semantic Tokens)
+## Color palette (semantic tokens)
 
 Map brand colors to CSS custom properties in `theme.css`:
 
@@ -31,24 +27,18 @@ Map brand colors to CSS custom properties in `theme.css`:
 | `--color-line` | `rgba(0,0,0,0.1)` | Subtle structural borders |
 | `--color-accent` | `#ffd700` | CTA button fills, tags, markers |
 
----
-
-## 3. Typography
+## Typography
 
 - **Display / Headings Font:** e.g. `Noto Serif Display` (serif, elegant) or `Montserrat` (bold, modern)
 - **Body / Prose Font:** e.g. `Noto Sans` or system font stack
 - **Loading Method:** `@fontsource/*` packages or self-hosted `.woff2` files served from the static assets folder
 
----
-
-## 4. Tone of Voice & Editorial Style
+## Tone of voice and editorial style
 
 - **Tone:** Professional, reliable, elegant, direct.
 - **Rules:** Clear numbers, no fake marketing claims, transparent pricing, localized Spanish terminology.
 
----
-
-## 5. Scope & Pages
+## Scope and pages
 
 - **Home Page (`/`):** Hero, value propositions, service cards, proof of quality, CTA footer.
 - **Brandbook / Sandbox (`/ui`):** Component library sandbox (required, unindexed).

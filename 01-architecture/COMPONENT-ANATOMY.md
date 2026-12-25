@@ -1,4 +1,4 @@
-# 01 · Component anatomy and container queries
+# Component anatomy and container queries
 
 The Nuxt/Vue reference shape in DS7. Vue is one rendering profile, not a dependency of the CSS contract. The template file is in `templates/component.vue`; framework-independent contracts and other renderers are in `TECHNOLOGY-PROFILES.md`.
 

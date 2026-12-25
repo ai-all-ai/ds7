@@ -1,4 +1,4 @@
-# 02 · Design tokens
+# Design tokens
 
 Tokens are the foundations: the named values every component uses. They live as CSS custom properties in `app/assets/css/theme.css`. Components read tokens only; they never contain raw values.
 

@@ -1,6 +1,6 @@
-# 03 · SVG optimization and normalization (S.C.A.L.E.)
+# SVG optimization and normalization (S.C.A.L.E.)
 
-> **Status:** `PROPOSED` / `TARGET` standard — not yet automated in `@ai.all/ui` or `@ai.all/ds7`. `ds7 images strip` currently performs basic regex cleanup on SVG metadata and comments; full SVG optimization belongs to the target `@ai.all/ui` media pipeline (`MEDIA-SVG-01` in [Technology profiles](../01-architecture/TECHNOLOGY-PROFILES.md)).
+> **Status:** `TARGET` standard with a baseline implementation in `@ai.all/ds7`. `ds7 svg` provides safe SVGO profiles, metadata preservation, responsive variants, backups and opt-in pixel verification. Advanced normalization and geometry transforms remain target work for `@ai.all/ui` (`MEDIA-SVG-01` in [Technology profiles](../01-architecture/TECHNOLOGY-PROFILES.md)).
 
 **S.C.A.L.E.** (*Semantic Coordinate Alignment & Layout Engine*) is the single canonical DS7 reference for SVG optimization, coordinate normalization, security, and verification. Other documents and packages link here instead of copying these tables.
 

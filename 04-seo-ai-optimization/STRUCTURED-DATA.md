@@ -1,4 +1,4 @@
-# 04 · Structured data (Schema.org JSON-LD)
+# Structured data (Schema.org JSON-LD)
 
 Structured data is a machine-readable description of the business, its products and its pages. Search engines and AI assistants use it to identify entities and to show rich results.
 

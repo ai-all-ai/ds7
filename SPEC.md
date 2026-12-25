@@ -1,9 +1,9 @@
 # DS7 Technical Specification
 
-> **How it fits with AI-ALL.** [AI-ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) creates the agent entrypoints and the routing file, and keeps them in sync. This document is delivered to agents as the `ds7` pack of AI-ALL. AI-ALL works without DS7; for web projects, install both.
+> **How it fits with AI.ALL.** [AI.ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) creates the agent entrypoints and the routing file, and keeps them in sync. This document is delivered to agents as the `ds7` pack of AI.ALL. AI.ALL works without DS7; for web projects, install both.
 
 
-Version 2.17.0. This is the **Nuxt/Vue reference implementation** of DS7, not the mandatory stack for every project. Choose independent CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md`. Agent routing is in `ALL.md`; this file describes the Nuxt layout and its quality gates.
+Version 2.19.0. This is the **Nuxt/Vue reference implementation** of DS7, not the mandatory stack for every project. Choose independent CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md`. Agent routing is in `ALL.md`; this file describes the Nuxt layout and its quality gates.
 
 ---
 
@@ -22,7 +22,7 @@ Version 2.17.0. This is the **Nuxt/Vue reference implementation** of DS7, not th
 
 ## 2. Directory layout
 
-```
+```text
 project-root/
 ├── app/
 │   ├── app.vue

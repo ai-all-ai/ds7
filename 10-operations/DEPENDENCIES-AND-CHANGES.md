@@ -1,4 +1,4 @@
-# 10 · Dependencies and change records
+# Dependencies and change records
 
 ---
 

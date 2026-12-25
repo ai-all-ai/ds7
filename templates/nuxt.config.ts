@@ -9,7 +9,12 @@ export default defineNuxtConfig({
 
   css: ['~/assets/css/main.css'],
 
-  modules: ['@nuxtjs/i18n'],
+  modules: [
+    '@nuxtjs/i18n',
+    // Optional build optimizer (03-performance-web-vitals/DS-INTEGRATION.md): Vite JS/CSS minification and the
+    // pre-compressed files below, unless set here. Off until uncommented.
+    // '@ai.all/ds/nuxt',
+  ],
 
   // Critical CSS, see 03-performance-web-vitals/CRITICAL-CSS.md. This is the Nuxt 4 default, written out so the
   // behaviour does not change silently with a framework update: component styles are inlined, global CSS is linked.

@@ -13,19 +13,12 @@ DS7 is a standard: rules, templates and reference documents for web projects. Ch
 npm test                                          # every test file
 npm run test:one -- test/layout.test.mjs          # one file: one command or one feature
 npm run test:one -- --test-name-pattern="cycle"   # tests whose name contains a word
-AIALL_TARBALL=/path/to/aiall.tgz npm test         # test against a local AI-ALL build
+AIALL_TARBALL=/path/to/aiall.tgz npm test         # test against a local AI.ALL build
 npm pack --dry-run                                # the files that would be published
 npm run verify                                    # what CI runs: format check, every test, pack; run it before each push
 ```
 
 CI runs the full Node 18, 20, 22 and 24 matrix on Linux, plus Node 22 on Windows, for `main` and stable `v*` tags. Run the workflow manually to include the optional macOS Node 22 check (`.github/workflows/ci.yml`). Keep code and tests to APIs that Node 18 has: for example no `fs.readdirSync(dir, { recursive: true })`, `Object.groupBy`, `Array.prototype.toSorted` or `import.meta.dirname`. Write a small helper instead.
-
-## Tests
-
-- One file per command or feature (`layout.test.mjs`, `seo.test.mjs`, ...); one test per behaviour, named by what it proves. A test checks its own function and nothing else, so it can run alone.
-- Every test starts from a fresh folder made by a helper in `test/helpers.mjs` (`bare`, `project`, `site`, `installed`) and removes it when it ends. No test depends on the result of another, and none changes a folder it did not create.
-- A rule of a command gets a passing case and a failing case. The failing case breaks one thing in a good fixture and asserts on the name of the rule, not on the whole output.
-- No test needs a network, a browser or a Nuxt build. `test/integration.test.mjs` packs DS7 and installs it with `@ai.all/aiall` (once per file, a copy per test); without `AIALL_TARBALL` it uses the registry version in `package.json`.
 
 ## Rules
 
@@ -46,6 +39,13 @@ DS7 runs in live projects. A change improves them without breaking them:
 5. **Every rule names its check.** A rule that no script can check goes into a checklist, not into a gate.
 6. **A fallback never hides a failure.** A build, a deploy or a check that fails stops; it does not switch to a weaker path.
 
+## Tests
+
+- One file per command or feature (`layout.test.mjs`, `seo.test.mjs`, ...); one test per behaviour, named by what it proves. A test checks its own function and nothing else, so it can run alone.
+- Every test starts from a fresh folder made by a helper in `test/helpers.mjs` (`bare`, `project`, `site`, `installed`) and removes it when it ends. No test depends on the result of another, and none changes a folder it did not create.
+- A rule of a command gets a passing case and a failing case. The failing case breaks one thing in a good fixture and asserts on the name of the rule, not on the whole output.
+- No test needs a network or a Nuxt build. A test that opens a browser is skipped without one (`noBrowser` in `test/browser.mjs`); install it with `npx playwright install chromium`. The CI job `browser-assets` runs these tests and fails when the browser is missing. `test/integration.test.mjs` packs DS7 and installs it with `@ai.all/aiall` (once per file, a copy per test); without `AIALL_TARBALL` it uses the registry version in `package.json`.
+
 ## Code style
 
 - JavaScript, JSON and YAML are formatted with the Prettier version pinned in the `format` scripts of `package.json`, using the shared `.prettierrc.json`. Run `npm run format`, then `npm run format:check` before committing. CI checks it.
@@ -57,4 +57,7 @@ DS7 runs in live projects. A change improves them without breaking them:
 - One concern per commit. Subject in the imperative mood, under 72 characters. The body explains why.
 - Do not add attribution trailers, including `Co-Authored-By`, `Signed-off-by`, session/tool attribution, or `Generated with` lines. The commit-msg hook rejects them.
 - The pull request says what changed, why, and how it was checked.
-- Releases are made by the maintainer; see [docs/RELEASE.md](docs/RELEASE.md).
+
+## Release
+
+The maintainer makes releases; see [docs/RELEASE.md](docs/RELEASE.md).

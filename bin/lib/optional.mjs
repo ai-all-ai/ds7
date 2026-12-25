@@ -47,10 +47,24 @@ export function requireOptional(name, why) {
   const mod = optional(name);
   if (mod) return mod;
   console.log(
-    `${why} needs ${name}, which this project does not have: npm i -D ${name}${hint[name] ?? ''}`,
+    `${why} needs ${name}, which this project does not have: npm install --save-dev ${name}${hint[name] ?? ''}`,
   );
   // locally the command is skipped; on CI a missing tool must not look like a passed check
   process.exit(process.env.CI ? 1 : 0);
 }
 
-export const OPTIONAL = ['postcss', 'sharp', 'playwright'];
+// Playwright can be installed without its browser. That is a missing tool, not a finding: one line says what to run.
+// `why` names the command, `cleanup` closes what it has open.
+export async function launchBrowser(playwright, why, cleanup = () => {}) {
+  try {
+    return await playwright.chromium.launch();
+  } catch (e) {
+    cleanup();
+    console.log(
+      `${why}: the browser does not start (${e.message.split('\n')[0]}). Run: npx playwright install chromium`,
+    );
+    process.exit(process.env.CI ? 1 : 0);
+  }
+}
+
+export const OPTIONAL = ['postcss', 'sharp', 'playwright', 'svgo'];

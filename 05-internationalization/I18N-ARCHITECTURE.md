@@ -1,4 +1,4 @@
-# 05 · Internationalisation: one hub
+# Internationalisation: one hub
 
 All interface text lives in one place. Adding a language is one file and one configuration entry.
 
@@ -10,7 +10,7 @@ Do not keep text in several places: partly in `i18n/`, partly in inline `{ es, e
 
 Structure:
 
-```
+```text
 i18n/
 └── locales/
     ├── es.ts      # base language

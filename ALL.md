@@ -5,10 +5,10 @@
 
 > Single source of truth for every AI agent working in a DS7 project (Claude, Gemini, Codex, Copilot, Cursor, Windsurf, ChatGPT).
 > Read this file completely before changing anything. Other files in the installed `@ai.all/ds7` package explain *why* a rule exists; this file says *what to do*.
-> Project-specific rules live in the root `ALL.md`, below the AI-ALL packs block (`<!-- aiall:begin packs -->` to `<!-- aiall:end packs -->`). AI-ALL keeps that text on sync. Longer project documents for agents live in `ds7/local/`, which `ds7 update` never writes; the root `ALL.md` links to them. Where project rules and this file disagree, the project rules win for that project and the disagreement is recorded in `docs/DECISIONS.md`.
-> This file is the `ds7` pack of AI-ALL. The root `ALL.md` lists it in the packs block. Every entrypoint (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/*`, `.windsurf/rules/*`, `.github/copilot-instructions.md`) points to the root `ALL.md`. Sync them with `npx @ai.all/aiall sync`.
+> Project-specific rules live in the root `ALL.md`, below the AI.ALL packs block (`<!-- aiall:begin packs -->` to `<!-- aiall:end packs -->`). AI.ALL keeps that text on sync. Longer project documents for agents live in `ds7/local/`, which `ds7 update` never writes; the root `ALL.md` links to them. Where project rules and this file disagree, the project rules win for that project and the disagreement is recorded in `docs/DECISIONS.md`.
+> This file is the `ds7` pack of AI.ALL. The root `ALL.md` lists it in the packs block. Every entrypoint (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/*`, `.windsurf/rules/*`, `.github/copilot-instructions.md`) points to the root `ALL.md`. Sync them with `npx @ai.all/aiall sync`.
 
-**Version:** 2.17.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
+**Version:** 2.19.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
 
 ---
 
@@ -143,7 +143,8 @@ Full rules: `03-performance-web-vitals/DELIVERY-AND-CACHING.md`.
 
 - **Pre-compressed build:** `nitro.compressPublicAssets` writes `.br` and `.gz` files during `nuxt generate`; the web server sends them as they are.
 - **Cache headers:** hashed files under `/_nuxt/` are `immutable` for a year, HTML is revalidated on every visit, other files in `public/` are cached for a week. A file in `public/` whose content changes gets a new name.
-- **Web server:** use `templates/nginx.conf` (Docker) or `templates/Caddyfile`. Both serve the 404 page with status 404 and the baseline security headers.
+- **Web server:** use `templates/nginx.conf` with `nginx-brotli.conf` (Docker) or `templates/Caddyfile`. Both serve Brotli, the 404 page with status 404 and the baseline security headers.
+- **Modern compression is checked live:** after a deploy `ds7 delivery <url>` must pass: HTML, CSS and JS with Brotli or Zstandard, gzip as fallback. A host without Brotli (GitHub Pages) gets a CDN in front, or sets `delivery.compression: "gzip"` and records why in `docs/DECISIONS.md`.
 - **A failed build never deploys:** `nitro.prerender.failOnError: true`, and no fallback build command.
 - **Opt-in only, one page group at a time, recorded in `docs/DECISIONS.md`:** inlining global CSS (`03-performance-web-vitals/CRITICAL-CSS.md`), pages without JavaScript, speculation rules (`prefetch`, never `prerender`).
 - **Third-party embeds** (video, maps, chat) load behind a facade, after a click and consent (`03-performance-web-vitals/HYDRATION-STRATEGY.md`, section 3).

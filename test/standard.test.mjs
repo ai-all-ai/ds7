@@ -47,6 +47,14 @@ test('the version is the same in package.json, ALL.md, SPEC.md and the CHANGELOG
   assert.equal(JSON.parse(read('package-lock.json')).version, version);
 });
 
+test('the examples of the reusable site workflow name the current version', () => {
+  for (const f of ['README.md', '.github/workflows/site.yml']) {
+    const used = [...read(f).matchAll(/ds7\/\.github\/workflows\/site\.yml@v([\d.]+)/g)];
+    assert.ok(used.length, `no example in ${f}`);
+    for (const m of used) assert.equal(m[1], version, f);
+  }
+});
+
 test('code and tests use only APIs that Node 18 has (engines >=18, CI runs Node 18)', () => {
   const newer = [
     [/readdirSync\([^)]*recursive/, 'fs.readdirSync with recursive'],
@@ -95,4 +103,15 @@ test('default viewport breakpoints are documented without unusable CSS custom pr
   assert.match(read('02-design-system/TOKENS-SPEC.md'), /one machine-readable project source/);
   assert.match(read('02-design-system/TOKENS-SPEC.md'), /postcss-custom-media/);
   assert.doesNotMatch(read('templates/theme.css'), /--bp-(?:sm|md|lg|xl|2xl):/);
+});
+
+// `new URL(import.meta.url).pathname` is `/D:/a/...` on Windows, and path.resolve turns it into `C:\\D:\\a\\...`.
+test('the code turns a module URL into a path with fileURLToPath, which works on Windows too', () => {
+  const code = ['bin', 'scripts', 'templates'].flatMap((dir) =>
+    walk(dir, (f) => /\.(mjs|cjs|js|ts)$/.test(f)),
+  );
+  assert.deepEqual(
+    code.filter((f) => /import\.meta\.url\)\.pathname/.test(read(f))),
+    [],
+  );
 });

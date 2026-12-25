@@ -1,4 +1,4 @@
-# 03 · Delivery and caching
+# Delivery and caching
 
 How the generated site leaves the server: compression, cache headers, the web server and the build checks that keep a broken build from being deployed. Rules for agents are in `ALL.md` section 5; this file explains them and how to check them.
 
@@ -21,6 +21,17 @@ Nitro writes `page.html.br` and `page.html.gz` next to each compressible file (H
 - gzip stays as the fallback for clients without Brotli.
 - `ds7 audit perf` reports, as advice, how many compressible files have no pre-compressed variant (section 6).
 - The gzip budgets of `ds7 audit perf` stay in gzip on purpose: they hold even on a host that serves no Brotli.
+- When `ds7 build` changes the HTML after `nuxt generate` (minification, critical CSS), it writes the `.br` and `.gz` files again, so none is left stale. Without those options, `compressPublicAssets` alone is enough.
+
+### Who compresses what
+
+| Encoding | Browsers | Where it comes from |
+|---|---|---|
+| Brotli (`br`) | all current browsers, over HTTPS | pre-compressed `.br` from the build; on the fly by Caddy, nginx with the Brotli modules, CDNs |
+| Zstandard (`zstd`) | Chromium and Firefox; Safari falls back to `br` or `gzip` | on the fly by Caddy (`encode zstd`) and some CDNs; the build writes no `.zst` files |
+| gzip | every client | pre-compressed `.gz` from the build; on the fly by every server |
+
+The target for every DS7 site: HTML, CSS and JS are served with `br` (or `zstd`), `gzip` stays the fallback, and every compressed answer carries `Vary: Accept-Encoding`. `ds7 delivery` checks this on the live site (section 6).
 
 ---
 
@@ -46,12 +57,16 @@ Use one of the configurations shipped in `templates/`. Each one serves the pre-c
 
 | Host | File | Notes |
 |---|---|---|
-| Docker / nginx | `templates/nginx.conf`, used by `templates/Dockerfile` | `nginx:alpine` has no Brotli module: it serves the `.gz` files. Put a CDN or Caddy in front for Brotli. |
-| A server with Caddy 2.6 or later | `templates/Caddyfile` | HTTPS certificates, HTTP/2 and HTTP/3 are automatic. Serves `.br` and `.gz`. |
-| A CDN or static host | the host's own settings | Check that it keeps the cache values of section 2 and returns 404 for unknown routes. |
+| Docker / nginx | `templates/nginx.conf` and `templates/nginx-brotli.conf`, used by `templates/Dockerfile` | The image runs Ubuntu's nginx with the Brotli modules: serves `.br`, then `.gz`, and compresses other files on the fly. |
+| A server with nginx | `templates/nginx.conf`; `templates/nginx-brotli.conf` copied to `/etc/nginx/ds7/brotli.conf` | Debian or Ubuntu: `apt install libnginx-mod-http-brotli-static libnginx-mod-http-brotli-filter`. Without the modules leave the Brotli file out: nginx then serves `.gz` only. |
+| A server with Caddy 2.6 or later | `templates/Caddyfile` | HTTPS certificates, HTTP/2 and HTTP/3 are automatic. Serves `.br` and `.gz`, compresses other files with `zstd` or `gzip`. No modules needed. |
+| GitHub Pages | none, the host decides | Compresses with gzip on the fly only; ignores `.br` and `.gz` files (`templates/workflows/pages.yml` deletes them before upload). For Brotli, put a CDN such as Cloudflare in front of the custom domain. |
+| Cloudflare, Netlify, Vercel | the host's own settings | Brotli on the fly is automatic (Cloudflare also `zstd`). Check that it keeps the cache values of section 2 and returns 404 for unknown routes. |
 
 - Serve one canonical host (with or without `www`) and redirect the other once, straight to the final URL.
 - HTTP/2 or HTTP/3 is expected. A CDN in front of the server is the simplest way to get both, plus Brotli, close to the visitor.
+- On-the-fly compression uses moderate levels (Brotli 5 in `nginx-brotli.conf`, gzip 6) to keep CPU per request low; the highest levels are used only for the pre-compressed files.
+- A Nuxt site served by its own Nitro server (`nuxt build`, Node) serves the pre-compressed files itself when `compressPublicAssets` is on; no extra setting is needed.
 
 ---
 
@@ -112,8 +127,18 @@ Use facades: `03-performance-web-vitals/HYDRATION-STRATEGY.md`, section 3.
 |---|---|---|
 | Pre-compressed files present | `ds7 audit perf` (advice line `precompressed`) | QA gate |
 | `404.html` in the build | `ds7 audit perf` (advice line `404-page`) | QA gate |
-| Cache and security headers | `curl -sI https://<site>/` and `curl -sI https://<site>/_nuxt/<file>.js`, compare with section 2 and the security table | After each deploy |
-| Brotli served | `curl -sI -H 'Accept-Encoding: br' https://<site>/` shows `content-encoding: br` | After a server change |
-| 404 status | `curl -s -o /dev/null -w "%{http_code}" https://<site>/no-such-page` returns `404` | After each deploy |
+| `.br`/`.gz` files that no longer match their file | `ds7 audit perf` (advice line `stale-precompressed`) | QA gate |
+| Brotli or Zstandard, `Vary`, cache headers of HTML and `/_nuxt/`, 404 status | `ds7 delivery https://<site>/` (exit 1 on a problem; `--json` for CI) | After each deploy and server change |
+| Security headers | `curl -sI https://<site>/`, compare with the security table | After each deploy |
+
+`ds7 delivery` reads `delivery` in `ds7.config.json`; every check can be switched off:
+
+```json
+{ "delivery": { "compression": "br", "cache": true, "notFound": true } }
+```
+
+`compression`: `"br"` (default) requires Brotli or Zstandard, `"gzip"` accepts any compression (for a host that has no Brotli, such as GitHub Pages without a CDN), `"off"` skips the check. `"delivery": false` turns the command off. The URL defaults to `seo.site`.
+
+By hand: `curl -sI -H 'Accept-Encoding: br' https://<site>/` shows `content-encoding: br`.
 
 Advice lines do not fail the command in this version. They become failing rules in a later minor release, after projects have had one release to adopt them (`CONTRIBUTING.md`, "Safe changes").

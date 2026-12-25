@@ -87,6 +87,6 @@ console.log(
 );
 if (write && names.length) {
   for (const n of names) scripts[n] = rewrites[n];
-  const indent = fs.readFileSync(pkgFile, 'utf8').match(/^\{\n(\s+)/)?.[1] ?? '  ';
+  const indent = fs.readFileSync(pkgFile, 'utf8').match(/^\{\r?\n(\s+)/)?.[1] ?? '  ';
   fs.writeFileSync(pkgFile, JSON.stringify(pkg, null, indent) + '\n');
 }

@@ -1,6 +1,6 @@
 {
   "name": "@ai.all/ds7",
-  "version": "2.17.0",
+  "version": "2.19.0",
   "description": "Engineering standards, architecture guidance, templates, and quality checks for web projects",
   "keywords": [
     "architecture",
@@ -46,7 +46,7 @@
     "11-compliance/",
     "docs/",
     "templates/",
-    "examples/",
+    "examples/static-html/",
     "ALL.md",
     "CONFIG.md",
     "CHANGELOG.md",
@@ -57,14 +57,16 @@
     "node": ">=18"
   },
   "dependencies": {
-    "@ai.all/aiall": "^1.3.0",
-    "@ai.all/ds": "^1.0.0",
-    "@ai.all/ui": "^1.1.0"
+    "@ai.all/aiall": "^1.4.1",
+    "@ai.all/ds": "^1.0.1",
+    "@ai.all/ui": "^1.1.1"
   },
   "peerDependencies": {
     "playwright": ">=1.40",
     "postcss": ">=8.4",
-    "sharp": ">=0.33"
+    "sharp": ">=0.33",
+    "svgo": ">=4",
+    "@qwik.dev/partytown": ">=1.0"
   },
   "peerDependenciesMeta": {
     "playwright": {
@@ -75,10 +77,24 @@
     },
     "sharp": {
       "optional": true
+    },
+    "svgo": {
+      "optional": true
+    },
+    "@qwik.dev/partytown": {
+      "optional": true
     }
   },
   "devDependencies": {
-    "postcss": "^8.5.34"
+    "@playwright/test": "^1.66.1",
+    "@qwik.dev/partytown": "^1.0.6",
+    "c8": "^12.0.0",
+    "pixelmatch": "^8.0.0",
+    "playwright": "^1.66.1",
+    "pngjs": "^7.0.0",
+    "postcss": "^8.5.35",
+    "sharp": "^0.35.6",
+    "svgo": "^4.1.0"
   },
   "publishConfig": {
     "access": "public",
@@ -87,9 +103,10 @@
   "scripts": {
     "test": "node scripts/test.mjs",
     "test:one": "node --test",
-    "format": "npx --yes prettier@3.10.1 --write \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
-    "format:check": "npx --yes prettier@3.10.1 --check \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
+    "format": "npx --yes prettier@3.10.3 --write \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
+    "format:check": "npx --yes prettier@3.10.3 --check \"**/*.{js,mjs,cjs,ts,vue,json,yml,yaml}\"",
     "prepublishOnly": "npm run format:check && npm test",
-    "verify": "npm run format:check && npm test && npm pack --dry-run"
+    "verify": "npm run format:check && npm test && npm pack --dry-run",
+    "test:coverage": "c8 --check-coverage --lines 85 --branches 80 --functions 90 --statements 85 --reporter=text --reporter=lcov node scripts/test.mjs"
   }
 }

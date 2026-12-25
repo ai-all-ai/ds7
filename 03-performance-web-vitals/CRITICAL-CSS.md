@@ -1,4 +1,4 @@
-# 03 · Critical CSS and render-blocking
+# Critical CSS and render-blocking
 
 A stylesheet in `<head>` blocks rendering until it has downloaded and parsed. On a slow mobile network a 50–150 KB stylesheet delays the first paint noticeably.
 
@@ -34,9 +34,9 @@ What this does during `nuxt generate`:
 3. Measure First Contentful Paint before and after on a real phone (section 3). Keep it only if it helps.
 4. Record the decision in `docs/DECISIONS.md`.
 
-## 3. DS beta for generated static output
+## 3. DS for generated static output
 
-The experimental `@ai.all/ds` package can inline CSS rules that match selected prerendered HTML files. It uses document matching, not a browser viewport, and therefore must not be presented as viewport-accurate above-the-fold extraction. It is disabled by default, requires explicit routes, and preserves the emitted stylesheet rather than changing a hashed asset; matched rules can therefore be transferred twice. Test visual states and measure total bytes as well as first paint before enabling it. See the [DS integration guide](DS-INTEGRATION.md) and the DS package critical-CSS guide.
+The built-in `@ai.all/ds` optimizer (`ds7 build`) can inline CSS rules that match selected prerendered HTML files. It uses document matching, not a browser viewport, and therefore must not be presented as viewport-accurate above-the-fold extraction. It is disabled by default, requires explicit routes, and preserves the emitted stylesheet rather than changing a hashed asset; matched rules can therefore be transferred twice. Test visual states and measure total bytes as well as first paint before enabling it. See the [DS integration guide](DS-INTEGRATION.md) and the DS package critical-CSS guide.
 
 ---
 

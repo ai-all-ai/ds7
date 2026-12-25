@@ -1,4 +1,4 @@
-# 01 · Technology profiles
+# Technology profiles
 
 DS7 owns the standards; a project chooses its implementation. The CSS, rendering and build choices are independent. Record the choices, browser targets and exceptions in the project's `docs/DECISIONS.md` before changing its architecture. Existing projects keep their working conventions until a measured, reviewed migration is worthwhile.
 
@@ -23,7 +23,7 @@ DS7 is a set of framework-independent standards. Nuxt 4 with Vue is its referenc
 4. **Measure** with the same content before and after, and record results in `docs/METRICS.md`. No saving is assumed.
 5. **Before launch,** go through the [new project closure checklist](../11-compliance/COMPLIANCE-MATRIX.md#new-project-closure-checklist-proposal) (legal pages, cookies and consent, licences, AI content labelling, accessibility statement). It is a proposal checklist, not legal advice.
 
-Who does what: **DS7** decides the rules and checks them; **DS** builds and optimises the output and measures it against those rules; **UI** owns components, tokens and image/SVG handling; **AIALL** routes agents to these tools.
+Who does what: **DS7** decides the rules and checks them; **DS** builds and optimises the output and measures it against those rules; **UI** owns components, tokens and the source gallery; **AI.ALL** routes agents to these tools.
 
 ## Status and force
 
@@ -61,8 +61,8 @@ An npm dependency is not proof of browser payload. Inspect emitted HTML, routes,
 
 ## Package ownership (AS-IS and TARGET)
 
-- **DS7 — AS-IS:** canonical rules, templates, agent pack and CLI checks. Its current installer also depends on AIALL and UI and scaffolds a Nuxt project. That installer behavior is not a requirement to use Nuxt or Vue in every project.
-- **AIALL — AS-IS:** synchronizes entrypoints and delivers the DS7 pack. DS7 is the source of the rules; AIALL does not maintain another CSS standard.
+- **DS7 — AS-IS:** canonical rules, templates, agent pack and CLI checks. Its current installer also depends on AI.ALL and UI and scaffolds a Nuxt project. That installer behavior is not a requirement to use Nuxt or Vue in every project.
+- **AI.ALL — AS-IS:** synchronizes entrypoints and delivers the DS7 pack. DS7 is the source of the rules; AI.ALL does not maintain another CSS standard.
 - **UI — AS-IS:** the package contains Vue components, CSS foundation, a development Brandbook, overlay and asset gallery. Their existence is verified from source; production isolation and consumer output need separate build verification. The gallery is a development tool, not a public photo gallery.
 - **DS Core — TARGET:** a separate, framework-independent CSS implementation of DS7 standards. No standalone DS Core dependency or the proposed subpath exports are part of the current DS7 contract.
 
@@ -84,7 +84,7 @@ Default "on" means DS does it unless the project switches it off; "off" means th
 | BUILD-HTML-MINIFY-01 | approved | IMPLEMENTED | off | Large pages where hydration and text can be checked. | HTMLNano | `html-minifier-terser` ^7.2.0; [html-minifier-terser](https://github.com/terser/html-minifier-terser) | Check interactive parts and whitespace-sensitive text after enabling. |
 | BUILD-CRITICAL-CSS-01 | approved | IMPLEMENTED | off | Large CSS and a known list of key routes. Not for pages behind a strict CSP without a check. | none (full stylesheet) | `beasties` ^0.5.7; [Beasties](https://github.com/danielroe/beasties) | Needs `routes`; keeps the full stylesheet. Gains on large pages are not measured yet. |
 | CSS-MANGLE-01 | approved | VERIFIED | off | Smallest HTML/CSS when classes use a private prefix. Not for public selectors, CMS or third-party class contracts. | standard minification only | `postcss` ^8.5.34, `postcss-selector-parser` ^7.2.1, `acorn` ^8.19.0; [PostCSS](https://postcss.org/) | Start in `audit` mode. Public tokens, IDs and dynamic selectors are kept; mapping is deterministic; compare computed styles. |
-| DELIVERY-COMPRESS-01 | approved | IMPLEMENTED | on | The server or CDN can serve `.gz`/`.br` files. Switch off when the host compresses on the fly. | host-side compression | `node:zlib`; [Content-Encoding](https://developer.mozilla.org/docs/Web/HTTP/Headers/Content-Encoding) | Originals are kept. The host must negotiate `Content-Encoding` and send `Vary: Accept-Encoding`. |
+| DELIVERY-COMPRESS-01 | approved | IMPLEMENTED | on | The server or CDN can serve `.gz`/`.br` files. Switch off when the host compresses on the fly. | host-side compression | `node:zlib`; [Content-Encoding](https://developer.mozilla.org/docs/Web/HTTP/Headers/Content-Encoding) | Originals are kept. The host must negotiate `Content-Encoding` and send `Vary: Accept-Encoding`; `ds7 delivery` checks the live server. |
 | BUILD-MANIFEST-01 | approved | VERIFIED | on | Checking output before upload or in CI. Switch off if the extra file is unwanted. | none | Node `>=20.19.0`; [DS REFERENCE](https://github.com/ai-all-ai/ds/blob/main/docs/REFERENCE.md) | `ds verify --hashes` fails on changed, missing or extra files. No secrets or absolute local paths. |
 | PERF-BUDGET-01 | approved | IMPLEMENTED | off (no limit) | The project has agreed size limits. | Lighthouse budgets | DS `budgets.javascriptGzipKb`, `cssGzipKb`; [Web Vitals](https://web.dev/articles/vitals) | DS7 owns the policy and numbers; DS measures gzip totals and fails the build, keeping the previous output. No universal limit. |
 | BUILD-CACHE-01 | approved | VERIFIED | off | Frequent rebuilds with many assets. | full rebuild | Node `>=20.19.0`; [DS CONFIG](https://github.com/ai-all-ai/ds/blob/main/docs/CONFIG.md) | Caches post-processing per file (step, settings, tool version, input bytes). The generator still runs in full: not an incremental build. |
@@ -95,29 +95,28 @@ Default "on" means DS does it unless the project switches it off; "off" means th
 
 | ID | Requirement | Implementation | Versions | Docs | Alternatives | Limits |
 | --- | --- | --- | --- | --- | --- | --- |
-| PERF-BUDGET-01 | approved | IMPLEMENTED | DS `budgets.javascriptGzipKb`, `budgets.cssGzipKb` | [Web Vitals](https://web.dev/articles/vitals) | Lighthouse budgets | DS7 sets the policy and the numbers per project; DS measures gzip sizes at build time and fails the build over budget. No universal limit. |
 | QUALITY-SEO-A11Y-01 | approved | IMPLEMENTED in DS7 | `ds7 audit`, `ds7 lab`, `ds7 console` | [Google Search Central](https://developers.google.com/search/docs), [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [Lighthouse](https://developer.chrome.com/docs/lighthouse) | axe-core | SEO, accessibility and Lighthouse checks stay in DS7. DS produces the build that DS7 checks; DS adds no second QA framework. |
-| COMPLIANCE-01 | proposed | PROPOSED | — | [Compliance rules](../11-compliance/COMPLIANCE-RULES.md), [Compliance matrix](../11-compliance/COMPLIANCE-MATRIX.md) | — | Stage 1 (matrix) and stage 2 (documentation rules) are done; automated checks and `UiConsent` are `PLANNED (stage 3)`. |
+| COMPLIANCE-01 | approved | IMPLEMENTED in evidence mode | `ds7.config.json compliance`, `ds7 audit legal`, `ds7 audit licenses`, `ds7 audit marketing` | [Compliance rules](../11-compliance/COMPLIANCE-RULES.md), [Compliance matrix](../11-compliance/COMPLIANCE-MATRIX.md) | `test/compliance.test.mjs` | Stage 1 and stage 2 are done; stage 3 evidence checks are opt-in and do not prove legal compliance. `UiConsent` and full browser consent-flow execution remain planned. |
 
-### Owned by UI and AIALL
+### Owned by UI and AI.ALL
 
 | ID | Requirement | Implementation | Versions | Docs | Alternatives | Limits |
 | --- | --- | --- | --- | --- | --- | --- |
 | UI-CONTRACT-01 | approved | AS-IS | `@ai.all/ui` | [UI README](https://github.com/ai-all-ai/ui#readme) | — | Public components, tokens, selectors and media APIs remain owned by UI. Build transforms consume their public contract and preserve it by default. |
-| MEDIA-OPTIMIZE-01 | approved | AS-IS | `@ai.all/ui`, optional `sharp` peer | [UI gallery](https://github.com/ai-all-ai/ui/blob/main/docs/GALLERY.md) | `ds7 images` for responsive WebP variants | Source image processing belongs to UI: its development gallery trims, removes flat backgrounds and recompresses PNG, JPEG, WebP and AVIF. SVG optimisation is not implemented yet (SVG files are skipped). DS has no image engine. |
-| MEDIA-SVG-01 | proposed | PROPOSED | `@ai.all/ui` (target), optional `svgo` peer | [SVG optimization (S.C.A.L.E.)](../03-performance-web-vitals/SVG-OPTIMIZATION.md) | manual SVGO / SVGOMG | Canonical spec for SVG profiles (`lossless`, `balanced`, `aggressive`, `network`, `performance`, `brand`), normalization math and visual verification. DS handles `.gz`/`.br` delivery only — no second SVG optimizer. |
-| AGENT-ORCHESTRATE-01 | approved | AS-IS | `@ai.all/aiall` | [AIALL README](https://github.com/ai-all-ai/aiall#readme) | — | Agents invoke DS through its CLI/API. Rendering and CSS transforms remain in DS. |
+| MEDIA-OPTIMIZE-01 | approved | AS-IS | `@ai.all/ui`, optional `sharp` peer | [UI gallery](https://github.com/ai-all-ai/ui/blob/main/docs/GALLERY.md) | `ds7 images` for responsive WebP variants | UI owns the interactive source gallery, DS7 the command-line processing of `public/` (`ds7 images`, `ds7 svg`, `ds7 media`). The gallery trims, removes flat backgrounds and recompresses PNG, JPEG, WebP and AVIF. It skips SVG files; `ds7 svg` handles them (`MEDIA-SVG-01`). DS has no image engine. |
+| MEDIA-SVG-01 | proposed | IMPLEMENTED in DS7 baseline | `ds7 svg`, optional `svgo`/Playwright/pixelmatch peers | [SVG optimization (S.C.A.L.E.)](../03-performance-web-vitals/SVG-OPTIMIZATION.md) | `test/svg.test.mjs` | DS7 provides safe SVGO profiles, rights-preserving metadata, responsive variants, backup, and opt-in pixel verification. Advanced geometry normalization and UI source-gallery workflows remain target work. |
+| AGENT-ORCHESTRATE-01 | approved | AS-IS | `@ai.all/aiall` | [AI.ALL README](https://github.com/ai-all-ai/aiall#readme) | — | Agents invoke DS through its CLI/API. Rendering and CSS transforms remain in DS. |
 
 ### Roadmap candidates (not rules)
 
 | ID | Requirement | Implementation | Candidates | Docs | Limits |
 | --- | --- | --- | --- | --- | --- |
-| CSS-TARGETS-01 | proposed | PROPOSED | Lightning CSS, Browserslist | [Lightning CSS](https://lightningcss.dev/), [Browserslist](https://github.com/browserslist/browserslist) | One browser-target source per project. Not a replacement for class mangling. |
-| BUILD-MINIFIER-01 | proposed | PROPOSED | esbuild (current), Oxc, Terser | [Oxc](https://oxc.rs/), [Terser](https://terser.org/) | One minifier per build profile, chosen by measurement on the same input. |
+| CSS-TARGETS-01 | proposed | PROPOSED | Lightning CSS, Browserslist | [Lightning CSS](https://lightningcss.dev/), [Browserslist](https://github.com/browserslist/browserslist) | Owner: DS. Lowers modern CSS for the browsers a project supports. |
+| BUILD-MINIFIER-01 | proposed | PROPOSED | Oxc, Terser | [Oxc](https://oxc.rs/), [Terser](https://terser.org/) | Owner: DS, which minifies with esbuild today (`BUILD-ASSETS-01`). Another engine only if it is measurably better. |
 | CSS-PURGE-01 | deferred | DEFERRED | PurgeCSS | [PurgeCSS](https://purgecss.com/) | Opt-in only, with a safelist for dynamic classes, CSS variables, transitions and third-party components. |
 | BUILD-MULTI-TARGET-01 | deferred | DEFERRED | explicit DS adapters and profiles | — | Builds only compatible entry points. |
-| DELIVERY-PWA-01 | deferred | DEFERRED | Workbox | [Workbox](https://developer.chrome.com/docs/workbox) | Check offline behaviour, updates and invalidation before any project uses it. |
-| DELIVERY-PARTYTOWN-01 | deferred | DEFERRED | Partytown | [Partytown](https://partytown.qwik.dev/) | Only for compatible third-party scripts, with the project's explicit consent. |
+| DELIVERY-PWA-01 | proposed | IMPLEMENTED opt-in | built-in service worker generator, optional Workbox migration | [Workbox](https://developer.chrome.com/docs/workbox) | `ds7 pwa --write` creates a cache-safe precache worker; `ds7 pwa --check` detects stale assets. Offline/updates need browser verification. |
+| DELIVERY-PARTYTOWN-01 | proposed | IMPLEMENTED opt-in | Partytown | [Partytown](https://partytown.qwik.dev/) | `ds7 partytown --write` copies official assets; `--check` finds external scripts not marked `text/partytown`. Compatibility and consent remain project decisions. |
 
 Select native framework capabilities first. Lightning CSS and PostCSS plugins are alternative or complementary stages only where a measured requirement calls for them. Class mangling is a DS compiler feature with explicit production opt-in.
 

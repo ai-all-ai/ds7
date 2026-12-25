@@ -5,7 +5,7 @@
 //  - every "file.md section 5" reference names a numbered heading ("## 5. Title") that exists in that file
 //  - every skill folder has a SKILL.md whose name matches the folder and which is registered in ALL.md
 //  - every document of docs/ is named by ALL.md or by another document (an unreferenced document is an orphan)
-// History files (CHANGELOG), the files AI-ALL manages (.ai/) and legacy vendored DS7 docs (ds7/, except ds7/local/) are not scanned.
+// History files (CHANGELOG), the files AI.ALL manages (.ai/) and legacy vendored DS7 docs (ds7/, except ds7/local/) are not scanned.
 // Links into node_modules are checked by the package/install gates, not as project-owned documents.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -87,7 +87,7 @@ for (const f of scan) {
 const all = exists('ALL.md') ? read('ALL.md') : '';
 for (const f of files.filter((f) => /^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(f))) {
   const folder = f.split('/')[2],
-    fm = read(f).match(/^---\n([\s\S]*?)\n---/);
+    fm = read(f).match(/^---\r?\n([\s\S]*?)\r?\n---/);
   const name = fm && (fm[1].match(/^name:\s*(.+)$/m) || [])[1],
     desc = fm && (fm[1].match(/^description:\s*(.+)$/m) || [])[1];
   if (!name || name.trim() !== folder) bad(f, 1, `frontmatter name must be "${folder}"`);

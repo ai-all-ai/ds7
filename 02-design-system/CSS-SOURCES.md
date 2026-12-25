@@ -1,4 +1,4 @@
-# 02 · CSS sources and optional tools
+# CSS sources and optional tools
 
 What the DS7 recommended profile takes from each method and tool, as reference points: DS7 builds on the experience of others and writes everything by its own rules. The rules themselves are in `CSS-CONVENTIONS.md`. No tool on this page is mandatory: plain CSS with custom properties and native nesting is enough for a DS7 project.
 

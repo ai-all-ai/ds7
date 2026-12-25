@@ -1,5 +1,5 @@
 # DS7 checks on every push and pull request. Uses the npm scripts that `ds7` adds to package.json.
-# Self-hosted runners need Actions runner 2.327.1 or later for the v6 actions.
+# Self-hosted runners need Actions runner 2.327.1 or later for these actions.
 # `generate` is the static build script of your project (Nuxt: `nuxt generate`). Delete this file if your CI lives elsewhere.
 name: DS7 checks
 
@@ -8,14 +8,18 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
-          node-version: 22
+          node-version: 22 # ds7 build needs Node.js 20.19 or newer
           cache: npm
       - run: npm ci
       - name: Quality gates (guard, tokens, i18n, hygiene, layout)
@@ -24,7 +28,8 @@ jobs:
         run: npm run graph:check
       - name: Documentation matches the repository
         run: npm run docs:check
+      # With ds.config.json (`npx ds7 ds init`) the build also runs the optimizer; without it, the plain generator.
       - name: Build
-        run: npm run generate
+        run: if [ -f ds.config.json ]; then npx ds7 build; else npm run generate; fi
       - name: Static audits (html, seo, a11y, perf)
         run: npm run audit

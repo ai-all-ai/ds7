@@ -1,4 +1,4 @@
-# 06 · Electric vehicles and solar (example)
+# Electric vehicles and solar (example)
 
 > Example from a Spanish solar company. Product names, subsidy programmes and amounts are examples. Verify them before use.
 

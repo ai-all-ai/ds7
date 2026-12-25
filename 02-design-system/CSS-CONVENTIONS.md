@@ -1,4 +1,4 @@
-# 02 · CSS conventions (DS7)
+# CSS conventions (DS7)
 
 The one home of the DS Native Contextual CSS rules: names, nesting, modifiers, custom properties, themes, states, layers and reuse. The method is recommended for new work, not a required package or a global ban on another chosen CSS profile. Other documents link here and do not repeat these rules. Where each idea comes from, and which tools are optional: `CSS-SOURCES.md`.
 
