@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { bare, cli, has, put } from './helpers.mjs';
+import { spawnSync } from 'node:child_process';
+import { bare, bin, cli, edit, has, put } from './helpers.mjs';
 
 const [major, minor] = process.versions.node.split('.').map(Number);
 const dsNode = major > 20 || (major === 20 && minor >= 19);
@@ -39,6 +40,23 @@ test('ds7 ds analyze reports sizes as JSON', { skip: !dsNode }, (t) => {
   const r = cli(dir, ['ds', 'analyze', '--json']);
   assert.equal(r.status, 0, r.out);
   assert.equal(typeof JSON.parse(r.stdout), 'object');
+});
+
+test('ds7 build survives a generator that prints megabytes of warnings', { skip: !dsNode }, (t) => {
+  const dir = site(t);
+  edit(
+    dir,
+    'gen.mjs',
+    (s) => `${s}for (let i = 0; i < 1500; i++) fs.writeSync(2, 'w'.repeat(1000) + '\\n');\n`,
+  );
+  const r = spawnSync(process.execPath, [bin, 'build'], {
+    cwd: dir,
+    encoding: 'utf8',
+    maxBuffer: 8 * 1024 * 1024,
+  });
+  assert.equal(r.status, 0, r.stderr.slice(-500));
+  assert.equal(r.stderr.split('\n').filter((l) => l.startsWith('www')).length, 1500);
+  assert.ok(has(dir, 'out/index.html.br'));
 });
 
 test('ds7 build without a config points to ds7 ds init', { skip: !dsNode }, (t) => {

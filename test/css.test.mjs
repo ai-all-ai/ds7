@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { project, cli, put, edit } from './helpers.mjs';
+import { project, cli, put, edit, read } from './helpers.mjs';
 
 const css = (dir, ...args) => cli(dir, ['css', ...args]);
 // main.css keeps the imports `ds7 init` gets from @ai.all/ui (theme-base.css, base.css)

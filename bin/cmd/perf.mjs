@@ -7,7 +7,8 @@
 //  - every other photo: loading="lazy" (or fetchpriority="low" when it must stay eager, e.g. a parallax picture)
 //  - fonts declare font-display; nothing is loaded from another origin
 //  - advice, printed but not failing in this version (CONTRIBUTING.md, "Safe changes"): compressible files without a pre-compressed
-//    .br or .gz variant (nitro.compressPublicAssets), and a missing 404.html (03-performance-web-vitals/DELIVERY-AND-CACHING.md)
+//    .br or .gz variant (nitro.compressPublicAssets), .br or .gz files that no longer match their file (both off with
+//    perf.precompressed "off"), and a missing 404.html (03-performance-web-vitals/DELIVERY-AND-CACHING.md)
 //   ds7 audit perf [--out .output/public]
 import fs from 'node:fs';
 import path from 'node:path';
@@ -161,7 +162,8 @@ if (woffFirst.length)
 // advice: printed, never fails in this version
 const advice = [];
 const MIN_COMPRESS = 1024; // smaller files gain nothing; Nitro skips them too
-const uncompressed = walk(OUT).filter(
+const precompressed = cfg.perf.precompressed !== 'off';
+const uncompressed = (precompressed ? walk(OUT) : []).filter(
   (f) =>
     /\.(html|js|mjs|css|svg|json|xml|txt)$/.test(f) &&
     fs.statSync(f).size >= MIN_COMPRESS &&
@@ -171,6 +173,23 @@ const uncompressed = walk(OUT).filter(
 if (uncompressed.length)
   advice.push(
     `precompressed: ${uncompressed.length} compressible file(s) have no .br or .gz variant, for example ${path.relative(OUT, uncompressed[0]).split(path.sep).join('/')}; set nitro.compressPublicAssets (03-performance-web-vitals/DELIVERY-AND-CACHING.md, section 1)`,
+  );
+// a .br or .gz that does not decompress to its file was written before the file last changed (for example HTML changed
+// after nuxt generate without new sidecars): the server would send the old content to every browser that accepts it
+const decode = { '.br': zlib.brotliDecompressSync, '.gz': zlib.gunzipSync };
+const stale = (precompressed ? walk(OUT) : []).filter((f) => {
+  const dec = decode[path.extname(f)];
+  const orig = f.slice(0, -3);
+  if (!dec || !fs.existsSync(orig)) return false;
+  try {
+    return !dec(fs.readFileSync(f)).equals(fs.readFileSync(orig));
+  } catch {
+    return true;
+  }
+});
+if (stale.length)
+  advice.push(
+    `stale-precompressed: ${stale.length} .br or .gz file(s) do not match their file, for example ${path.relative(OUT, stale[0]).split(path.sep).join('/')}; compress as the last build step (ds7 build does) (03-performance-web-vitals/DELIVERY-AND-CACHING.md, section 1)`,
   );
 if (!fs.existsSync(path.join(OUT, '404.html')))
   advice.push(

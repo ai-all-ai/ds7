@@ -1,4 +1,4 @@
-# 03 · Assets pipeline: tight trim and responsive images
+# Assets pipeline: tight trim and responsive images
 
 Images are prepared before they reach the code. Raw exports make pages heavy and products small. For SVG optimization, coordinate normalization and profiles (S.C.A.L.E.), see [SVG-OPTIMIZATION.md](SVG-OPTIMIZATION.md).
 
@@ -84,6 +84,6 @@ Rules:
 - A licence that needs a credit (`CC-BY-*`, some icon sets) gets it next to the asset or on a credits page linked from the footer.
 - Fonts ship with their licence file. Not every desktop font licence covers web self-hosting.
 - Stock and commissioned media stay within their licence limits; an expiry date is a release check.
-- **Metadata:** copyright, creator and licence fields (IPTC, XMP) and C2PA manifests are rights-management and provenance information. Removing them can breach copyright law (Directive 2001/29 art. 7) and the AI Act labelling duty. `ds7 images strip` removes them today, so record the rights in the register before stripping, and keep files that must carry their metadata (AI-generated images, licensed photos that require it) outside `images.strip.dirs` (`CONFIG.md`). A version of `strip` that keeps these fields is planned.
+- **Metadata:** copyright, creator and licence fields (IPTC, XMP) and C2PA manifests are rights-management and provenance information. Removing them can breach copyright law (Directive 2001/29 art. 7) and the AI Act labelling duty. `ds7 images strip` collects the rights fields (creator, copyright, credit, licence, usage terms, IPTC digital source type) from XMP, EXIF, IPTC and PNG text into one small XMP block and removes the rest; `ds7 images` and `ds7 images optimize` copy the same fields into the files they write. C2PA provenance (`C2PA` in WebP, `caBX` in PNG, JUMBF in APP11 of JPEG, `<c2pa:manifest>` in SVG) stays as it is. `--strip-rights` removes both. Any edit of a signed file, this one included, breaks the hash its C2PA signature covers, and re-encoding (`ds7 images`, `ds7 images optimize`) drops the manifest: a file whose signature must stay valid is published untouched, outside `images.strip.dirs`. The register is still needed: most files carry no rights fields at all.
 - UI's media gallery is the target place to record these fields while the media is processed (`ALL.md` section 5); until it does, the register file is the source.
-- An automatic check that every file in `public/` has a row is planned as part of `ds7 audit licenses`.
+- `ds7 audit licenses` checks that the register exists and holds no placeholder when `compliance.licenses.required` is `true`, and dependency licences against `compliance.licenses.allow` (`CONFIG.md`). A check that every file in `public/` has a row is planned.

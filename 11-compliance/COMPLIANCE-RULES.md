@@ -1,4 +1,4 @@
-# 11 · Compliance rules: legal pages, privacy, consent, fair design and AI content
+# Compliance rules: legal pages, privacy, consent, fair design and AI content
 
 > Rules for agents and projects. Approved by the owner on 2026-12-09 as documentation (stage 2). The requirement IDs (`LEG-001`, `PRV-003` …) and the legal basis of each are in `COMPLIANCE-MATRIX.md` in this folder; the new project closure checklist (`NPC-01` to `NPC-17`) is at its top.
 >
@@ -229,7 +229,7 @@ Before a release, the owner (or an agent, then the owner) checks every changed f
 - An image, video or audio that is AI-generated or AI-altered and looks like real people, places or events carries a visible label next to it ("Image generated with AI" in each locale).
 - AI-written text published to inform the public on matters of public interest says so, unless a person reviewed it and the owner takes editorial responsibility; record which applies.
 - A chatbot on the site tells the visitor that they are talking to an AI.
-- Keep the C2PA manifest and the IPTC "digital source type" of AI images. `ds7 images strip` removes them today, so keep these files out of `images.strip.dirs` (`CONFIG.md`) until the planned fix lands.
+- Keep the C2PA manifest and the IPTC "digital source type" of AI images. `ds7 images strip` keeps the C2PA manifest but still removes IPTC and XMP fields, and any edit invalidates the C2PA signature, so keep these files out of `images.strip.dirs` (`CONFIG.md`).
 - The asset register (`03-performance-web-vitals/ASSETS-PIPELINE.md`, section 5) marks every AI asset with the tool used. An agent that generates an asset or a text adds that row in the same change. **DS7.**
 
 ---
@@ -243,6 +243,6 @@ Before a release, the owner (or an agent, then the owner) checks every changed f
 | Forms and data | `autocomplete` and labels (`ds7 audit a11y`) | field register, privacy first layer | register check |
 | Rights, retention, children, e-mail | — | process and tables | — (application work) |
 | Fair design and claims | — | section 7.6 review | pre-ticked box and green-claim word checks |
-| AI content | — | labels and register | `images strip` keeps C2PA and rights |
+| AI content | `ds7 images strip` keeps C2PA manifests | labels and register | `images strip` keeps IPTC and XMP rights fields |
 | Accessibility | `ds7 audit a11y`, `ds7 lab --axe` | `SEO-CHECKLIST.md` section 4 | keyboard, reflow and form-error checks in `ds7 lab` |
 | Licences | — | `DEPENDENCIES-AND-CHANGES.md` section 1, `ASSETS-PIPELINE.md` section 5 | `ds7 audit licenses` |

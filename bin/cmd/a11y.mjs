@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { loadConfig, internalRoutes } from '../lib/config.mjs';
+import { registerFindings } from '../lib/evidence.mjs';
 import { conclude, showByRule } from '../lib/report.mjs';
 import { optional } from '../lib/optional.mjs';
 
@@ -378,6 +379,14 @@ if (skipAdvice.size)
   notes.push(
     `${skipAdvice.size} page(s) do not start with a skip link to <main id> (${[...skipAdvice].slice(0, 3).join(', ')}); set a11y.skipLink to "require" to enforce, "off" to silence`,
   );
+if (cfg.a11y.manual.required)
+  for (const { where, rule, detail } of registerFindings(cfg.a11y.manual.register, {
+    rule: 'manual-register',
+    what: 'manual WCAG accessibility baseline register',
+    headings: ['Keyboard', 'Focus', 'Reflow', 'Form errors'],
+    placeholders: [],
+  }))
+    bad(where, 'manual', rule, detail);
 
 conclude({
   command: 'a11y',

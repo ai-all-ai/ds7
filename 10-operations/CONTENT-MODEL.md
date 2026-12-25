@@ -1,4 +1,4 @@
-# 10 · Content model
+# Content model
 
 Content has three kinds, and each has one home.
 

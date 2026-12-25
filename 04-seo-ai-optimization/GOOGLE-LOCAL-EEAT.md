@@ -1,4 +1,4 @@
-# 04 · Local search, E-E-A-T and behavioural signals
+# Local search, E-E-A-T and behavioural signals
 
 For businesses that serve a region, most new customers find them through a map listing. This document lists what the site controls.
 

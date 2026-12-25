@@ -10,29 +10,20 @@ import path from 'node:path';
 import { serve, routesOf } from '../lib/static-server.mjs';
 import { loadConfig, internalRoutes } from '../lib/config.mjs';
 import { conclude } from '../lib/report.mjs';
-import { requireOptional } from '../lib/optional.mjs';
+import { launchBrowser, requireOptional } from '../lib/optional.mjs';
 import { arg, buildDir } from '../lib/cli.mjs';
 
 const all = loadConfig();
 const cfg = all.console;
 const OUT = buildDir();
 const WIDTHS = arg('widths') ? arg('widths').split(',').map(Number) : cfg.widths;
-const { chromium } = requireOptional('playwright', 'ds7 console');
+const playwright = requireOptional('playwright', 'ds7 console');
 const ALLOWED = cfg.allow.map((s) => new RegExp(s));
 
 const { base, close } = await serve(OUT);
 const routes = arg('routes') ? arg('routes').split(',') : routesOf(OUT, internalRoutes(all));
 const findings = [];
-let browser;
-try {
-  browser = await chromium.launch();
-} catch (e) {
-  close();
-  console.log(
-    `ds7 console: the browser does not start (${e.message.split('\n')[0]}). Run: npx playwright install chromium`,
-  );
-  process.exit(process.env.CI ? 1 : 0);
-}
+const browser = await launchBrowser(playwright, 'ds7 console', close);
 for (const w of WIDTHS) {
   const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
   for (const r of routes) {

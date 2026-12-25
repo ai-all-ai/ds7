@@ -3,10 +3,11 @@
 //   ds7 build                    run the project's generator from ds.config.json, then optimize its output
 //   ds7 ds init|build|optimize|analyze [...]   any DS command with its own options
 // A project that installs its own @ai.all/ds gets that version; otherwise the one shipped with DS7 runs.
-import { spawnSync } from 'node:child_process';
+import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import readline from 'node:readline';
 
 const [major, minor] = process.versions.node.split('.').map(Number);
 if (major < 20 || (major === 20 && minor < 19)) {
@@ -32,16 +33,25 @@ function dsBin() {
 
 const bin = dsBin();
 if (!bin) {
-  console.error('@ai.all/ds is missing: reinstall @ai.all/ds7 (npm i -D @ai.all/ds7)');
+  console.error(
+    '@ai.all/ds is missing: reinstall @ai.all/ds7 (npm install --save-dev @ai.all/ds7)',
+  );
   process.exit(1);
 }
 
 const args = process.argv.slice(2);
-const r = spawnSync(process.execPath, [bin, ...args], {
-  stdio: ['inherit', 'inherit', 'pipe'],
-  encoding: 'utf8',
+const child = spawn(process.execPath, [bin, ...args], { stdio: ['inherit', 'inherit', 'pipe'] });
+// Passed on line by line, not collected: a generator can print megabytes of warnings, and they belong next to its output.
+// DS names its own commands in hints; inside DS7 they are run through ds7.
+readline
+  .createInterface({ input: child.stderr, crlfDelay: Infinity })
+  .on('line', (line) =>
+    process.stderr.write(`${line.replace(/Run "ds init"/g, 'Run "ds7 ds init"')}\n`),
+  );
+child.on('error', (error) => {
+  console.error(`Cannot start DS: ${error.message}`);
+  process.exitCode = 1;
 });
-if (r.error) throw r.error;
-// DS names its own commands in hints; inside DS7 they are run through ds7
-if (r.stderr) process.stderr.write(r.stderr.replace(/Run "ds init"/g, 'Run "ds7 ds init"'));
-process.exit(r.status ?? 1);
+child.on('close', (code) => {
+  process.exitCode = code ?? 1;
+});

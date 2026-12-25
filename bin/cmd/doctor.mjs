@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { createRequire } from 'node:module';
 import { ROOT, listFiles, isIgnored } from '../lib/project.mjs';
 import { loadConfig } from '../lib/config.mjs';
 import { BASELINE_FILE } from '../lib/report.mjs';
@@ -13,6 +14,7 @@ import { OPTIONAL, installed } from '../lib/optional.mjs';
 const NEEDS = {
   postcss: 'ds7 css, contrast in audit a11y',
   sharp: 'ds7 images',
+  svgo: 'ds7 svg',
   playwright: 'ds7 console, ds7 lab',
 };
 
@@ -129,6 +131,8 @@ if (cfg?.exists) {
     'seo',
     'a11y',
     'perf',
+    'compliance',
+    'svg',
     'css',
     'unused',
     'console',
@@ -140,6 +144,9 @@ if (cfg?.exists) {
     'check',
     'update',
     'dev',
+    'delivery',
+    'pwa',
+    'partytown',
   ];
   const unknown = Object.keys(user).filter((k) => !KNOWN.includes(k));
   if (unknown.length)
@@ -162,6 +169,15 @@ if (cfg?.exists) {
     [false, 'off'].includes(user.seo?.lastmod) && 'sitemap lastmod note',
     [false, 'off'].includes(user.a11y?.skipLink) && 'skip link check',
     user.a11y?.exceptionPolicy === 'off' && 'a11y exception policy',
+    user.perf?.precompressed === 'off' && 'pre-compressed file advice',
+    user.delivery === false && 'ds7 delivery',
+    user.pwa === false && 'ds7 pwa',
+    user.partytown === false && 'ds7 partytown',
+    user.compliance === false && 'compliance audits',
+    user.compliance?.legal === false && 'legal audit',
+    user.compliance?.licenses === false && 'license audit',
+    user.compliance?.consent === false && 'consent evidence audit',
+    user.svg === false && 'ds7 svg',
   ].filter(Boolean);
   if (off.length) row('switches', 'info', `off in ds7.config.json: ${off.join(', ')}`);
 }
@@ -220,6 +236,53 @@ else {
   });
   if (r.status === 0) row('graph', 'ok', 'docs/SITE-GRAPH.md is current');
   else row('graph', 'todo', 'docs/SITE-GRAPH.md is out of date', 'npx ds7 graph');
+}
+
+// build optimizer @ai.all/ds: off until the project has ds.config.json (`ds7 ds init`); then `ds7 build` runs it
+{
+  let dsVersion = null;
+  for (const req of [
+    createRequire(path.join(ROOT, 'package.json')),
+    createRequire(import.meta.url),
+  ]) {
+    try {
+      dsVersion = JSON.parse(
+        fs.readFileSync(req.resolve('@ai.all/ds/package.json'), 'utf8'),
+      ).version;
+      break;
+    } catch {
+      /* try the next place */
+    }
+  }
+  const [major, minor] = process.versions.node.split('.').map(Number);
+  const nodeOk = major > 20 || (major === 20 && minor >= 19);
+  const nuxtFile = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs'].find(has);
+  const nuxtModule =
+    nuxtFile && fs.readFileSync(path.join(ROOT, nuxtFile), 'utf8').includes('@ai.all/ds/nuxt');
+  if (!dsVersion)
+    row('optimizer', 'todo', '@ai.all/ds is missing from the DS7 install', 'npm install');
+  else if (!has('ds.config.json'))
+    row(
+      'optimizer',
+      'info',
+      `@ai.all/ds ${dsVersion} is available and off: no ds.config.json`,
+      undefined,
+    );
+  else if (!nodeOk)
+    row(
+      'optimizer',
+      'todo',
+      `ds.config.json is set, but ds7 build needs Node.js 20.19+ (this is ${process.version})`,
+      'use Node.js 20.19, 22 or 24',
+    );
+  else row('optimizer', 'ok', `@ai.all/ds ${dsVersion} is on: npx ds7 build`);
+  if (nuxtModule && !has('node_modules/@ai.all/ds/package.json'))
+    row(
+      'optimizer',
+      'todo',
+      `${nuxtFile} loads @ai.all/ds/nuxt, but the project cannot resolve it (pnpm or a nested install)`,
+      'npm install --save-dev @ai.all/ds',
+    );
 }
 
 // optional packages: which commands can run here

@@ -1,4 +1,4 @@
-# 01 · Project Onboarding & Brand Intake
+# Project Onboarding & Brand Intake
 
 How to set up a new web project with DS7 so developers and AI agents can build components and pages without repetitive briefings or circular questions.
 

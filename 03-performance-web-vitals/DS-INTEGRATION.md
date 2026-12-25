@@ -18,7 +18,7 @@ Everything except gzip/Brotli files and the output manifest is opt-in: CSS/JS mi
 ## Quick start
 
 ```bash
-npm i -D @ai.all/ds7       # DS comes with it
+npm install --save-dev @ai.all/ds7       # DS comes with it
 npx ds7 ds init            # writes ds.config.json, adds "generate:optimized": "ds7 build" when a generate script exists
 npx ds7 build              # runs the generator, then optimizes its output and prints a size report
 ```
@@ -31,11 +31,18 @@ The commands are the same on macOS, Linux and Windows (PowerShell or cmd.exe); D
 
 | Command | What it does |
 | --- | --- |
-| `ds7 build [--config <file>]` | Runs `generator.command`, then optimizes `generator.outputDir`. Same as `ds7 ds build`. |
-| `ds7 ds init` | Writes `ds.config.json` with the defaults; an existing file is kept. |
-| `ds7 ds optimize [<dir>] [--dir <dir>] [--config <file>]` | Optimizes an already generated folder, for example after a CI build step. |
+| `ds7 build [--config <file>] [--dry-run]` | Runs the adapter of `mode` (or `generator.command`), then optimizes `generator.outputDir`. Same as `ds7 ds build`. `--dry-run` prints the plan and the effective config and runs nothing. |
+| `ds7 ds init [--dry-run]` | Writes `ds.config.json` with the defaults; an existing file is kept. |
+| `ds7 ds doctor [--json]` | Node.js, package manager, framework versions and whether the configured generator can run. |
+| `ds7 ds generate [--config <file>] [--dry-run]` | Like `build`, for the static modes only (`astro-ssg`, `nuxt-ssg`, `vue-ssg`, `static-html`). |
+| `ds7 ds optimize [<dir>] [--dir <dir>] [--config <file>]` | Optimizes an already generated folder, for example after a CI build step. Without `ds.config.json` it uses the defaults. |
 | `ds7 ds analyze [<dir>] [--dir <dir>] [--config <file>] [--json]` | Raw, gzip and Brotli sizes of the output without changing it. `--json` for CI. |
+| `ds7 ds verify [--dir <dir>] [--base <path>] [--hashes] [--strict] [--json]` | Broken local links and assets, dev or localhost URLs. `--hashes` compares every file with `ds-manifest.json`; `--base /docs` checks links under a sub-path. |
+| `ds7 ds preview [--dir <dir>] [--base <path>] [--port <n>]` | Serves the output read-only on `127.0.0.1:4173` with clean URLs, `404.html` and the `.br`/`.gz` files. A local check, not a production server. |
+| `ds7 ds clean [--dir <dir>] [--dry-run]` | Removes the output folder named in the config. |
 | `ds7 ds --version` | Version of the DS that runs. |
+
+Every command also takes `--cwd <project>`. Hosting files are not a command: set `optimization.deploy.profile` and `build`, `generate` and `optimize` write them; DS never deploys.
 
 Every command exits with a non-zero code on an error, so it can stand in a CI step as is.
 
@@ -61,18 +68,9 @@ Which DS runs: if the project installs its own `@ai.all/ds` (for example a newer
 }
 ```
 
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `generator.command` | `["npm", "run", "generate"]` | Executable and arguments `ds7 build` runs. Never passed through a shell. |
-| `generator.outputDir` | `.output/public` | Generated site, inside the project. |
-| `optimization.html.minify` | `false` | Conservative HTML minification: comments (hydration markers) and inline scripts and styles stay. |
-| `optimization.criticalCss.enabled` | `false` | Inline the CSS rules that match each listed page. |
-| `optimization.criticalCss.routes` | `[]` | Exact `.html` paths relative to `outputDir`, such as `index.html`, `es/index.html`. |
-| `optimization.criticalCss.allowRules` | `[]` | Selectors to keep although the prerendered markup lacks them (states set by JavaScript). |
-| `optimization.criticalCss.preload` | `"body"` | How the rest of the CSS loads; `false` keeps the original blocking links. |
-| `optimization.compression.gzip` / `.brotli` | `true` | `.gz` and `.br` next to every compressible file, for servers that serve precompressed files. |
+Everything that changes the output is off by default, except the `.gz`/`.br` files and the manifest. Every key is validated before a file is written; an unknown key stops the command, so a typo cannot pass silently.
 
-Every key is validated before a file is written; an unknown key stops the command, so a typo cannot pass silently. The full reference is the DS [configuration guide](https://github.com/ai-all-ai/ds/blob/main/docs/CONFIG.md).
+Every key, its default and its limits are described in one place, the DS [configuration guide](https://github.com/ai-all-ai/ds/blob/main/docs/CONFIG.md) (`node_modules/@ai.all/ds/docs/CONFIG.md` offline). Exit codes and the API are in the DS [reference](https://github.com/ai-all-ai/ds/blob/main/docs/REFERENCE.md).
 
 Other frameworks set their own generator, for example Astro:
 
@@ -90,6 +88,8 @@ export default defineNuxtConfig({
 })
 ```
 
+`templates/nuxt.config.ts` carries this line commented out.
+
 ## CI
 
 ```yaml
@@ -100,6 +100,8 @@ export default defineNuxtConfig({
 - run: npx ds7 audit        # static checks run on the optimized output
 - run: npx ds7 ds analyze --json > ds-size.json
 ```
+
+`templates/workflows/ds7.yml` already does this: its build step runs `ds7 build` when the project has `ds.config.json` and `npm run generate` otherwise, so the optimizer stays off until the project switches it on. `ds7 doctor` reports the optimizer as off, on, or blocked by a Node.js older than 20.19.
 
 ## Turning transforms on safely
 

@@ -1,4 +1,4 @@
-# 07 · Testing strategy
+# Testing strategy
 
 Run the smallest test that proves the change. Run the full suite once before a commit that finishes a task.
 
@@ -6,7 +6,7 @@ Run the smallest test that proves the change. Run the full suite once before a c
 
 ## 1. Layers, fastest first
 
-```
+```text
 1. Unit (domain logic)         ~10 ms per test    run when logic changes
 2. Composable (Vue reactivity) ~50 ms per test    run when a composable changes
 3. Component (Vue Test Utils)  ~200 ms per test   run when a component changes

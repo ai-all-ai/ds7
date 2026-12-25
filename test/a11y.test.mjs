@@ -39,6 +39,32 @@ test('a11y reports a page with two main landmarks', (t) => {
   assert.match(broken(t, '</main><main>x').out, /landmark-main/);
 });
 
+test('a11y requires the manual keyboard, focus, reflow and form baseline', (t) => {
+  const dir = site(t);
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({
+      a11y: {
+        manual: {
+          required: true,
+          register: 'docs/ACCESSIBILITY-BASELINE.md',
+        },
+      },
+    }),
+  );
+  const missing = run(dir);
+  assert.equal(missing.status, 1);
+  assert.match(missing.out, /manual-register-missing/);
+
+  put(
+    dir,
+    'docs/ACCESSIBILITY-BASELINE.md',
+    '# Accessibility baseline\n\nKeyboard\nFocus\nReflow\nForm errors',
+  );
+  assert.equal(run(dir).status, 0);
+});
+
 test('a11y reports a page without a footer landmark', (t) => {
   const dir = site(t, (d) =>
     editPage(d, '/about', (s) => s.replace(/<footer>[\s\S]*<\/footer>/, '')),
@@ -175,5 +201,32 @@ test('a11y reports a focusable element inside aria-hidden', (t) => {
 
 test('a11y accepts aria-hidden content that is also inert (a hidden carousel slide)', (t) => {
   const r = broken(t, '<div inert aria-hidden="true"><button type="button">Go</button></div>');
+  assert.equal(r.status, 0, r.out);
+});
+
+// The contrast check reads the source stylesheets (a11y.css, app/assets/css by default), so a fixture only adds one rule.
+const withCss = (t, css, config = {}) => {
+  const dir = site(t);
+  put(dir, 'src-css/theme.css', css);
+  put(dir, 'ds7.config.json', JSON.stringify({ a11y: { css: 'src-css', ...config } }));
+  return run(dir);
+};
+
+test('a11y reports a colour pair under 4.5:1, also through tokens', (t) => {
+  const r = withCss(t, ':root { --ink: #999999; }\n.note { color: var(--ink); background: #fff; }');
+  assert.equal(r.status, 1, r.out);
+  assert.match(r.out, /contrast \(WCAG 1\.4\.3\)[\s\S]*\.note: var\(--ink\) on #fff is 2\.85:1/);
+});
+
+test('a11y accepts a colour pair over 4.5:1', (t) => {
+  const r = withCss(t, '.note { color: #595959; background-color: #ffffff; }');
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /1 colour pairs/);
+});
+
+test('a11y accepts a failing pair listed in a11y.exceptions', (t) => {
+  const css = '/* a11y exception: large logo text */\n.logo { color: #999; background: #fff; }';
+  const reason = 'Large logo text, decided by the owner until the rebrand';
+  const r = withCss(t, css, { exceptions: [{ selector: '.logo', reason }] });
   assert.equal(r.status, 0, r.out);
 });

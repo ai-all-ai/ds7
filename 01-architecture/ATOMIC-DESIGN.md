@@ -1,4 +1,4 @@
-# 01 · Atomic Design and component levels
+# Atomic Design and component levels
 
 Components are organised in five levels, after [Brad Frost's Atomic Design](https://atomicdesign.bradfrost.com/chapter-2/). Each level depends only on the levels below it. The goal is that a block works anywhere: on a page, in a sidebar, in a modal, or nested inside another block.
 
@@ -6,7 +6,7 @@ Components are organised in five levels, after [Brad Frost's Atomic Design](http
 
 ## 1. Levels
 
-```
+```text
 [1. Atoms]       indivisible parts: button, icon, badge, field, price
       │
 [2. Molecules]   small groups of atoms: product card, plan card, slider controls

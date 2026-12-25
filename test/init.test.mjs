@@ -3,9 +3,29 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { bare, project, cli, has, read, edit, put } from './helpers.mjs';
 
-test('init creates the project documents ARCHITECTURE, DECISIONS and METRICS', (t) => {
+test('init creates the project documents, asset register and legal templates', (t) => {
   const dir = project(t);
-  for (const f of ['docs/ARCHITECTURE.md', 'docs/DECISIONS.md', 'docs/METRICS.md'])
+  for (const f of [
+    'docs/ARCHITECTURE.md',
+    'docs/DECISIONS.md',
+    'docs/METRICS.md',
+    'docs/ASSETS.md',
+    'docs/ACCESSIBILITY-BASELINE.md',
+    'docs/THIRD-PARTY.md',
+    'docs/DATA-RIGHTS.md',
+    'docs/MARKETING.md',
+    'docs/ETHICS.md',
+    'docs/AI-CONTENT.md',
+    'docs/SECURITY-EVIDENCE.md',
+    'docs/CHILDREN.md',
+    'docs/CROSS-BORDER.md',
+    'docs/COMPLIANCE-CLOSURE.md',
+    'docs/legal/PRIVACY.md',
+    'docs/legal/COOKIE.md',
+    'docs/legal/TERMS.md',
+    'docs/legal/WITHDRAWAL.md',
+    'docs/legal/ACCESSIBILITY.md',
+  ])
     assert.ok(has(dir, f), `${f} is created`);
 });
 
@@ -167,4 +187,13 @@ test('init keeps a brandbook page the project already has', (t) => {
   put(dir, 'app/pages/ui.vue', '<template><main>own</main></template>\n');
   assert.equal(cli(dir).status, 0);
   assert.equal(read(dir, 'app/pages/ui.vue'), '<template><main>own</main></template>\n');
+});
+
+test('init and update add no consent banner to app.vue', (t) => {
+  const dir = bare(t);
+  const app = '<template>\n  <NuxtPage />\n</template>\n';
+  put(dir, 'app/app.vue', app);
+  assert.equal(cli(dir).status, 0);
+  assert.equal(cli(dir, ['update']).status, 0);
+  assert.equal(read(dir, 'app/app.vue'), app);
 });

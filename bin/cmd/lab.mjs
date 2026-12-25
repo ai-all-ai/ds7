@@ -4,19 +4,20 @@
 // The median of several runs is compared with the Core Web Vitals "good" limits. Lab numbers find regressions and the LCP element; they are not the field data of
 // real visitors: that comes from Search Console and `npm run psi`. Needs Playwright with Chromium (as the console check); run it on a machine that has a browser.
 //   ds7 lab [--out .output/public] [--routes /,/about/] [--runs 3]
-//   ds7 lab --axe [--widths 390,820,1440]   accessibility with axe-core (needs `npm i -D axe-core`): WCAG A and AA tags, fails on any violation
+//   ds7 lab --axe [--widths 390,820,1440]   accessibility with axe-core (needs `npm install --save-dev axe-core`): WCAG A and AA tags, fails on any violation
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
 import { serve, routesOf } from '../lib/static-server.mjs';
 import { loadConfig, internalRoutes } from '../lib/config.mjs';
 import { arg, buildDir } from '../lib/cli.mjs';
-import { requireOptional } from '../lib/optional.mjs';
+import { launchBrowser, requireOptional } from '../lib/optional.mjs';
 
 const OUT = buildDir();
 const RUNS = Number(arg('runs', 3));
 const LIMIT = { lcp: 2500, cls: 0.1, blocking: 200 };
-const { chromium, devices } = requireOptional('playwright', 'ds7 lab');
+const playwright = requireOptional('playwright', 'ds7 lab');
+const { devices } = playwright;
 const req = createRequire(path.resolve('package.json'));
 const { base, close } = await serve(OUT);
 const routes = arg('routes', '')
@@ -41,7 +42,7 @@ const observe = () => {
   });
 };
 
-const browser = await chromium.launch();
+const browser = await launchBrowser(playwright, 'ds7 lab', close);
 const problems = [];
 // accessibility with axe-core at three widths (SPEC section 5, gate 7)
 if (process.argv.includes('--axe')) {
@@ -49,7 +50,7 @@ if (process.argv.includes('--axe')) {
   try {
     axeSrc = fs.readFileSync(req.resolve('axe-core/axe.min.js'), 'utf8');
   } catch {
-    console.error('axe-core is missing. Run:  npm i -D axe-core');
+    console.error('axe-core is missing. Run:  npm install --save-dev axe-core');
     process.exit(1);
   }
   const TAGS = arg('tags', 'wcag2a,wcag2aa,wcag21a,wcag21aa,wcag22aa').split(',');

@@ -116,12 +116,78 @@ A local edit of a legacy vendored file that no patch carries is always saved to 
 | `a11y.exceptions` | `[]` | Accepted contrast exceptions: `{ "selector": ".x", "reason": "why it stays, who decided, what ends it" }`. |
 | `a11y.exceptionPolicy` | `"warn"` | How strictly an exception is held: a reason of 30 characters or more, the comment `/* a11y exception: ... */` above its rule, and no entry that no longer matches a failing rule. `"warn"` notes, `"strict"` fails, `"off"` only applies the list. |
 | `a11y.skipLink` | `"warn"` | The first link of a page jumps to `<main id>`. `"warn"` notes, `"require"` fails, `false` says nothing. |
+| `a11y.manual.required` | `false` | When `true`, `a11y` requires a manual WCAG baseline register containing Keyboard, Focus, Reflow and Form errors evidence. |
+| `a11y.manual.register` | `"docs/ACCESSIBILITY-BASELINE.md"` | Manual accessibility evidence register. |
+
+## compliance (`ds7 audit legal`, `licenses`, `marketing`)
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `compliance.legal.required` | `[]` | Routes that must exist in the generated build, for example `/privacy`, `/terms` and `/accessibility`. The check proves presence only, not legal applicability or compliance. |
+| `compliance.licenses.register` | `"docs/ASSETS.md"` | Project asset licence register checked by `ds7 audit licenses`. |
+| `compliance.licenses.required` | `false` | When `true`, the register must exist and contain no `TODO`, `TBD`, `UNKNOWN` or `PLACEHOLDER` markers. |
+| `compliance.licenses.allow` | `[]` | SPDX licence IDs accepted for installed dependencies. Expressions are understood: `(MIT OR GPL-3.0-only)` passes when `MIT` is listed. An empty list performs no dependency allow-list check. |
+| `compliance.consent.required` | `false` | When `true`, HTML with third-party scripts/iframes or browser storage must contain one configured consent marker. |
+| `compliance.consent.markers` | `cookie`, `consent`, `consentimiento`, `cookies` | Text markers accepted as static consent evidence. |
+| `compliance.consent.policy` | `"docs/legal/COOKIE.md"` | Cookie/storage policy required when consent evidence is required. |
+| `compliance.consent.withdrawal` | `"docs/legal/WITHDRAWAL.md"` | Withdrawal evidence required when consent evidence is required. |
+| `compliance.thirdParty.register` | `"docs/THIRD-PARTY.md"` | Register of third-party origins loaded by the build. |
+| `compliance.thirdParty.required` | `false` | When `true`, the register must exist and every external script, iframe, image or stylesheet origin must be listed. |
+| `compliance.dataRights.register` | `"docs/DATA-RIGHTS.md"` | Register for export, deletion, request handling and retention evidence. |
+| `compliance.dataRights.required` | `false` | When `true`, the register must exist and include request channel, retention, export and deletion evidence without `TBD`. |
+| `compliance.marketing.register` | `"docs/MARKETING.md"` | Register for separate marketing consent, unsubscribe links and retention evidence. |
+| `compliance.marketing.required` | `false` | When `true`, the register must exist and include separate consent, unsubscribe and retention evidence. |
+| `compliance.marketing.unsubscribeRoute` | `null` | Optional public route that must exist in the build and expose an unsubscribe flow. |
+| campaigns, in the register itself | `[]` | The `ds7:marketing` block of the register lists them. Each campaign needs `id`, `channel`, `separateConsent`, `unsubscribeEnabled` and positive `retentionDays`. |
+| `compliance.ethics.register` | `"docs/ETHICS.md"` | Register for urgency, scarcity, reviews, prices, subscriptions and environmental claims. |
+| `compliance.ethics.required` | `false` | When `true`, the register must exist and include every ethical review section without `TBD`. |
+| `compliance.aiContent.register` | `"docs/AI-CONTENT.md"` | Register for visible AI disclosure, C2PA provenance and public-interest text or chatbot disclosure evidence. |
+| `compliance.aiContent.required` | `false` | When `true`, the register must exist and cover visible disclosure, provenance and public-interest disclosure. |
+| `compliance.security.register` | `"docs/SECURITY-EVIDENCE.md"` | Register for ASVS review, third-party requests, incident response and error pages. |
+| `compliance.security.required` | `false` | When `true`, the register must exist and include ASVS, request, incident and error evidence. |
+| `compliance.children.register` | `"docs/CHILDREN.md"` | Register for children/minor audiences, guardian consent and restrictions. |
+| `compliance.children.required` | `false` | When `true`, the register must exist and cover target audience, guardian consent, minimization and marketing. |
+| `compliance.crossBorder.register` | `"docs/CROSS-BORDER.md"` | Register for jurisdictions, international transfers and platform duties. |
+| `compliance.crossBorder.required` | `false` | When `true`, the register must cover jurisdictions, transfer basis, DSA scope and Digital Fairness review. |
+| `compliance.closure.register` | `"docs/COMPLIANCE-CLOSURE.md"` | Project compliance closure checklist. |
+| `compliance.closure.required` | `false` | When `true`, the closure checklist must exist and contain no `TBD` markers. |
+| `compliance` | on | `false` turns the three compliance audits off. `legal: false`, `licenses: false` or `marketing: false` turns one of them off. |
 
 ## perf (`ds7 audit perf`)
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `perf.budgets` | `js` 170 kB, `css` 50 kB, `html` 30 kB, `scripts` 30, `stylesheets` 4, `lcp800` 150 kB | Gzip budgets per page. A stylesheet that is `disabled` or for print does not count as render-blocking. |
+| `perf.precompressed` | `"warn"` | Advice on compressible files without a `.br` or `.gz` file and on `.br`/`.gz` files that no longer match their file. `"off"` (or `false`) hides both. |
+
+## svg (`ds7 svg`)
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `svg.dir` | `"public"` | Directory recursively checked for `.svg` files. |
+| `svg.profile` | `"balanced"` | One of `lossless`, `balanced`, `aggressive`, `network`, `performance` or `brand`. |
+| `svg.backup` | `true` | `--write` stores originals and hashes in `.ds7/svg-backups/` and `.ds7/svg-manifest.json`. |
+| `svg.verify` | `false` | Require browser pixel verification before `--write`; `--verify` forces it for one run. |
+| `svg.widths` | `[]` | Opt-in responsive SVG widths; `--widths 400,800` generates `<name>-400.svg` and `<name>-800.svg` variants. |
+| `svg.manifest` | `"app/data/svg-variants.json"` | Generated responsive SVG manifest; `false` disables it. |
+| `svg` | on | `false` turns the command off. |
+
+## pwa (`ds7 pwa`)
+
+The service worker lists the finished files, so run it after the generator and before DS post-processes the output: `npm run generate`, `ds7 pwa --write`, `ds7 ds optimize`. DS then compresses `sw.js` and records it in its manifest, and `ds7 pwa --check` and `ds7 ds verify --hashes` both pass.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `pwa.cacheName` | `"ds7-pwa"` | Prefix of the generated service-worker cache names. |
+| `pwa` | on | `false` turns PWA generation/checking off. |
+
+## partytown (`ds7 partytown`)
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `partytown.dir` | `"public/~partytown"` | Destination of official Partytown library files copied by `--write`. |
+| `partytown.forward` | `[]` | Reserved forward-event names for project integration. |
+| `partytown` | on | `false` turns the command and audit off. |
 
 ## css (`ds7 css`)
 
@@ -161,10 +227,10 @@ A local edit of a legacy vendored file that no patch carries is always saved to 
 | --- | --- | --- |
 | `images` | on | `false` turns the command off. |
 | `images.dir`, `images.publicDir` | `"public/images"`, `"public"` | Where the pictures are. |
-| `images.widths`, `.minWidth`, `.quality` | `[400, 800, 1200]`, `900`, `72` | Responsive variants: written for pictures wider than `minWidth`. |
+| `images.widths`, `.minWidth`, `.quality`, `.formats` | `[400, 800, 1200]`, `900`, `72`, `["webp"]` | Responsive variants; add `"avif"` to generate AVIF beside WebP. |
 | `images.manifest` | `"app/data/image-variants.json"` | The list of variants per picture. `false`: none. |
 | `images.optimize` | `{ quality: 75, alphaQuality: 90, minSaving: 0.1, minPsnr: 36, checkOverKB: 300, record: "app/data/image-optimized.json" }` | One re-encode per picture, recorded so it never runs twice; pictures under `minPsnr` dB are listed to look at. |
-| `images.strip` | `{ dirs: ["public"], xmp: true, stopwords: [...] }` | Metadata removal. With `xmp`, a WebP in `public/` gets a title and keywords from its file name. |
+| `images.strip` | `{ dirs: ["public"], xmp: true, rights: true, stopwords: [...] }` | Metadata removal. With `rights` (default `true`), creator, copyright, licence, usage terms and AI source fields stay in one small XMP block, also in the WebP variants and optimized files; `false` drops them. `--strip-rights` drops them and C2PA provenance for one run. With `xmp`, a WebP in `public/` gets a title and keywords from its file name. |
 | `images.dupes` | `{ distance: 4 }` | How close two perceptual hashes may be to count as the same picture. |
 
 ## icons (`ds7 icons`)
@@ -173,6 +239,22 @@ Favicon, Apple touch icon, manifest icons, the icon and social tags on every pag
 
 - `"icons": false` turns the command off.
 - `"icons": { "errorPages": false }` keeps the icon checks and skips the error page checks.
+
+## delivery (`ds7 delivery`)
+
+How the live site is served: Brotli or Zstandard, `Vary: Accept-Encoding`, revalidated HTML, immutable `/_nuxt/` files, a real 404. The URL defaults to `seo.site`. Explained in `03-performance-web-vitals/DELIVERY-AND-CACHING.md`, section 6.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `delivery.compression` | `"br"` | `"br"` requires Brotli or Zstandard, `"gzip"` accepts any compression, `"off"` skips the check. |
+| `delivery.cache` | `true` | `false` skips the cache header checks. |
+| `delivery.notFound` | `true` | `false` skips the 404 check. |
+
+`"delivery": false` turns the command off.
+
+## Build optimizer (`ds7 build`)
+
+`@ai.all/ds` comes with DS7 and stays off until the project runs `npx ds7 ds init`, which writes `ds.config.json` (its own file, not a key here). Every DS transform is switched on there; see `03-performance-web-vitals/DS-INTEGRATION.md`. `ds7 doctor` shows whether it is off, on, or blocked by an old Node.js.
 
 ## Optional packages
 

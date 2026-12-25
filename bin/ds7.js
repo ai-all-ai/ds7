@@ -2,8 +2,8 @@
 'use strict';
 
 // DS7 CLI. Links the installed standard from ds7/ and enables it as the `ds7`
-// pack of AI-ALL (@ai.all/aiall). The agent entrypoints and root ALL.md belong
-// to AI-ALL; this CLI never writes them.
+// pack of AI.ALL (@ai.all/aiall). The agent entrypoints and root ALL.md belong
+// to AI.ALL; this CLI never writes them.
 //
 // Usage: npx @ai.all/ds7 [command]; `npx @ai.all/ds7 --help` lists the commands.
 //
@@ -14,13 +14,15 @@
 //   ds7/**                 legacy vendored standard; updated only in vendored mode
 //   ds7/FILES              legacy checksums used to preserve local edits during migration
 //   ds7/local/**           the project's own notes, custom layer and patches; never overwritten
-//   ALL.md (project root)  AI-ALL routing file; its packs block is managed by AI-ALL,
+//   ALL.md (project root)  AI.ALL routing file; its packs block is managed by AI.ALL,
 //                          the text outside that block is the project's own
 
 const fs = require('fs');
 const path = require('path');
 const readline = require('readline');
 const { spawnSync } = require('child_process');
+const { printHelp } = require('./lib/help.cjs');
+const lifecycle = require('./lib/lifecycle.cjs');
 
 const C = {
   reset: '\x1b[0m',
@@ -157,7 +159,7 @@ function standardFiles(source = 'vendored') {
   return pairs;
 }
 
-// The pack manifest that AI-ALL reads. The lockfile pins the package version.
+// The pack manifest that AI.ALL reads. The lockfile pins the package version.
 function packManifest(source = standardSource()) {
   const doc = (p) => (source === 'package' ? `node_modules/@ai.all/ds7/${p}` : `ds7/${p}`);
   return {
@@ -352,60 +354,6 @@ function applyPatches() {
   return failed;
 }
 
-// `ds7 patch <file>`: the difference between the package copy of a vendored file and the project's edited one, as a patch
-function cmdPatch(args) {
-  const file = (args[0] || '').replace(/^ds7\//, '');
-  if (!file || !fs.existsSync(path.join(PKG, file)) || !fs.existsSync(path.join(DS7, file))) {
-    err(
-      'Usage: ds7 patch <file in ds7/>, for example: ds7 patch 02-design-system/NAMING-CONVENTIONS.md',
-    );
-    process.exitCode = 1;
-    return;
-  }
-  const r = require('child_process').spawnSync(
-    'git',
-    [
-      'diff',
-      '--no-index',
-      '--no-color',
-      `--src-prefix=a/ds7/`,
-      `--dst-prefix=b/ds7/`,
-      '--',
-      path.join(PKG, file),
-      path.join(DS7, file),
-    ],
-    { encoding: 'utf8' },
-  );
-  if (r.status === 0) return info(`ds7/${file} is the same as in the package: nothing to record`);
-  // git names both sides by their full paths: put the vendored path in both headers
-  const diff = r.stdout
-    .split('\n')
-    .map((l) =>
-      l.startsWith('diff --git')
-        ? `diff --git a/ds7/${file} b/ds7/${file}`
-        : l.startsWith('--- ')
-          ? `--- a/ds7/${file}`
-          : l.startsWith('+++ ')
-            ? `+++ b/ds7/${file}`
-            : l,
-    )
-    .join('\n');
-  fs.mkdirSync(PATCH_DIR, { recursive: true });
-  const existing = patches().find((f) =>
-    fs.readFileSync(path.join(PATCH_DIR, f), 'utf8').includes(`+++ b/ds7/${file}\n`),
-  );
-  const name =
-    existing ||
-    `${String(patches().length + 1).padStart(2, '0')}-${path
-      .basename(file)
-      .replace(/\.\w+$/, '')
-      .toLowerCase()}.patch`;
-  fs.writeFileSync(path.join(PATCH_DIR, name), diff);
-  ok(
-    `ds7/local/patches/${name} ${existing ? 'updated' : 'written'}; ds7 update applies it after every update`,
-  );
-}
-
 function runAiall(args) {
   let bin;
   // the project's own copy first, then the one bundled with DS7 (same order as runUi)
@@ -434,7 +382,7 @@ function runAiall(args) {
   return r.status === 0;
 }
 
-// Run the UI CLI with the project as cwd so it can manage the Nuxt and AI-ALL scaffold. The project's own copy of
+// Run the UI CLI with the project as cwd so it can manage the Nuxt and AI.ALL scaffold. The project's own copy of
 // @ai.all/ui wins: the version it installed is the one whose scaffold it keeps. DS7's bundled copy (inside ds7's own
 // node_modules, often older) is only the fallback, otherwise `ds7 update` would move the scaffold back to it.
 function runUi(args) {
@@ -617,6 +565,22 @@ function ensureProjectFiles() {
     ['templates/ARCHITECTURE.md', 'docs/ARCHITECTURE.md'],
     ['templates/DECISIONS.md', 'docs/DECISIONS.md'],
     ['templates/METRICS.md', 'docs/METRICS.md'],
+    ['templates/ASSETS.md', 'docs/ASSETS.md'],
+    ['templates/ACCESSIBILITY-BASELINE.md', 'docs/ACCESSIBILITY-BASELINE.md'],
+    ['templates/THIRD-PARTY.md', 'docs/THIRD-PARTY.md'],
+    ['templates/DATA-RIGHTS.md', 'docs/DATA-RIGHTS.md'],
+    ['templates/MARKETING.md', 'docs/MARKETING.md'],
+    ['templates/ETHICS.md', 'docs/ETHICS.md'],
+    ['templates/AI-CONTENT.md', 'docs/AI-CONTENT.md'],
+    ['templates/SECURITY-EVIDENCE.md', 'docs/SECURITY-EVIDENCE.md'],
+    ['templates/CHILDREN.md', 'docs/CHILDREN.md'],
+    ['templates/CROSS-BORDER.md', 'docs/CROSS-BORDER.md'],
+    ['templates/COMPLIANCE-CLOSURE.md', 'docs/COMPLIANCE-CLOSURE.md'],
+    ['templates/legal/PRIVACY.md', 'docs/legal/PRIVACY.md'],
+    ['templates/legal/COOKIE.md', 'docs/legal/COOKIE.md'],
+    ['templates/legal/TERMS.md', 'docs/legal/TERMS.md'],
+    ['templates/legal/WITHDRAWAL.md', 'docs/legal/WITHDRAWAL.md'],
+    ['templates/legal/ACCESSIBILITY.md', 'docs/legal/ACCESSIBILITY.md'],
     ['templates/ds7.config.json', 'ds7.config.json'],
     ['templates/local/README.md', 'ds7/local/README.md'],
     ['templates/local/RECURRING-RULES.md', 'ds7/local/RECURRING-RULES.md'],
@@ -644,13 +608,23 @@ function registerProjectDocs() {
   if (!fs.existsSync(file)) return;
   const marker = '<!-- ds7:project-documents -->';
   let text = fs.readFileSync(file, 'utf8');
-  if (text.includes(marker)) return;
-  text = `${text.trimEnd()}\n\n${marker}\n## Project documents\n\n- [Brand specification](docs/BRAND.md): source of truth for the site's visual identity and content requirements.\n`;
+  if (text.includes(marker)) {
+    if (!text.includes('[Privacy policy template](docs/legal/PRIVACY.md)')) {
+      text = text.replace(
+        /^## Project documents\r?\n/m,
+        '## Project documents\n\n- [Asset licence register](docs/ASSETS.md): licence evidence for fonts, images, media and generated assets.\n- [Third-party register](docs/THIRD-PARTY.md): external origins, providers and data-processing evidence.\n- [Data rights and retention register](docs/DATA-RIGHTS.md): DSAR export, deletion and retention evidence.\n- [Marketing consent register](docs/MARKETING.md): separate consent, unsubscribe and retention evidence.\n- [Ethical design and claims register](docs/ETHICS.md): urgency, reviews, prices, subscriptions and environmental claims evidence.\n- [AI-generated content register](docs/AI-CONTENT.md): visible disclosure, provenance and public-interest AI evidence.\n- [Security and incident evidence](docs/SECURITY-EVIDENCE.md): ASVS, third-party requests, incidents and error pages.\n- [Children and minors evidence](docs/CHILDREN.md): audience, guardian consent and restrictions.\n- [Cross-border and platform duties](docs/CROSS-BORDER.md): jurisdictions, transfers and platform scope.\n- [Compliance closure checklist](docs/COMPLIANCE-CLOSURE.md): project evidence review and closure status.\n- [Accessibility baseline](docs/ACCESSIBILITY-BASELINE.md): manual keyboard, focus, reflow and form evidence.\n- [Privacy policy template](docs/legal/PRIVACY.md)\n- [Cookie and storage policy template](docs/legal/COOKIE.md)\n- [Terms template](docs/legal/TERMS.md)\n- [Withdrawal template](docs/legal/WITHDRAWAL.md)\n- [Accessibility statement template](docs/legal/ACCESSIBILITY.md)',
+      );
+      fs.writeFileSync(file, text);
+      ok('ALL.md: compliance evidence documents linked');
+    }
+    return;
+  }
+  text = `${text.trimEnd()}\n\n${marker}\n## Project documents\n\n- [Brand specification](docs/BRAND.md): source of truth for the site's visual identity and content requirements.\n- [Asset licence register](docs/ASSETS.md): licence evidence for fonts, images, media and generated assets.\n- [Third-party register](docs/THIRD-PARTY.md): external origins, providers and data-processing evidence.\n- [Data rights and retention register](docs/DATA-RIGHTS.md): DSAR export, deletion and retention evidence.\n- [Marketing consent register](docs/MARKETING.md): separate consent, unsubscribe and retention evidence.\n- [Ethical design and claims register](docs/ETHICS.md): urgency, reviews, prices, subscriptions and environmental claims evidence.\n- [AI-generated content register](docs/AI-CONTENT.md): visible disclosure, provenance and public-interest AI evidence.\n- [Security and incident evidence](docs/SECURITY-EVIDENCE.md): ASVS, third-party requests, incidents and error pages.\n- [Children and minors evidence](docs/CHILDREN.md): audience, guardian consent and restrictions.\n- [Cross-border and platform duties](docs/CROSS-BORDER.md): jurisdictions, transfers and platform scope.\n- [Compliance closure checklist](docs/COMPLIANCE-CLOSURE.md): project evidence review and closure status.\n- [Accessibility baseline](docs/ACCESSIBILITY-BASELINE.md): manual keyboard, focus, reflow and form evidence.\n- [Privacy policy template](docs/legal/PRIVACY.md)\n- [Cookie and storage policy template](docs/legal/COOKIE.md)\n- [Terms template](docs/legal/TERMS.md)\n- [Withdrawal template](docs/legal/WITHDRAWAL.md)\n- [Accessibility statement template](docs/legal/ACCESSIBILITY.md)\n`;
   fs.writeFileSync(file, text);
   ok('ALL.md: project documents linked');
 }
 
-// New starter skills are registered in the root ALL.md: in the "Project skills" table that AI-ALL writes, or in a section of their own.
+// New starter skills are registered in the root ALL.md: in the "Project skills" table that AI.ALL writes, or in a section of their own.
 function registerSkills(created) {
   const file = path.join(TARGET, 'ALL.md');
   if (!created.length || !fs.existsSync(file)) return;
@@ -771,253 +745,6 @@ function ensurePackageScripts(init) {
     }
     return dev;
   } catch {}
-}
-
-async function cmdInit() {
-  console.log(`\n${C.bold}${C.cyan}DS7 v${version} — setup${C.reset}\n`);
-
-  // the local address: a name from the package and a free port of the series 3010, 3020, ... (never 3000 or 4000)
-  const devLib = await import('./lib/dev.mjs');
-  let pkgName = path.basename(TARGET);
-  try {
-    pkgName =
-      JSON.parse(fs.readFileSync(path.join(TARGET, 'package.json'), 'utf8')).name || pkgName;
-  } catch {}
-  const freePort = (await devLib.freePort()) ?? devLib.FIRST;
-  const answers = await promptQuestionnaire(String(freePort));
-  let devPort = Number(answers?.port ?? freePort);
-  if (!devLib.validPort(devPort)) {
-    info(
-      `Port ${answers?.port} is not used for local sites (3000, 4000 and 4500 never are); taking ${freePort}.`,
-    );
-    devPort = freePort;
-  }
-  const devName = devLib.devName(pkgName);
-  const devInfo = { port: devPort, name: devName, url: devLib.devUrl(devName, devPort) };
-
-  const source = standardSource();
-  if (source === 'package' && !packageDocsReady()) return;
-  for (const [rel, dest] of standardFiles(source)) copyOne(rel, dest, false);
-  writeSource(source);
-  writePackManifest(false, source);
-  writeVersion();
-  if (source === 'vendored' && !fs.existsSync(FILES_LIST)) writeFilesList();
-
-  console.log(`\n${C.yellow}Configuring AI-ALL…${C.reset}\n`);
-  if (!runAiall(['init'])) {
-    err('AI-ALL init failed. Run: npx @ai.all/aiall init');
-    process.exitCode = 1;
-    return;
-  }
-  if (!enablePack()) {
-    err(`Could not enable the pack. Run: npx @ai.all/aiall packs add ${PACK_REF}`);
-    process.exitCode = 1;
-    return;
-  }
-  ensureGitignore();
-  if (!setupUi('init')) {
-    process.exitCode = 1;
-    return;
-  }
-  legacyWarnings();
-
-  const dev = ensurePackageScripts({ dev: devInfo });
-  ensureBrandSpec(answers, dev);
-  ensureProjectFiles();
-  if (dev) ensureDevConfig(dev);
-  ensureMakefile();
-  if (dev) info(`Local development: ${dev.url} (npm run dev, which runs ds7 dev)`);
-
-  console.log(`\n${C.bold}${C.green}DS7 is installed.${C.reset}`);
-  console.log(
-    `  1. Review ${C.cyan}docs/BRAND.md${C.reset} with colors, typography, and page requirements.`,
-  );
-  console.log(`  2. Add project-specific guidelines to root ${C.cyan}ALL.md${C.reset}.`);
-  console.log(
-    `     The brandbook is at ${C.cyan}/ui${C.reset} (app/pages/ui.vue, from @ai.all/ui); add components with ${C.cyan}npx @ai.all/ui add <Name>${C.reset}.`,
-  );
-  console.log(
-    `  3. Run ${C.cyan}npx @ai.all/ds7 check${C.reset} to verify quality gates (guard, tokens, i18n, hygiene, layout).`,
-  );
-  console.log(
-    `     Skills for agents are in ${C.cyan}.agents/skills/${C.reset}: register them in ALL.md section 3. Settings of the commands: ${C.cyan}ds7.config.json${C.reset}.`,
-  );
-  console.log(
-    `  4. Run ${C.cyan}npx @ai.all/ds7 update${C.reset} to get new versions of the standard.\n`,
-  );
-}
-
-function cmdSync() {
-  console.log(`\n${C.yellow}Syncing agent entrypoints…${C.reset}\n`);
-  if (runAiall(['sync'])) ok('Agent entrypoints are in sync.');
-  else {
-    err('Sync failed. Run: npx @ai.all/aiall sync');
-    process.exitCode = 1;
-  }
-}
-
-// Patches are applied after an update unless the project turned them off for good ("update": { "patches": "off" } in
-// ds7.config.json) or for this run (`ds7 update --no-patches`). A live project that changed a lot is better served by
-// ds7/local/CUSTOM-LAYER.md, a description of what is different, than by a patch that stops applying.
-function patchesOff(args) {
-  return args.includes('--no-patches') || userConfig(TARGET).update?.patches === 'off';
-}
-
-function refreshProjectAfterUpdate() {
-  if (!runAiall(['sync'])) {
-    err('Sync failed. Run: npx @ai.all/aiall sync');
-    process.exitCode = 1;
-    return false;
-  }
-  if (!enablePack()) return false;
-  ensureGitignore();
-  if (!setupUi('update')) {
-    process.exitCode = 1;
-    return false;
-  }
-  legacyWarnings();
-  ensureBrandSpec();
-  ensureMakefile();
-  ensurePackageScripts();
-  return true;
-}
-
-function cmdUpdate(args = []) {
-  console.log(`\n${C.yellow}Updating the standard to v${version}…${C.reset}\n`);
-  const noPatches = patchesOff(args);
-  if (!fs.existsSync(DS7)) {
-    err('ds7/ not found. Run `npx @ai.all/ds7` (init) first.');
-    process.exitCode = 1;
-    return;
-  }
-  const source = standardSource();
-  if (source === 'package') {
-    if (!packageDocsReady()) return;
-    writeSource(source);
-    writePackManifest(true, source);
-    writeVersion();
-    ensureCustomLayer();
-    if (!refreshProjectAfterUpdate()) return;
-    console.log(
-      `\n${C.green}Standard links updated to v${version}. See the release changelog for what changed.${C.reset}`,
-    );
-    info('The root ALL.md outside the aiall packs block was not changed.\n');
-    return;
-  }
-
-  // Keep what the project changed in legacy vendored files.
-  const known = readFilesList();
-  const carried = noPatches ? new Set() : patchedFiles();
-  const saved = [];
-  if (known)
-    for (const [, dest] of standardFiles()) {
-      const rel = relInDs7(dest);
-      if (!fs.existsSync(dest) || !known.has(rel) || carried.has(rel)) continue;
-      if (sha(fs.readFileSync(dest)) === known.get(rel)) continue;
-      const copy = path.join(DS7, 'local', 'edited', rel);
-      fs.mkdirSync(path.dirname(copy), { recursive: true });
-      fs.copyFileSync(dest, copy);
-      saved.push(rel);
-    }
-  for (const [rel, dest] of standardFiles(source)) copyOne(rel, dest, true);
-  writeSource(source);
-  writePackManifest(true, source);
-  writeVersion();
-  writeFilesList();
-  const failed = noPatches ? [] : applyPatches();
-  const skipped = noPatches ? patches() : [];
-  ensureCustomLayer();
-
-  if (!refreshProjectAfterUpdate()) return;
-
-  for (const rel of saved)
-    info(
-      `ds7/${rel} had a local edit that no patch carries: it is saved in ds7/local/edited/${rel}. Put the edit back and run ds7 patch ${rel}`,
-    );
-  for (const f of skipped)
-    info(`patch ${f} not applied (patches are off): it stays in ds7/local/patches/`);
-  for (const [f, why] of failed)
-    err(
-      `patch ${f} does not apply any more (${why}): upstream changed the same lines; edit by hand, then ds7 patch <file>`,
-    );
-  if (failed.length) {
-    process.exitCode = 1;
-    info(
-      'A patch that stops applying is better written as text: describe the difference in ds7/local/CUSTOM-LAYER.md, delete the patch, or run ds7 update --no-patches',
-    );
-  }
-  if (skipped.length)
-    info(
-      'Describe what those patches carried in ds7/local/CUSTOM-LAYER.md, then delete them; a vendored file edited by hand is saved in ds7/local/edited/',
-    );
-  console.log(
-    `\n${C.green}Standard updated to v${version}. See ds7/CHANGELOG.md for what changed.${C.reset}`,
-  );
-  info('The root ALL.md outside the aiall packs block was not changed.\n');
-}
-
-function cmdMigrate() {
-  if (!fs.existsSync(DS7)) {
-    err('ds7/ not found. Run `npx @ai.all/ds7` (init) first.');
-    process.exitCode = 1;
-    return;
-  }
-  if (standardSource() === 'package') {
-    if (!packageDocsReady()) return;
-    info('DS7 documentation already uses package-source links.');
-    return;
-  }
-  if (!packageDocsReady()) return;
-
-  const known = readFilesList();
-  const saved = [];
-  const preservedPatches = patches();
-  for (const [, dest] of standardFiles('vendored')) {
-    if (!fs.existsSync(dest)) continue;
-    const contents = fs.readFileSync(dest);
-    const relative = relInDs7(dest);
-    if (!known || !known.has(relative) || sha(contents) !== known.get(relative)) {
-      const base = path.join(DS7, 'local', 'legacy-standard', relative);
-      let copy = base;
-      if (fs.existsSync(copy)) {
-        const existing = fs.readFileSync(copy);
-        if (!existing.equals(contents)) copy = `${base}.${sha(contents)}`;
-      }
-      if (!fs.existsSync(copy)) {
-        fs.mkdirSync(path.dirname(copy), { recursive: true });
-        fs.writeFileSync(copy, contents);
-      }
-      saved.push(relPath(DS7, copy));
-    }
-    fs.unlinkSync(dest);
-  }
-  if (fs.existsSync(FILES_LIST)) fs.unlinkSync(FILES_LIST);
-  for (const dir of DS7_DIRS) {
-    const emptyDir = path.join(DS7, dir);
-    if (!fs.existsSync(emptyDir)) continue;
-    try {
-      fs.rmdirSync(emptyDir);
-    } catch (error) {
-      if (error.code !== 'ENOTEMPTY' && error.code !== 'EEXIST') throw error;
-    }
-  }
-
-  writeSource('package');
-  writePackManifest(true, 'package');
-  writeVersion();
-  ensureCustomLayer();
-  if (!refreshProjectAfterUpdate()) return;
-
-  for (const file of saved)
-    info(
-      `Edited copy preserved at ds7/${file}; review it and move project-specific guidance to ds7/local/.`,
-    );
-  for (const file of preservedPatches)
-    info(
-      `Patch ${file} remains in ds7/local/patches/ but is inactive in package-source mode; review it and move any project-specific rule to ds7/local/.`,
-    );
-  console.log(`\n${C.green}DS7 now links to the package documentation at v${version}.${C.reset}`);
-  info('The root ALL.md outside the aiall packs block was not changed.\n');
 }
 
 // The description of the project's own layer: a starter on the first update of an older project, never overwritten
@@ -1679,8 +1406,13 @@ const SCRIPT_COMMANDS = [
   'skills',
   'hooks',
   'ds',
+  'delivery',
+  'svg',
+  'media',
+  'pwa',
+  'partytown',
 ];
-const AUDITS = ['html', 'seo', 'a11y', 'perf'];
+const AUDITS = ['html', 'seo', 'a11y', 'perf', 'legal', 'licenses', 'marketing'];
 function runScript(name, args) {
   const r = require('child_process').spawnSync(
     process.execPath,
@@ -1692,11 +1424,11 @@ function runScript(name, args) {
   );
   return r.status ?? 1;
 }
-// `ds7 audit [html|seo|a11y|perf]`: static checks over the generated site (.output/public); without a name all four run.
+// `ds7 audit [name]`: static checks over the generated site (.output/public); without a name every audit runs.
 function cmdAudit(args) {
   const only = args[0] && !args[0].startsWith('--') ? args[0] : null;
   if (only && !AUDITS.includes(only)) {
-    err(`Unknown audit: ${only} (html, seo, a11y, perf)`);
+    err(`Unknown audit: ${only} (${AUDITS.join(', ')})`);
     process.exit(1);
   }
   const rest = only ? args.slice(1) : args;
@@ -1734,57 +1466,69 @@ function cmdAudit(args) {
   process.exit(failed ? 1 : 0);
 }
 
-function cmdHelp() {
-  console.log(`
-DS7 ${version}
-
-  npx @ai.all/ds7           install standard, brand intake and quality scripts (init)
-  npx @ai.all/ds7 sync      sync agent entrypoints (AI-ALL sync)
-  npx @ai.all/ds7 update    update package-source links or the legacy vendored docs to this version
-  npx @ai.all/ds7 migrate   switch vendored docs to package-source links, preserving edited copies
-  npx @ai.all/ds7 dev       Nuxt dev server on http://<name>.localhost:<port>, a free port from 3010 kept in ds7.config.json
-  npx @ai.all/ds7 guard     check modifier class names and atomic layer rules (--strict)
-  npx @ai.all/ds7 check     run all quality gates: guard, tokens, i18n, hygiene, layout (--strict)
-  npx @ai.all/ds7 images    responsive WebP variants (--check); "images optimize", "images strip", "images dupes"
-  npx @ai.all/ds7 graph     generate docs/SITE-GRAPH.md; --check, --uses X, --of X, --css X, --budget N, --stats
-  npx @ai.all/ds7 layout    check that files sit where the layout rules say and no import crosses a layer
-  npx @ai.all/ds7 docs      check that what the docs mention (scripts, paths, links, sections, skills) exists
-  npx @ai.all/ds7 audit     static checks over the build: html, seo, a11y, perf (name one to run one)
-                            layout, docs and audit also take --json, --update-baseline and --no-baseline
-  npx @ai.all/ds7 build     generate the static site, then minify, inline critical CSS and compress it (ds.config.json)
-  npx @ai.all/ds7 ds        the built-in static optimizer: "ds init", "ds optimize", "ds analyze" (Node.js 20.19+)
-  npx @ai.all/ds7 lab       LCP, CLS and blocking in a browser (--axe for accessibility); needs Playwright
-  npx @ai.all/ds7 css       dead classes and orphan stylesheets; "css diff [REV]" proves a CSS refactor changed no rule
-  npx @ai.all/ds7 unused    components, composables, data files and public assets nothing refers to
-  npx @ai.all/ds7 console   console errors, exceptions and failed requests of every page in a browser; needs Playwright
-  npx @ai.all/ds7 icons     favicon, Apple, manifest and theme icons on every page; the 404 and 500 error pages
-  npx @ai.all/ds7 pages     GitHub Pages preset: asset() helper and a deploy workflow under the base path
-  npx @ai.all/ds7 adopt     which local tools/ scripts a ds7 command replaces (--write rewrites the npm scripts)
-  npx @ai.all/ds7 patch F   record a local edit of the vendored file ds7/F as a patch that update re-applies
-  npx @ai.all/ds7 skills    project skills; "skills link" links them into .claude/skills
-  npx @ai.all/ds7 hooks     installs the commit-msg hook that checks Conventional Commits
-  npx @ai.all/ds7 doctor    where the project stands with DS7 and what to do next (--json)
-  npx @ai.all/ds7 psi URL   PageSpeed Insights scores and field data for a live URL
-  npx @ai.all/ds7 --version print the version
-`);
-}
+const lifecycleContext = {
+  C,
+  fs,
+  path,
+  PKG,
+  DS7,
+  PATCH_DIR,
+  TARGET,
+  PACK_REF,
+  FILES_LIST,
+  DS7_DIRS,
+  version,
+  spawnSync,
+  promptQuestionnaire,
+  runAiall,
+  patches,
+  patchedFiles,
+  applyPatches,
+  standardSource,
+  standardFiles,
+  packageDocsReady,
+  copyOne,
+  writeSource,
+  writePackManifest,
+  writeVersion,
+  writeFilesList,
+  readFilesList,
+  sha,
+  relInDs7,
+  relPath,
+  ensureBrandSpec,
+  ensureProjectFiles,
+  ensurePackageScripts,
+  ensureDevConfig,
+  ensureMakefile,
+  ensureGitignore,
+  enablePack,
+  setupUi,
+  legacyWarnings,
+  ensureCustomLayer,
+  userConfig,
+  ok,
+  info,
+  err,
+};
 
 const cmd = process.argv[2];
 if (cmd === '--version' || cmd === '-v') console.log(version);
-else if (cmd === '--help' || cmd === '-h' || cmd === 'help') cmdHelp();
-else if (cmd === 'sync') cmdSync();
-else if (cmd === 'update') cmdUpdate(process.argv.slice(3));
-else if (cmd === 'migrate') cmdMigrate();
+else if (cmd === '--help' || cmd === '-h' || cmd === 'help') printHelp(version);
+else if (cmd === 'sync') lifecycle.cmdSync(lifecycleContext);
+else if (cmd === 'update') lifecycle.cmdUpdate(process.argv.slice(3), lifecycleContext);
+else if (cmd === 'migrate') lifecycle.cmdMigrate(lifecycleContext);
 else if (cmd === 'guard') cmdGuard();
 else if (cmd === 'check') cmdCheck();
 else if (cmd === 'audit') cmdAudit(process.argv.slice(3));
-else if (cmd === 'patch') cmdPatch(process.argv.slice(3));
+else if (cmd === 'patch') lifecycle.cmdPatch(process.argv.slice(3), lifecycleContext);
 else if (cmd === 'build') process.exit(runScript('ds', ['build', ...process.argv.slice(3)]));
 else if (SCRIPT_COMMANDS.includes(cmd)) process.exit(runScript(cmd, process.argv.slice(3)));
 // a bare flag such as `npx ds7 --yes` means init with that flag
-else if (!cmd || cmd === 'init' || cmd === '--yes' || cmd === '-y') cmdInit();
+else if (!cmd || cmd === 'init' || cmd === '--yes' || cmd === '-y')
+  lifecycle.cmdInit(lifecycleContext);
 else {
   err(`Unknown command: ${cmd}`);
-  cmdHelp();
+  printHelp(version);
   process.exitCode = 1;
 }

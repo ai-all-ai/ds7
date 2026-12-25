@@ -1,0 +1,12 @@
+{
+  "name": "ds7-nuxt-minimal-fixture",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "generate": "nuxt generate",
+    "audit": "node ../../bin/ds7.js audit"
+  },
+  "dependencies": {
+    "nuxt": "^4.2.2"
+  }
+}

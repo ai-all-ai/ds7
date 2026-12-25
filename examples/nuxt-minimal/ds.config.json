@@ -1,0 +1,7 @@
+{
+  "schemaVersion": 1,
+  "generator": {
+    "command": ["npm", "run", "generate"],
+    "outputDir": ".output/public"
+  }
+}

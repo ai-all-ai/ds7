@@ -1,4 +1,4 @@
-# 10 · Operations: index
+# Operations: index
 
 Read the file that matches the task. Each file has its own rules and checks.
 

@@ -4,6 +4,61 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 
 ## [Unreleased]
 
+## [2.19.0] — 2026-12-25
+
+2.18.0 was prepared but not published: its changes, listed below, ship in this release.
+
+### Added
+- `ds7 audit marketing` and campaign-level machine-readable marketing evidence in `docs/MARKETING.md`.
+- Compliance evidence audits and init templates for consent, licences, third parties, data rights, marketing, ethics, AI-generated content, security, minors, cross-border duties and closure.
+- `ds7 svg` and `ds7 media`: safe SVGO profiles, rights-preserving metadata, browser pixel verification, responsive SVG variants, AVIF/WebP variants and backup manifests.
+- `ds7 images strip` keeps creator, copyright, credit, licence, usage terms and the IPTC digital source type in one small XMP block, and `ds7 images` and `ds7 images optimize` copy them into the WebP files they write. `images.strip.rights: false` switches this off. After the update `strip --check` can list pictures that carry these fields once: run `ds7 images strip`.
+- `ds7 pwa --write|--check|--verify`: generated service worker, stale precache checks and Playwright cache activation verification.
+- `ds7 partytown --write|--check`: official assets and third-party-main-thread script audit.
+- Nuxt integration fixture, dedicated browser/image CI job, action SHA pinning and mandatory coverage thresholds.
+- Init/update/migrate lifecycle modules, replacing init/update/migrate copies in the monolithic CLI entrypoint.
+
+### Changed
+- `audit` now includes `legal`, `licenses` and `marketing` named audits and JSON reporting.
+- `templates/ds7.config.json` and `CONFIG.md` document the full compliance, SVG, PWA and Partytown opt-in profiles.
+- Roadmap and technology profiles now distinguish implemented baseline behavior from deferred CSS, PWA, Partytown and build-tool candidates.
+- README, contributing and release guides follow the common AI.ALL documentation format: the same section order, sentence-case headings, full `npm install --save-dev` commands and `npx ds7` for an installed package.
+- Release workflows and templates use immutable action SHAs, keep human-readable major-version comments and enforce AI-attribution-free commit hooks.
+
+### Fixed
+- `ds7 pwa` hashes file contents and leaves `ds-manifest.json` out, so its check stays valid after `ds7 ds optimize`.
+- PWA stale precache and browser verification now use the current build hash and service-worker activation evidence.
+- Marketing metadata now validates raw JSON separately from uppercase text checks.
+- Responsive SVG variants are excluded from source SVG scanning.
+- Windows: `ds7 docs` and `ds7 adopt` read files saved with Windows line endings.
+- `ds7 svg --verify`, `ds7 pwa --verify` and `ds7 lab` say `npx playwright install chromium` when Playwright is installed without a browser, instead of a stack trace or a finding.
+- Doctor recognizes `compliance`, `svg`, `pwa`, `partytown` and delivery switches.
+
+## [2.18.0] — 2026-12-24
+
+### Added
+- `ds7 delivery [URL]` checks how the live site is served: Brotli or Zstandard on the home page and one CSS or JS file, `Vary: Accept-Encoding`, revalidated HTML, immutable `/_nuxt/` files and a real 404. Settings in `delivery` of `ds7.config.json` (`compression: "br" | "gzip" | "off"`, `cache`, `notFound`, or `false`).
+- `templates/nginx-brotli.conf`: Brotli for nginx, pre-compressed `.br` first and on the fly at level 5 for the rest.
+- `ds7 audit perf` advises on `.br` and `.gz` files that no longer decompress to their file (`stale-precompressed`); `perf.precompressed: "off"` hides this and the missing-file advice.
+- `ds7 doctor` shows the build optimizer: off without `ds.config.json`, on with it, blocked on Node.js older than 20.19, and a Nuxt config that loads `@ai.all/ds/nuxt` the project cannot resolve. It also knows the `delivery` key.
+- The DS integration guide lists every DS command (`doctor`, `generate`, `verify`, `preview`, `clean` included) and links to the DS configuration guide for the keys, so each key is described once.
+- `templates/workflows/ds7.yml` runs `ds7 build` when the project has `ds.config.json`, `npm run generate` otherwise; `templates/nuxt.config.ts` lists `@ai.all/ds/nuxt` commented out.
+
+### Changed
+- `templates/Dockerfile` serves the site with Ubuntu's nginx and its Brotli modules instead of `nginx:alpine`, so the container sends Brotli, not only gzip.
+- `templates/nginx.conf` loads Brotli from `/etc/nginx/ds7/brotli*.conf` when that file is installed and keeps working with gzip only when it is not.
+- Require the current fixes of the companion packages: `@ai.all/aiall` `^1.4.1`, `@ai.all/ds` `^1.0.1`, `@ai.all/ui` `^1.1.1`; development tools PostCSS 8.5.35 and Prettier 3.10.3.
+- Workflow templates: `ds7.yml` runs with read-only permissions, `pages.yml` publishes the optimized build when the project has `ds.config.json`, and all jobs, the reusable `site.yml` included, stop after 30 minutes. Existing projects can copy these lines into their own workflows.
+- `docs/RELEASE.md` puts DS in the release order, lists every place that names the version and explains Homebrew's one-day wait for new npm dependencies.
+- Delivery guide: which host compresses what (Docker, nginx, Caddy, GitHub Pages, CDNs), Zstandard, and the new check.
+
+### Fixed
+- `ds7 images strip` preserves C2PA provenance metadata by default (`C2PA` in WebP, `caBX` in PNG, JUMBF segments in JPEG, `<c2pa:manifest>`, `xmlns:c2pa` and `c2pa` comments in SVG); pass `--strip-rights` to remove it and the rights fields. Editing a signed file still breaks its signature; `ASSETS-PIPELINE.md` section 5 says what to do.
+- `ds7 images strip` keeps the Adobe marker of a JPEG, without which CMYK and RGB JPEGs show wrong colours.
+- A failed `npm publish` now stops the release workflow instead of going on to the GitHub release and Homebrew.
+- `ds7 build` shows the generator's warnings while it runs and no longer stops with `ENOBUFS` when they exceed 1 MB.
+- Documents that still called DS experimental, said that `images strip` removes C2PA, named SVGO 3 or an old `site.yml` version. Tests now cover the contrast check and the `site.yml` examples.
+
 ## [2.17.0] — 2026-12-20
 
 ### Added

@@ -6,7 +6,7 @@ The layer map of this project (DS7 SPEC section 2). The code map, what uses what
 
 Dependencies point down only; a lower layer never imports a higher one (`npx ds7 layout` enforces it).
 
-```
+```text
 pages, layouts          one file per URL; data in, sections out
   -> components/site     site shell: header, footer, modal host
   -> components/sections sections and organisms

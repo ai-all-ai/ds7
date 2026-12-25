@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
+import zlib from 'node:zlib';
 import { site, cli, editPage, edit, put } from './helpers.mjs';
 
 const run = (dir) => cli(dir, ['audit', 'perf']);
@@ -172,8 +173,29 @@ const compressAll = (d) => {
     fs
       .readdirSync(x, { withFileTypes: true })
       .flatMap((e) => (e.isDirectory() ? walk(path.join(x, e.name)) : [path.join(x, e.name)]));
-  for (const f of walk(out)) fs.writeFileSync(`${f}.gz`, 'gz');
+  for (const f of walk(out)) fs.writeFileSync(`${f}.gz`, zlib.gzipSync(fs.readFileSync(f)));
 };
+
+test('perf advises on a .gz file that no longer matches its file and still passes', (t) => {
+  const dir = site(t, (d) => {
+    compressAll(d);
+    edit(d, '.output/public/index.html', (s) => `${s}<!-- changed after compression -->`);
+  });
+  const r = run(dir);
+  assert.equal(r.status, 0, r.out);
+  assert.match(
+    r.out,
+    /stale-precompressed: 1 \.br or \.gz file\(s\) do not match their file, for example index\.html\.gz/,
+  );
+});
+
+test('perf.precompressed "off" hides the pre-compressed advice', (t) => {
+  const dir = site(t);
+  edit(dir, 'ds7.config.json', (s) =>
+    JSON.stringify({ ...JSON.parse(s), perf: { precompressed: 'off' } }),
+  );
+  assert.doesNotMatch(run(dir).out, /precompressed:/);
+});
 
 test('perf advises on files without a pre-compressed variant and still passes', (t) => {
   const r = run(site(t));

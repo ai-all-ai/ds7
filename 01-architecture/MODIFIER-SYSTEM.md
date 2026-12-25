@@ -1,4 +1,4 @@
-# 01 · Modifier system and ancestry scoping
+# Modifier system and ancestry scoping
 
 One base component, many variants, no duplicate components. The CSS rules behind this page: `02-design-system/CSS-CONVENTIONS.md`, sections 4 and 5.
 

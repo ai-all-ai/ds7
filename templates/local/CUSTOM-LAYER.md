@@ -24,7 +24,7 @@ For legacy vendored installs, a patch carries a one-line edit well and a changed
 
 ## 5. After every update
 
-1. `npm i -D @ai.all/ds7@latest`, then `npx ds7 update`.
+1. `npm install --save-dev @ai.all/ds7@latest`, then `npx ds7 update`.
 2. Read `node_modules/@ai.all/ds7/CHANGELOG.md`. For each item above, check it still holds and still differs from upstream.
 3. Run the project's checks and build, and compare the main pages at 390, 820 and 1440 px with the previous build.
 4. Record what changed in the project's `CHANGELOG.md`.

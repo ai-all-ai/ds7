@@ -20,6 +20,28 @@ test('Dockerfile serves the build with the DS7 nginx configuration', () => {
   );
 });
 
+test('Dockerfile installs the Brotli modules and enables Brotli for nginx', () => {
+  const s = tpl('Dockerfile');
+  assert.match(s, /libnginx-mod-http-brotli-static libnginx-mod-http-brotli-filter/);
+  assert.match(s, /templates\/nginx-brotli\.conf \/etc\/nginx\/ds7\/brotli\.conf/);
+});
+
+test('nginx.conf loads Brotli only where it was installed, and nginx-brotli.conf serves .br files', () => {
+  assert.match(tpl('nginx.conf'), /include \/etc\/nginx\/ds7\/brotli\*\.conf;/);
+  const s = tpl('nginx-brotli.conf');
+  assert.match(s, /brotli_static on;/);
+  assert.match(s, /brotli on;/);
+});
+
+test('nginx strict security profile starts with CSP Report-Only and opt-in HSTS', () => {
+  assert.match(tpl('nginx.conf'), /include \/etc\/nginx\/ds7\/security\*\.conf;/);
+  const s = tpl('nginx-security.conf');
+  assert.match(s, /Content-Security-Policy-Report-Only/);
+  assert.match(s, /frame-ancestors 'none'/);
+  assert.match(s, /# add_header Strict-Transport-Security/);
+  assert.doesNotMatch(s, /^\s*add_header Strict-Transport-Security/m);
+});
+
 test('nuxt.config pre-compresses the output and stops on prerender errors', () => {
   const s = tpl('nuxt.config.ts');
   assert.match(s, /compressPublicAssets: \{ brotli: true, gzip: true \}/);
@@ -84,4 +106,15 @@ test('Caddyfile keeps hashed build files immutable: the other cache matchers exc
       new RegExp(`@${name} \\{[^}]*not path /_nuxt/\\*`),
       `@${name} must exclude /_nuxt/`,
     );
+});
+
+test('the CI template builds with ds7 build only when the project has ds.config.json', () => {
+  assert.match(
+    tpl('workflows/ds7.yml'),
+    /if \[ -f ds\.config\.json \]; then npx ds7 build; else npm run generate; fi/,
+  );
+});
+
+test('nuxt.config lists the DS module commented out, so it is off until a project switches it on', () => {
+  assert.match(tpl('nuxt.config.ts'), /^\s*\/\/ '@ai\.all\/ds\/nuxt',$/m);
 });

@@ -1,6 +1,6 @@
-// DS7 packed with `npm pack`, installed with AI-ALL into a project, as a user gets it. Each test starts from its own
+// DS7 packed with `npm pack`, installed with AI.ALL into a project, as a user gets it. Each test starts from its own
 // copy of the installed project (the pack and install run once per file, a copy per test). Set AIALL_TARBALL to test a
-// local AI-ALL build instead of the registry version.
+// local AI.ALL build instead of the registry version.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -63,14 +63,14 @@ test('installed DS7 supplies and initializes UI without a direct UI dependency',
   assert.ok(has(dir, 'app/assets/css/main.css'));
 });
 
-test('init links the ds7 rules from the root ALL.md and AI-ALL accepts the result', (t) => {
+test('init links the ds7 rules from the root ALL.md and AI.ALL accepts the result', (t) => {
   const p = init(t);
   const all = read(p.dir, 'ALL.md');
   assert.ok(
     all.includes('<!-- aiall:begin packs -->') && all.includes('node_modules/@ai.all/ds7/ALL.md'),
   );
   assert.ok(all.includes('ui/ALL.md'), 'the ui pack is linked too');
-  // the ui pack is installed from npm with DS7, and AI-ALL accepts every link of both packs
+  // the ui pack is installed from npm with DS7, and AI.ALL accepts every link of both packs
   assert.equal(cli(p.dir, ['check', '--path', p.dir], p.aiall).status, 0);
 });
 

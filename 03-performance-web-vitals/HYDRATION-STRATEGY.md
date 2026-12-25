@@ -1,4 +1,4 @@
-# 03 · Hydration strategy
+# Hydration strategy
 
 Static HTML appears first. Then the framework attaches event handlers to each component (hydration). On a phone with many interactive components this can block the main thread for hundreds of milliseconds, and taps are ignored during that time.
 

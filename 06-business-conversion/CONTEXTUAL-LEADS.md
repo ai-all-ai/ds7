@@ -1,4 +1,4 @@
-# 06 · Contextual leads
+# Contextual leads
 
 A visitor who has already used a calculator knows what they want. Contact actions should carry that context, so the first message is useful to both sides.
 
