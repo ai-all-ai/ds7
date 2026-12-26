@@ -47,15 +47,15 @@ function goHome() {
   padding: 4rem 1rem;
   max-width: 40rem;
   margin: 0 auto;
-  color: var(--color-text);
-  background: var(--color-bg);
+  color: var(--color-text, var(--color-ink, CanvasText));
+  background: var(--color-bg, var(--color-paper, Canvas));
 }
 .error-page .code {
   font-size: clamp(3rem, 10vw, 6rem);
   font-weight: 700;
   line-height: 1;
   margin: 0;
-  color: var(--color-accent);
+  color: var(--color-accent, LinkText);
 }
 .error-page .title {
   font-size: clamp(1.5rem, 4vw, 2.25rem);
@@ -73,7 +73,7 @@ function goHome() {
 .error-page .back {
   padding: 0.6rem 1rem;
   border: 1px solid currentColor;
-  border-radius: 0.375rem;
+  border-radius: var(--radius-sm, 0.375rem);
   color: inherit;
   background: transparent;
   text-decoration: none;

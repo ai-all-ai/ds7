@@ -23,6 +23,7 @@ const readline = require('readline');
 const { spawnSync } = require('child_process');
 const { printHelp } = require('./lib/help.cjs');
 const lifecycle = require('./lib/lifecycle.cjs');
+const { undefinedTokens, missingTextKeys, rawColors } = require('./lib/source-facts.cjs');
 
 const C = {
   reset: '\x1b[0m',
@@ -465,7 +466,7 @@ function ensureGitignore() {
   const giPath = path.join(TARGET, '.gitignore');
   if (!fs.existsSync(giPath)) copyOne('templates/gitignore.template', giPath, false);
 
-  const entries = ['*.tmp-pv', '/ui/.transaction.json', '/ui/.lock', '/ds/'];
+  const entries = ['*.tmp-pv', '/ui/.transaction.json', '/ui/.lock', '/ds/', '/.ds7/build.json'];
   const content = fs.readFileSync(giPath, 'utf8');
   const missing = entries.filter((entry) => !content.split(/\r?\n/).includes(entry));
   if (!missing.length) return;
@@ -553,6 +554,42 @@ function ensureBrandSpec(answers, dev) {
   } else {
     skip('docs/BRAND.md');
   }
+}
+
+// nuxt.config.ts for a new Nuxt project: written when there is none or only the starter `nuxi init` leaves. A config that somebody
+// wrote is never changed: the one line to add is printed.
+function ensureNuxtConfig(answers) {
+  const names = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs'];
+  const existing = names.find((f) => fs.existsSync(path.join(TARGET, f)));
+  const current = existing ? fs.readFileSync(path.join(TARGET, existing), 'utf8') : '';
+  let usesNuxt = !!existing;
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(TARGET, 'package.json'), 'utf8'));
+    usesNuxt ||= !!{ ...pkg.dependencies, ...pkg.devDependencies }.nuxt;
+  } catch {
+    /* no package.json: only the config file tells */
+  }
+  if (!usesNuxt) return;
+  if (current.includes('@ai.all/ds7/nuxt')) return skip(existing);
+  const starter =
+    /^\s*export default defineNuxtConfig\(\{\s*(?:compatibilityDate:\s*['"][\d-]+['"],?\s*|devtools:\s*\{\s*enabled:\s*(?:true|false),?\s*\},?\s*)*\}\);?\s*$/;
+  if (existing && !starter.test(current.replace(/^\s*\/\/.*$/gm, '')))
+    return info(
+      `${existing} is yours and was not changed. Add '@ai.all/ds7/nuxt' to modules: a draft stays closed to search engines until the site has an address, and sitemap.xml and robots.txt are written from the built pages.`,
+    );
+  let text = fs.readFileSync(path.join(PKG, 'templates', 'nuxt.config.ts'), 'utf8');
+  const lang = /\b[a-z]{2}\b/i.exec(answers?.locales ?? '')?.[0].toLowerCase();
+  if (lang) text = text.replace("lang: 'en' }", `lang: '${lang}' }`);
+  // Nuxt stops on a stylesheet that is not there; @ai.all/ui writes this one
+  if (!fs.existsSync(path.join(TARGET, 'app', 'assets', 'css', 'main.css')))
+    text = text.replace(
+      "  css: ['~/assets/css/main.css'],",
+      "  // css: ['~/assets/css/main.css'],",
+    );
+  fs.writeFileSync(path.join(TARGET, existing ?? 'nuxt.config.ts'), text);
+  ok(
+    `${existing ?? 'nuxt.config.ts'} ${existing ? 'filled in' : 'created'} (static site, closed draft, sitemap)`,
+  );
 }
 
 // Project files that DS7 itself requires (SPEC section 2) and the starter skills. Existing files are kept.
@@ -721,7 +758,12 @@ function ensurePackageScripts(init) {
       pkg.scripts['check:strict'] = 'ds7 check --strict';
       changed = true;
     }
-    if (pkg.scripts.generate && !pkg.scripts['generate:optimized']) {
+    // `ds7 build` stops without ds.config.json, so the script comes only with it (`ds7 ds init` adds both)
+    if (
+      pkg.scripts.generate &&
+      !pkg.scripts['generate:optimized'] &&
+      fs.existsSync(path.join(TARGET, 'ds.config.json'))
+    ) {
       pkg.scripts['generate:optimized'] = 'ds7 build';
       changed = true;
     }
@@ -801,6 +843,7 @@ const GUARD_SUFFIXES = [
 //  dirs           folders searched for classes
 //  uiDir          the atoms folder; a component there must not use components of the other folders of its parent; false turns it off
 //  upperLayers    component name prefixes counted as upper layers; "auto" (default) = the other folders next to uiDir
+//  radius         "warn" (default) | "deny" | "allow" (or false): a border-radius written as a number instead of a token
 //  pageStyleLines most lines of <style> a page may hold (false = no limit); pageStyleSkip: page files left out
 function guardConfig(targetDir) {
   const g = userConfig(targetDir).guard || {};
@@ -815,10 +858,50 @@ function guardConfig(targetDir) {
     pagesDir: g.pagesDir ?? 'app/pages',
     pageStyleLines: g.pageStyleLines === undefined ? 40 : g.pageStyleLines,
     pageStyleSkip: g.pageStyleSkip ?? ['ui.vue', 'ds.vue'],
+    radius: g.radius || 'allow',
   };
 }
 
 const pascal = (s) => s.replace(/(^|[-_])([a-z0-9])/g, (_, __, c) => c.toUpperCase());
+
+// Corner values written as numbers in the styles of a file. 0 and the CSS-wide keywords are fine; a value that reads a
+// token (var(--radius-md), calc(var(--radius-md) - 1px)) is too.
+function rawRadii(text, file) {
+  const blank = (s) => s.replace(/[^\n]/g, ' ');
+  let css = text;
+  if (!/\.(css|scss)$/.test(file)) {
+    css = '';
+    let from = 0;
+    for (const m of text.matchAll(/<style[^>]*>([\s\S]*?)<\/style>/g)) {
+      const start = m.index + m[0].indexOf('>') + 1;
+      css += blank(text.slice(from, start)) + m[1];
+      from = start + m[1].length;
+    }
+  }
+  css = css.replace(/\/\*[\s\S]*?\*\//g, blank);
+  const out = [];
+  const seen = new Set();
+  for (const m of css.matchAll(
+    /(?<![\w-])border(?:-(?:top|bottom|start|end)-(?:left|right|start|end))?-radius\s*:\s*([^;}]+)/g,
+  )) {
+    const value = m[1]
+      .replace(/!\s*important/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    // two radii per corner (26% / 50%) draw an arch or an ellipse: a shape, not the corner of a card
+    if (/var\(|\//.test(value)) continue;
+    if (
+      value
+        .split(/[\s/]+/)
+        .every((v) => /^(?:0[a-z%]*|inherit|initial|unset|revert|revert-layer)$/.test(v))
+    )
+      continue;
+    if (seen.has(value)) continue;
+    seen.add(value);
+    out.push(`border-radius: ${value} without a token in ${relPath(TARGET, file)}`);
+  }
+  return out;
+}
 
 // Gate 1: baked-in modifier classes, atoms that use upper layers, pages that hold their own styles
 function runGuardChecks(targetDir) {
@@ -831,6 +914,7 @@ function runGuardChecks(targetDir) {
 
   const found = new Map();
   const states = new Map();
+  const radii = [];
   const note = (map, c, p) => {
     const set = map.get(c) || new Set();
     set.add(relPath(TARGET, p));
@@ -853,6 +937,7 @@ function runGuardChecks(targetDir) {
       if (e.isDirectory()) walk(p);
       else if (/\.(vue|html|jsx|tsx|svelte|astro|css|scss)$/.test(e.name)) {
         const text = fs.readFileSync(p, 'utf8');
+        if (cfg.radius !== 'allow') radii.push(...rawRadii(text, p));
         for (const m of text.matchAll(/(?:class="([^"]*)"|\.([a-z][a-z0-9_-]*))/g)) {
           const classes = m[1] ? m[1].split(/\s+/) : [m[2]];
           for (const c of classes) {
@@ -917,7 +1002,13 @@ function runGuardChecks(targetDir) {
     }
   }
 
-  return { found, layerIssues, stateAdvice: cfg.stateClasses === 'warn' ? states : new Map() };
+  if (cfg.radius === 'deny') layerIssues.push(...radii);
+  return {
+    found,
+    layerIssues,
+    stateAdvice: cfg.stateClasses === 'warn' ? states : new Map(),
+    radiusAdvice: cfg.radius === 'warn' ? radii : [],
+  };
 }
 
 // Advice, not a failure: is-* state classes while guard.stateClasses is "warn"
@@ -929,13 +1020,33 @@ function printStateAdvice(states) {
   );
 }
 
+// Advice, not a failure: corners written as numbers while guard.radius is "warn"
+function printRadiusAdvice(radii, limit = 4) {
+  if (!radii.length) return;
+  info(
+    `${radii.length} corner value(s) without a token: one --radius-* value should change every corner (var(--radius-round) for a shape that is round by meaning). Set guard.radius to "deny" to enforce, or "allow" to silence.`,
+  );
+  for (const r of radii.slice(0, limit)) console.log(`    ${C.dim}${r}${C.reset}`);
+  if (radii.length > limit)
+    console.log(`    ${C.dim}... ${radii.length - limit} more (ds7 guard lists all)${C.reset}`);
+}
+
+// Advice of a gate: one line that says what it is, then the first places
+function printAdvice(list, text, limit = 5) {
+  if (!list.length) return;
+  info(`${list.length} ${text}`);
+  for (const i of list.slice(0, limit)) console.log(`    ${C.dim}${i}${C.reset}`);
+  if (list.length > limit)
+    console.log(`    ${C.dim}... ${list.length - limit} more (--json lists all)${C.reset}`);
+}
+
 // `ds7 guard`: Gate 1 on its own, with every finding listed
 function cmdGuard() {
   const strict = process.argv.includes('--strict');
   const pathIdx = process.argv.indexOf('--path');
   const targetDir = pathIdx > -1 ? path.resolve(process.argv[pathIdx + 1]) : TARGET;
 
-  const { found, layerIssues, stateAdvice } = runGuardChecks(targetDir);
+  const { found, layerIssues, stateAdvice, radiusAdvice } = runGuardChecks(targetDir);
 
   console.log(`\n${C.bold}DS7 Guard: Validating modifier classes and atomic layers…${C.reset}\n`);
 
@@ -946,6 +1057,7 @@ function cmdGuard() {
   }
 
   printStateAdvice(stateAdvice);
+  printRadiusAdvice(radiusAdvice, Infinity);
   const total = found.size + layerIssues.length;
   if (total === 0) {
     ok(`All checks passed. No modifier anti-patterns or layer violations found.\n`);
@@ -984,6 +1096,8 @@ function validateRawColors(targetDir) {
       const match = text.match(/<style[^>]*>([\s\S]*?)<\/style>/);
       styleText = match ? match[1] : '';
     }
+    // a colour in a comment paints nothing
+    styleText = styleText.replace(/\/\*[\s\S]*?\*\//g, '');
     if (!styleText) continue;
 
     for (const m of styleText.matchAll(HEX_RGB)) {
@@ -999,14 +1113,93 @@ function validateRawColors(targetDir) {
   return issues;
 }
 
+// What a value of a locale file says: its texts, and for a list how many entries it has. Texts that code puts together are left out.
+function valueFacts(raw) {
+  const texts = [];
+  let depth = 0;
+  let filled = false;
+  let length = 0;
+  const token =
+    /\/\/[^\n]*|\/\*[\s\S]*?\*\/|'((?:\\.|[^'\\])*)'|"((?:\\.|[^"\\])*)"|`((?:\\.|[^`\\])*)`|[[{(]|[\]})]|,|[^\s,[\](){}'"`/]+|\//g;
+  for (const m of raw.matchAll(token)) {
+    const [t] = m;
+    if (t.startsWith('//') || t.startsWith('/*')) continue;
+    const text = m[1] ?? m[2] ?? m[3];
+    if (/^[\]})]$/.test(t)) {
+      depth--;
+      continue;
+    }
+    if (depth === 1 && t === ',') {
+      if (filled) length++;
+      filled = false;
+      continue;
+    }
+    if (depth >= 1) filled = true;
+    if (/^[[{(]$/.test(t)) depth++;
+    // a quoted key of an object is not a text
+    else if (text !== undefined && !/^\s*:/.test(raw.slice(m.index + t.length)))
+      if (!text.includes('${'))
+        texts.push(text.replace(/\\(['"`\\])/g, '$1').replace(/\\n/g, '\n'));
+  }
+  return { texts, length: /^\s*\[/.test(raw) ? length + (filled ? 1 : 0) : null };
+}
+
+// A text that reads the same in two languages is probably not translated yet. Names (Every Word Capital), one word, numbers and
+// addresses are the same in many languages and say nothing.
+function looksUntranslated(text) {
+  const words = text
+    .replace(/\{[^}]*\}|<[^>]*>|https?:\S+|\S+@\S+/g, ' ')
+    .match(/\p{L}[\p{L}'’-]*/gu);
+  const long = (words ?? []).filter((w) => w.length > 1);
+  return long.length > 1 && !long.every((w) => /^\p{Lu}/u.test(w));
+}
+function untranslated(localeValues, base, known) {
+  const skip = known.map(
+    (k) => new RegExp(`^${k.replace(/[.+?^${}()|[\]\\]/g, '\\$&').replace(/\*/g, '.*')}$`),
+  );
+  const advice = [];
+  for (const [loc, values] of localeValues) {
+    if (loc === base) continue;
+    for (const [key, { texts, length }] of values) {
+      const source = localeValues.get(base).get(key);
+      if (!source || skip.some((re) => re.test(key))) continue;
+      const same = texts.filter((t) => source.texts.includes(t) && looksUntranslated(t));
+      if (same.length)
+        advice.push(
+          `same text as in ${base}: ${loc} ${key} "${same[0].slice(0, 60)}"${same.length > 1 ? ` (+${same.length - 1} more)` : ''}`,
+        );
+      if (length !== null && source.length !== null && length < source.length)
+        advice.push(
+          `shorter list than in ${base}: ${loc} ${key} has ${length} of ${source.length}`,
+        );
+    }
+  }
+  return advice;
+}
+
+// The language the site is written in: i18n.source, else defaultLocale of nuxt.config, else the first locale
+function sourceLocale(targetDir, cfg, locales) {
+  const configured = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs']
+    .map((f) => path.join(targetDir, f))
+    .filter((f) => fs.existsSync(f))
+    .map(
+      (f) =>
+        /^(?!\s*\/\/).*\bdefaultLocale:\s*['"]([\w-]+)['"]/m.exec(fs.readFileSync(f, 'utf8'))?.[1],
+    )[0];
+  return [cfg.source, configured, locales[0]].find((l) => locales.includes(l));
+}
+
 // Leaf key paths of the object literal a .ts/.js locale file exports. A small tokenizer, not a regex: words inside
 // strings, template literals and comments are never taken for keys, and a key written twice in one object is reported.
 function localeKeysOfSource(src) {
   const keys = [];
+  const values = new Map();
   const dups = [];
+  // places filled from elsewhere (...common, a shorthand `home`): keys under them cannot be read here
+  const open = [];
   const start = src.search(/export\s+default\b/);
   let i = src.indexOf('{', start < 0 ? 0 : start);
-  if (i < 0) return { keys, dups };
+  if (i < 0) return { keys, values, dups, open: [''] };
   const path = [];
   const seen = [new Set()];
   const n = src.length;
@@ -1058,6 +1251,7 @@ function localeKeysOfSource(src) {
       i++;
     } else if (c === '.' && src.startsWith('...', i)) {
       i += 3;
+      open.push(path.join('.'));
       skipValue();
     } else {
       // a key: identifier, number or quoted string, then ':'
@@ -1078,7 +1272,8 @@ function localeKeysOfSource(src) {
       }
       while (i < n && /\s/.test(src[i])) i++;
       if (src[i] !== ':') {
-        // shorthand property or method: nothing to compare
+        // shorthand property or method: nothing to compare. `return` means the object is built by a function
+        open.push(key === 'return' ? '' : [...path, key].join('.'));
         skipValue();
         continue;
       }
@@ -1094,11 +1289,13 @@ function localeKeysOfSource(src) {
         i++;
       } else {
         keys.push(full);
+        const from = i;
         skipValue();
+        values.set(full, valueFacts(src.slice(from, i)));
       }
     }
   }
-  return { keys, dups };
+  return { keys, values, dups, open: keys.length ? open : [''] };
 }
 
 // Locale files: i18n.dir in ds7.config.json, else i18n/locales, locales or app/locales. A locale is a file
@@ -1127,6 +1324,76 @@ function readLocales(targetDir, cfg) {
   return out;
 }
 
+// Phrase dictionaries (i18n.mode "phrases"): the key is the text in the source language, the value its translation. A file is an
+// object ({ 'Hola': 'Hello' }) or a list of pairs ([['Hola', 'Hello']]). The source language (i18n.source) needs no file.
+// Returns [phrase, translation] pairs; a value that is not a plain string (a call, a template) is null.
+function phrasesOf(content, isJson) {
+  let text = content;
+  if (isJson) {
+    const data = JSON.parse(content);
+    const list = Array.isArray(data) ? data : Object.entries(data);
+    return list
+      .filter(Array.isArray)
+      .map(([k, v]) => [String(k), typeof v === 'string' ? v : null]);
+  }
+  const start = text.search(/export\s+default\b/);
+  if (start >= 0) text = text.slice(start);
+  const out = [];
+  // strings are matched whole, so a comment sign or a colon inside one is never read as code
+  const STR = `'(?:\\\\.|[^'\\\\])*'|"(?:\\\\.|[^"\\\\])*"|\`(?:\\\\.|[^\`\\\\])*\``;
+  const gap = '(?:\\s|//[^\\n]*\\n|/\\*[\\s\\S]*?\\*/)*';
+  const re = new RegExp(
+    `//[^\\n]*|/\\*[\\s\\S]*?\\*/|(${STR}|[A-Za-z_$][\\w$]*)${gap}[:,]${gap}(${STR})(?=${gap}[,}\\]])|(${STR})${gap}:|${STR}`,
+    'g',
+  );
+  const plain = (s) =>
+    /^['"`]/.test(s)
+      ? s
+          .slice(1, -1)
+          .replace(/\\(['"`\\])/g, '$1')
+          .replace(/\\n/g, '\n')
+      : s;
+  for (const m of text.matchAll(re)) {
+    if (m[1] !== undefined) out.push([plain(m[1]), plain(m[2])]);
+    else if (m[3] !== undefined) out.push([plain(m[3]), null]);
+  }
+  return out;
+}
+function validatePhrases(targetDir, found, cfg) {
+  const issues = [];
+  const byLocale = new Map();
+  for (const [loc, files] of found) {
+    if (loc === cfg.source) continue;
+    const phrases = new Set();
+    for (const { file } of files) {
+      const rel = relPath(targetDir, file);
+      let pairs;
+      try {
+        pairs = phrasesOf(fs.readFileSync(file, 'utf8'), file.endsWith('.json'));
+      } catch (e) {
+        issues.push(`invalid JSON in ${rel}: ${e.message}`);
+        continue;
+      }
+      for (const [phrase, translation] of pairs) {
+        if (phrases.has(phrase)) issues.push(`phrase written twice in ${rel}: ${phrase}`);
+        phrases.add(phrase);
+        if (translation !== null && !translation.trim())
+          issues.push(`empty translation in ${loc}: ${phrase}`);
+      }
+    }
+    byLocale.set(loc, phrases);
+  }
+  const all = new Set([...byLocale.values()].flatMap((s) => [...s]));
+  for (const [loc, phrases] of byLocale) {
+    const missing = [...all].filter((p) => !phrases.has(p));
+    if (missing.length)
+      issues.push(
+        `phrases without a translation in ${loc}: ${missing.slice(0, 5).join(' | ')}${missing.length > 5 ? ` (+${missing.length - 5} more)` : ''}`,
+      );
+  }
+  return { localeCount: byLocale.size, issues: [...new Set(issues)], phrases: all.size };
+}
+
 // Gate 3: every locale has the same keys. Settings: "i18n" in ds7.config.json,
 // { "check": false } turns the gate off, "dir" names the locale folder, "ignore" lists locales to leave out.
 function validateI18n(targetDir) {
@@ -1135,10 +1402,15 @@ function validateI18n(targetDir) {
   if (cfg.check === false) return { localeCount: 0, issues, off: true };
   const found = readLocales(targetDir, cfg);
   if (!found || found.size === 0) return { localeCount: 0, issues };
+  if (cfg.mode === 'phrases') return validatePhrases(targetDir, found, cfg);
 
   const localeKeys = new Map();
+  const localeValues = new Map();
+  const open = [];
   for (const [loc, files] of found) {
     const keys = new Set();
+    const values = new Map();
+    localeValues.set(loc, values);
     for (const { file, prefix } of files) {
       const content = fs.readFileSync(file, 'utf8');
       const at = (k) => (prefix ? `${prefix}.${k}` : k);
@@ -1150,6 +1422,7 @@ function validateI18n(targetDir) {
               if (v && typeof v === 'object' && !Array.isArray(v)) extract(v, full);
               else {
                 keys.add(at(full));
+                values.set(at(full), valueFacts(JSON.stringify(v)));
                 if (typeof v === 'string' && !v.trim())
                   issues.push(`empty string in ${loc}: ${at(full)}`);
               }
@@ -1160,7 +1433,9 @@ function validateI18n(targetDir) {
           issues.push(`invalid JSON in ${relPath(targetDir, file)}: ${e.message}`);
         }
       } else {
-        const { keys: ks, dups } = localeKeysOfSource(content);
+        const { keys: ks, values: vs, dups, open: unread } = localeKeysOfSource(content);
+        for (const [k, v] of vs) values.set(at(k), v);
+        open.push(...unread.map((k) => (prefix ? [prefix, k].filter(Boolean).join('.') : k)));
         for (const k of ks) keys.add(at(k));
         for (const d of dups)
           issues.push(`key written twice in ${relPath(targetDir, file)}: ${at(d)}`);
@@ -1183,7 +1458,46 @@ function validateI18n(targetDir) {
     }
   }
 
-  return { localeCount: locales.length, issues: [...new Set(issues)] };
+  const same = cfg.untranslated ?? 'warn';
+  const sameTexts =
+    same && same !== 'off' && locales.length > 1
+      ? untranslated(localeValues, sourceLocale(targetDir, cfg, locales), cfg.sameAllowed ?? [])
+      : [];
+  if (same === 'deny') issues.push(...sameTexts);
+
+  // keys the code asks for and no locale has; the comparison above needs two languages, this one works with one
+  const usedKeys = cfg.usedKeys ?? 'warn';
+  let advice = [];
+  if (usedKeys && usedKeys !== 'off') {
+    const all = new Set([...localeKeys.values()].flatMap((s) => [...s]));
+    // a list or a branch of the file is a valid key too, and so is a part of a value that is not written out
+    const parents = new Set();
+    for (const k of all)
+      for (let i = k.indexOf('.'); i > 0; i = k.indexOf('.', i + 1)) parents.add(k.slice(0, i));
+    const has = (key) => {
+      const k = key.replace(/\[(\d+)\]/g, '.$1');
+      if (all.has(k) || parents.has(k)) return true;
+      if (open.some((o) => !o || k === o || k.startsWith(`${o}.`))) return true;
+      for (let i = k.lastIndexOf('.'); i > 0; i = k.lastIndexOf('.', i - 1))
+        if (all.has(k.slice(0, i))) return true;
+      return false;
+    };
+    const missing = missingTextKeys(targetDir, {
+      dirs: guardConfig(targetDir).dirs,
+      has,
+      functions: ['useLocaleData', ...(cfg.functions ?? [])],
+      known: cfg.known,
+    });
+    if (usedKeys === 'deny') issues.push(...missing);
+    else advice = missing;
+  }
+
+  return {
+    localeCount: locales.length,
+    issues: [...new Set(issues)],
+    advice,
+    untranslated: same === 'deny' ? [] : sameTexts,
+  };
 }
 
 // Gate 4: the brand spec exists and no temporary files are left in the repository
@@ -1247,9 +1561,15 @@ function cmdCheck() {
   };
 
   let stateAdvice = new Map();
+  let radiusAdvice = [];
+  let tokenAdvice = [];
+  let colorAdvice = [];
+  let textAdvice = [];
+  let sameAdvice = [];
   gate(1, 'guard', 'Modifiers & Layers', () => {
     const r = runGuardChecks(targetDir);
     stateAdvice = r.stateAdvice;
+    radiusAdvice = r.radiusAdvice;
     return {
       issues: [
         ...r.layerIssues,
@@ -1260,19 +1580,46 @@ function cmdCheck() {
       clean: 'Clean. No modifier anti-patterns or layer violations.',
     };
   });
-  gate(2, 'tokens', 'Token Discipline', () => ({
-    issues: validateRawColors(targetDir),
-    clean: 'Clean. All UI component colors use design tokens.',
-  }));
+  gate(2, 'tokens', 'Token Discipline', () => {
+    const {
+      undefined: mode = 'warn',
+      known,
+      colors = 'warn',
+      themeFiles,
+    } = userConfig(targetDir).tokens || {};
+    const missing =
+      mode && mode !== 'off'
+        ? undefinedTokens(targetDir, { dirs: guardConfig(targetDir).dirs, known })
+        : [];
+    if (mode !== 'deny') tokenAdvice = missing;
+    const raw = validateRawColors(targetDir);
+    const bypass =
+      colors && colors !== 'off'
+        ? rawColors(targetDir, { dirs: guardConfig(targetDir).dirs, themeFiles })
+            // what the gate already reports is not said twice
+            .filter((c) => !raw.some((r) => r.includes(c.color) && r.includes(` ${c.file} `)))
+            .map((c) => `colour ${c.color} without a token in ${c.file}:${c.line} (${c.prop})`)
+        : [];
+    if (colors !== 'deny') colorAdvice = bypass;
+    return {
+      issues: [...raw, ...(colors === 'deny' ? bypass : []), ...(mode === 'deny' ? missing : [])],
+      clean: 'Clean. All UI component colors use design tokens.',
+    };
+  });
   gate(3, 'i18n', 'Internationalisation', () => {
-    const { localeCount, issues, off: i18nOff } = validateI18n(targetDir);
+    const found = validateI18n(targetDir);
+    const { localeCount, issues, off: i18nOff, phrases } = found;
+    textAdvice = found.advice ?? [];
+    sameAdvice = found.untranslated ?? [];
     const clean = i18nOff
       ? 'Off (i18n.check is false in ds7.config.json).'
-      : localeCount > 1
-        ? `Clean. ${localeCount} locales in parity.`
-        : localeCount === 1
-          ? 'Clean. One locale, nothing to compare yet.'
-          : 'No locale files found (skipped).';
+      : phrases !== undefined
+        ? `Clean. ${phrases} phrase(s) translated into ${localeCount} language(s).`
+        : localeCount > 1
+          ? `Clean. ${localeCount} locales in parity.`
+          : localeCount === 1
+            ? 'Clean. One locale, nothing to compare yet.'
+            : 'No locale files found (skipped).';
     return { issues, clean };
   });
   gate(4, 'hygiene', 'Repository Hygiene', () => ({
@@ -1346,7 +1693,14 @@ function cmdCheck() {
             issues: g.issues,
             known: g.known,
           })),
-          advice: [...stateAdvice.keys()].sort().map((c) => `${c}: is-* state class`),
+          advice: [
+            ...[...stateAdvice.keys()].sort().map((c) => `${c}: is-* state class`),
+            ...radiusAdvice,
+            ...tokenAdvice,
+            ...colorAdvice,
+            ...textAdvice,
+            ...sameAdvice,
+          ],
         },
         null,
         2,
@@ -1367,7 +1721,30 @@ function cmdCheck() {
       if (g.issues.length > 5)
         console.log(`    ${C.dim}... ${g.issues.length - 5} more (--json lists all)${C.reset}`);
     }
-    if (g.n === 1) printStateAdvice(stateAdvice);
+    if (g.n === 1) {
+      printStateAdvice(stateAdvice);
+      printRadiusAdvice(radiusAdvice);
+    }
+    if (g.n === 2)
+      printAdvice(
+        tokenAdvice,
+        'name(s) of custom properties read without a fallback and defined nowhere: the declaration does nothing. Correct the name or define the token; list names set from outside in tokens.known. Set tokens.undefined to "deny" to enforce, or false to silence.',
+      );
+    if (g.n === 2)
+      printAdvice(
+        colorAdvice,
+        'colour(s) written in a style instead of a token: they stay behind when the theme changes. Define a --color-* in the theme and use it. Set tokens.colors to "deny" to enforce, or false to silence.',
+      );
+    if (g.n === 3)
+      printAdvice(
+        textAdvice,
+        'text key(s) in the code that no locale file has: the page shows the key. Set i18n.usedKeys to "deny" to enforce, or false to silence.',
+      );
+    if (g.n === 3)
+      printAdvice(
+        sameAdvice,
+        'text(s) that look untranslated: the same words as in the source language, or a shorter list. List the keys that are meant in i18n.sameAllowed. Set i18n.untranslated to "deny" to enforce, or false to silence.',
+      );
   }
   if (fixed.length)
     info(
@@ -1399,6 +1776,9 @@ const SCRIPT_COMMANDS = [
   'css',
   'unused',
   'console',
+  'compare',
+  'pdf',
+  'grid',
   'icons',
   'images',
   'pages',
@@ -1412,7 +1792,7 @@ const SCRIPT_COMMANDS = [
   'pwa',
   'partytown',
 ];
-const AUDITS = ['html', 'seo', 'a11y', 'perf', 'legal', 'licenses', 'marketing'];
+const AUDITS = ['html', 'seo', 'a11y', 'perf', 'legal', 'licenses', 'marketing', 'demo'];
 function runScript(name, args) {
   const r = require('child_process').spawnSync(
     process.execPath,
@@ -1435,7 +1815,7 @@ function cmdAudit(args) {
   let failed = 0;
   if (rest.includes('--json') && only) process.exit(runScript(only, rest)); // the audit's own JSON object
   if (rest.includes('--json')) {
-    // one JSON document for all four audits
+    // one JSON document for all audits
     const audits = [];
     for (const name of only ? [only] : AUDITS) {
       const r = require('child_process').spawnSync(
@@ -1497,6 +1877,7 @@ const lifecycleContext = {
   relInDs7,
   relPath,
   ensureBrandSpec,
+  ensureNuxtConfig,
   ensureProjectFiles,
   ensurePackageScripts,
   ensureDevConfig,

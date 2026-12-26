@@ -1,13 +1,14 @@
 #!/usr/bin/env node
 // `ds7 doctor`: where the project stands with DS7 and what to do next. Reads only; changes nothing. `--json` prints the same as one object.
 //  version (tool and standard source), root ALL.md, settings file, required documents, package scripts, site graph, baseline, build.
+import { localTools } from '../lib/local-tools.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { createRequire } from 'node:module';
 import { ROOT, listFiles, isIgnored } from '../lib/project.mjs';
-import { loadConfig } from '../lib/config.mjs';
+import { loadConfig, siteUrl } from '../lib/config.mjs';
 import { BASELINE_FILE } from '../lib/report.mjs';
 import { OPTIONAL, installed } from '../lib/optional.mjs';
 
@@ -15,7 +16,7 @@ const NEEDS = {
   postcss: 'ds7 css, contrast in audit a11y',
   sharp: 'ds7 images',
   svgo: 'ds7 svg',
-  playwright: 'ds7 console, ds7 lab',
+  playwright: 'ds7 console, ds7 grid, ds7 lab',
 };
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -147,6 +148,13 @@ if (cfg?.exists) {
     'delivery',
     'pwa',
     'partytown',
+    'grid',
+    'demo',
+    'tokens',
+    'nuxt',
+    'compare',
+    'pdf',
+    'doctor',
   ];
   const unknown = Object.keys(user).filter((k) => !KNOWN.includes(k));
   if (unknown.length)
@@ -178,6 +186,19 @@ if (cfg?.exists) {
     user.compliance?.licenses === false && 'license audit',
     user.compliance?.consent === false && 'consent evidence audit',
     user.svg === false && 'ds7 svg',
+    user.nuxt === false && 'ds7 nuxt module',
+    user.nuxt?.draft === false && 'closed draft',
+    user.grid === false && 'ds7 grid',
+    user.compare === false && 'ds7 compare',
+    [false, 'off'].includes(user.tokens?.colors) && 'raw colour advice',
+    user.demo === false && 'demo data audit',
+    ['allow', false].includes(user.guard?.radius) && 'corner token advice',
+    [false, 'off'].includes(user.css?.collisions) && 'class collision advice',
+    [false, 'off'].includes(user.seo?.labels) && 'generic label advice',
+    [false, 'off'].includes(user.tokens?.undefined) && 'undefined token advice',
+    [false, 'off'].includes(user.i18n?.usedKeys) && 'missing text key advice',
+    [false, 'off'].includes(user.console?.offscreen) && 'off-screen control advice',
+    [false, 'off'].includes(user.i18n?.switcher) && 'unfinished locale link check',
   ].filter(Boolean);
   if (off.length) row('switches', 'info', `off in ds7.config.json: ${off.join(', ')}`);
 }
@@ -259,6 +280,21 @@ else {
   const nuxtFile = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs'].find(has);
   const nuxtModule =
     nuxtFile && fs.readFileSync(path.join(ROOT, nuxtFile), 'utf8').includes('@ai.all/ds/nuxt');
+  // the address decides whether the next build is a draft
+  if (nuxtFile && fs.readFileSync(path.join(ROOT, nuxtFile), 'utf8').includes('@ai.all/ds7/nuxt')) {
+    const site = cfg ? siteUrl(cfg, null, ROOT) : '';
+    row(
+      'site address',
+      site ? 'ok' : 'info',
+      site || 'not set: builds are drafts closed to search engines',
+      site ? undefined : 'before the launch: seo.site in ds7.config.json or NUXT_PUBLIC_SITE_URL',
+    );
+  } else if (nuxtFile)
+    row(
+      'site address',
+      'info',
+      `${nuxtFile} does not use '@ai.all/ds7/nuxt' (closed drafts, sitemap.xml, robots.txt)`,
+    );
   if (!dsVersion)
     row('optimizer', 'todo', '@ai.all/ds is missing from the DS7 install', 'npm install');
   else if (!has('ds.config.json'))
@@ -293,6 +329,49 @@ row(
   'info',
   `${found.length ? `found ${found.join(', ')}` : 'no optional package'}${missing.length ? `; without ${missing.map((n) => `${n} (${NEEDS[n]})`).join(', ')}` : ''}`,
 );
+
+// the owner's repeated corrections: an empty file while the project moves on usually means they are written nowhere
+{
+  const file = 'ds7/local/RECURRING-RULES.md';
+  if (cfg?.doctor.recurringRules && has(file)) {
+    const rules = fs
+      .readFileSync(path.join(ROOT, file), 'utf8')
+      .split('\n')
+      .filter((l) => /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}\.\d{1,2}\.\d{4}\b/.test(l)).length;
+    row(
+      'rules',
+      'info',
+      rules
+        ? `${rules} recurring rule(s) of the owner in ${file}`
+        : `${file} is empty: when the owner corrects the same thing twice, write the rule there with the date`,
+    );
+  }
+}
+
+// what the packages already do and the project still does itself
+if (cfg?.doctor.duplicates) {
+  const own = localTools().map(({ tool, cmd }) => `${tool} (${cmd})`);
+  if (own.length)
+    row(
+      'duplicates',
+      'info',
+      `${own.length} local script(s) do the job of a ds7 command: ${own.slice(0, 5).join(', ')}${own.length > 5 ? ', ...' : ''}. Compare the results, then npx ds7 adopt`,
+    );
+  const nuxtConfig = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs'].find(has);
+  const usesModule =
+    nuxtConfig && fs.readFileSync(path.join(ROOT, nuxtConfig), 'utf8').includes('@ai.all/ds7/nuxt');
+  const files = listFiles().filter((f) =>
+    /(?:^|\/)(?:server\/routes\/(?:sitemap\.xml|robots\.txt)(?:\.get)?\.[jt]s|composables\/use(?:LocaleData|Schema)\.[jt]s)$/.test(
+      f,
+    ),
+  );
+  if (files.length)
+    row(
+      'own code',
+      'info',
+      `${files.join(', ')}: ${usesModule ? 'the Nuxt module @ai.all/ds7/nuxt writes this too; yours is used while the file exists' : 'the Nuxt module @ai.all/ds7/nuxt can do this (CONFIG.md, nuxt)'}`,
+    );
+}
 
 // skills, baseline, build
 const skills = listFiles().filter((f) => /^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(f)).length;

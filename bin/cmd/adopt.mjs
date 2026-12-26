@@ -6,49 +6,17 @@
 //                        delete them yourself once the new script has passed
 // Compare before you switch: a local tool may check something ds7 does not, then keep it next to the ds7 command.
 import fs from 'node:fs';
-import path from 'node:path';
+import { localTools } from '../lib/local-tools.mjs';
 
-const MAP = [
-  [/^guard/, 'ds7 guard --strict'],
-  [/^console(-check)?$/, 'ds7 console'],
-  [/^css-audit$/, 'ds7 css'],
-  [/^css-diff$/, 'ds7 css diff'],
-  [/^unused(-assets)?$/, 'ds7 unused'],
-  [/^strip-metadata$/, 'ds7 images strip'],
-  [/^optimi[sz]e-images$/, 'ds7 images optimize'],
-  [/^images$/, 'ds7 images'],
-  [/^(site-)?graph$/, 'ds7 graph'],
-  [/^layout(-check)?$/, 'ds7 layout'],
-  [/^docs(-check)?$/, 'ds7 docs'],
-  [/^html(-check)?$/, 'ds7 audit html'],
-  [/^a11y(-check)?$/, 'ds7 audit a11y'],
-  [/^seo(-check)?$/, 'ds7 audit seo'],
-  [/^perf(-check)?$/, 'ds7 audit perf'],
-  [/^lab(-check)?$/, 'ds7 lab'],
-  [/^psi$/, 'ds7 psi'],
-  [/^i18n-check$/, 'ds7 check (Gate 3)'],
-];
-const commandFor = (stem) => MAP.find(([re]) => re.test(stem))?.[1];
 const write = process.argv.includes('--write');
 
-const tools = ['tools', 'scripts']
-  .filter((d) => fs.existsSync(d))
-  .flatMap((d) =>
-    fs
-      .readdirSync(d)
-      .filter((f) => /\.(m?js|ts)$/.test(f))
-      .map((f) => `${d}/${f}`),
-  );
 const pkgFile = 'package.json';
 const pkg = fs.existsSync(pkgFile) ? JSON.parse(fs.readFileSync(pkgFile, 'utf8')) : { scripts: {} };
 const scripts = pkg.scripts || {};
 
 const rows = [];
 const rewrites = {};
-for (const tool of tools) {
-  const stem = path.basename(tool).replace(/\.\w+$/, '');
-  const cmd = commandFor(stem);
-  if (!cmd) continue;
+for (const { tool, cmd } of localTools()) {
   const users = Object.entries(scripts).filter(([, line]) => line.includes(tool));
   rows.push({ tool, cmd, users: users.map(([n]) => n) });
   // a script that is exactly `node <tool> [--check|--strict]` can be replaced as it is

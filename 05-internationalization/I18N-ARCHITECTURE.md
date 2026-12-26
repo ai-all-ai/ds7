@@ -19,6 +19,8 @@ i18n/
     └── [code].ts  # any new language
 ```
 
+A long locale is split by topic: a folder per language (`i18n/locales/es/home.ts`, `es/prices.ts`) that `es.ts` puts together. Lists such as cards, questions or slides live in the locale file whole, with all their texts, and a component reads them with `useLocaleData('home.cards')` of the Nuxt module (`CONFIG.md`, nuxt). A new card is then one record per language and no code.
+
 ---
 
 ## 2. Adding a language & Translation Workflow
@@ -45,6 +47,13 @@ i18n: {
 
 Routes, language switcher, `hreflang` and sitemap entries for the new language are generated from this list.
 
+5. **Fallback:** Name the base language in `i18n/i18n.config.ts`. A text or a whole list that is not translated yet is then shown in that language, and a page that reads it with `useLocaleData` still builds:
+
+```ts
+// i18n/i18n.config.ts
+export default defineI18nConfig(() => ({ fallbackLocale: 'es' }));
+```
+
 ---
 
 ## 2b. Order of work: one language first
@@ -53,6 +62,8 @@ Build the site in one source language and write every string in its locale file.
 
 Translating while the source text changes means translating twice, and several languages written in parallel multiply the tokens spent and the review work for the same result. The project skill `add-language` (template in `templates/skills/`) carries the procedure for agents, including the access layer and the search markup (`hreflang`).
 
+**The language switcher appears only when the second language is ready.** While a locale is being written, list it in `i18n.ignore` of `ds7.config.json`: Gate 3 leaves it out, and `ds7 audit seo` lists every link or `hreflang` that already leads to it (advice; `i18n.switcher: "require"` makes it fail). Take it off the list when it is complete, and show the switcher.
+
 ---
 
 ## 3. Keys
@@ -60,6 +71,12 @@ Translating while the source text changes means translating twice, and several l
 - Grouped by component or section: `businessScreens.night.title`.
 - Named by meaning, never by appearance (`hero.title`, not `big.red.title`).
 - The same key set in every locale. Automated parity verification: run `npx @ai.all/ds7 check` (or `make check`) to cross-validate all locale files and ensure zero missing keys or empty strings. Missing translations fail in `--strict` mode.
+
+- A text left in the source language, or a list with fewer items than there, is listed by `ds7 check` as advice (`i18n.untranslated`). Names and mottos that stay the same go to `i18n.sameAllowed`.
+
+### Phrase dictionaries
+
+A project may keep the source text in the code and translate it by phrase. Set `i18n.mode` to `"phrases"` and `i18n.source` to the source language. A dictionary is an object (`{ 'Hola': 'Hello' }`) or a list of pairs (`[['Hola', 'Hello']]`); the source language needs no file. Gate 3 then reports empty translations, a phrase written twice, and a phrase one language has and another lacks. It does not search the code for phrases that no dictionary holds.
 
 ---
 

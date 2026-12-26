@@ -5,10 +5,57 @@ Every DS7 command reads its settings from `ds7.config.json` in the project root.
 Three rules hold for every setting:
 
 - **Generic.** No project name, folder or word is built into a check. Lists, paths and limits come from this file.
-- **Switchable.** Every check can be turned off (`false` or `"off"`), and most new ones can be turned down to advice (`"warn"`), which prints a line and never fails.
+- **Switchable.** Every check can be turned off (`false` or `"off"`). Most of the optional ones have three levels: `false` says nothing, `"warn"` prints advice and never fails, `"deny"` or `"require"` fails.
 - **Visible.** `npx ds7 doctor` lists what the file switches off and any key no command reads, so a typo does not go unnoticed.
 
 The presence of the file also turns on Gate 5 (`layout`) of `ds7 check`.
+
+## Choose what you use
+
+A project needs only some of this. The lists say what each optional part is for; its exact values are in the section of the same name below.
+
+**Advice.** Shown until you enforce or hide it; it never fails on its own.
+
+| It helps when | Setting |
+| --- | --- |
+| state classes are still written `is-active` | `guard.stateClasses` |
+| a theme change leaves some colours behind | `tokens.colors` |
+| a style is lost because of a misspelled token | `tokens.undefined` |
+| a page shows a key instead of a text | `i18n.usedKeys` |
+| a translation is unfinished | `i18n.untranslated`, `i18n.switcher` |
+| links say "read more" and nothing else | `seo.labels` |
+| search engines should know which pages changed | `seo.lastmod` |
+| keyboard users have to pass the whole menu | `a11y.skipLink` |
+| the first photo appears late | `perf.backgroundKB`, `perf.doubleStylesKB`, `svg.size` |
+| the server compresses files on every request | `perf.precompressed` |
+| placeholder people, prices or reviews could go live | `demo` |
+| the styles repeat themselves | `css.repeats`, `css.important` |
+| a button or a link is cut off by the edge of a phone | `console.offscreen` |
+| the project keeps scripts that DS7 replaces | `doctor.duplicates` |
+| the owner corrects the same thing in every project | `doctor.recurringRules` |
+
+**Off until you switch it on.** The settings file of a new project already holds the first two; on a finished site they tend to list more than is worth changing.
+
+| It helps when | Setting |
+| --- | --- |
+| one number should change every corner of the site | `guard.radius` |
+| a class of a page also restyles the inside of a component | `css.collisions` |
+| pictures should be named in code and checked by the editor | `images.names` |
+| a site without an address must stay out of search engines, and the sitemap should write itself | `nuxt` (the module in `nuxt.config.ts`) |
+| texts are translated by phrase, not by key | `i18n.mode` |
+| documents of the site should come from its pages | `pdf` |
+| legal pages and registers must exist | `compliance` |
+| the site should work offline | `pwa` |
+| third-party scripts slow the page down | `partytown` |
+| the build should be smaller | [DS](03-performance-web-vitals/DS-INTEGRATION.md) |
+
+**Only when you call it.** No gate runs these.
+
+| It helps when | Command |
+| --- | --- |
+| a large change may lose texts or pages | `ds7 compare` |
+| blocks do not line up with each other | `ds7 grid` |
+| the live server has to be checked | `ds7 delivery` |
 
 ## Example
 
@@ -42,7 +89,21 @@ Accepted issues go to `ds7-baseline.json` with `npx ds7 check --update-baseline`
 | `guard.upperLayers` | `"auto"` | Name prefixes of the upper layers. `"auto"` takes the other folders next to `uiDir` (`sections/` gives `Sections`). Or a list: `["Home", "Site"]`. |
 | `guard.pagesDir` | `"app/pages"` | Where the pages are. |
 | `guard.pageStyleLines` | `40` | Most lines of `<style>` a page may hold before they belong in a component. `false`: no limit. |
+| `guard.radius` | `false` (`"warn"` in a new project) | A `border-radius` written as a number instead of a token (`0` is fine). `"warn"` prints advice, `"deny"` reports it, `false` says nothing. |
 | `guard.pageStyleSkip` | `["ui.vue", "ds.vue"]` | Page files left out of that limit. |
+
+## tokens: custom properties (Gate 2)
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `tokens.undefined` | `"warn"` | `var(--name)` without a fallback when neither the project nor a package it depends on defines `--name`. `"warn"` prints advice, `"deny"` reports it, `false` says nothing. |
+| `tokens.known` | `[]` | Names set from outside, for example by an embedded widget. `*` stands for any part: `"--widget-*"`. |
+| `tokens.colors` | `"warn"` | A colour written in a style instead of a token: hex, `rgb()`, `hsl()`, `oklch()` and the like, and colour names, also inside a gradient or a shadow, in components and in global stylesheets. `"warn"` prints advice, `"deny"` reports it, `false` says nothing. |
+| `tokens.themeFiles` | `[]` | Files that may hold colours. A custom property in a `:root`, `html`, `@theme` or `[data-theme]` block is the definition of a token and never reported. `*` and `**` as in other lists. |
+
+Fine as they are: `transparent`, `currentColor`, system colours, a mask, a colour in the fallback of `var()`, one mixed into a token with `color-mix()`, and a relative colour (`oklch(from var(--a) l c h)`).
+
+The folders are those of `guard.dirs`. A project that builds whole names in code (`` `--${name}` ``) gets no advice.
 
 ## i18n: locales (Gate 3)
 
@@ -51,6 +112,14 @@ Accepted issues go to `ds7-baseline.json` with `npx ds7 check --update-baseline`
 | `i18n.check` | `true` | `false` turns Gate 3 off. |
 | `i18n.dir` | first of `i18n/locales`, `locales`, `app/locales` | The locale folder. A locale is a file (`es.ts`, `en.json`) or a folder of files (`es/home.json` gives keys `home.*`). |
 | `i18n.ignore` | `[]` | Locales left out of the comparison, for example one being written. |
+| `i18n.switcher` | `"warn"` | `ds7 audit seo` looks for links and `hreflang` to a locale of `i18n.ignore`. `"require"` fails, `false` says nothing. |
+| `i18n.mode` | `"keys"` | `"phrases"`: the files are dictionaries from the source text to its translation, an object or a list of pairs. |
+| `i18n.usedKeys` | `"warn"` | Keys written in the code (`$t('home.title')`, `t()` from `useI18n`, `keypath`) that no locale has; works with one language too. `"warn"` prints advice, `"deny"` reports it, `false` says nothing. Keys built from parts and components with their own messages are left out. |
+| `i18n.functions` | `[]` | The project's own functions that take a key. `useLocaleData` of the Nuxt module is always read. |
+| `i18n.known` | `[]` | Keys that come from elsewhere, such as a module; `*` stands for any part. |
+| `i18n.source` | `defaultLocale` of `nuxt.config`, else the first | The language the others are translated from. With `"phrases"` it is the language of the keys, must be set, and its own file, if any, is not compared. |
+| `i18n.untranslated` | `"warn"` | Texts of several words that are the same as in the source language, and lists that are shorter than there. `"warn"` prints advice, `"deny"` reports them, `false` says nothing. |
+| `i18n.sameAllowed` | `[]` | Keys that are the same in every language on purpose, such as a name or a motto; `*` stands for any part. |
 
 Gate 3 reads `.ts` and `.js` locale files with a small tokenizer: words inside strings, templates and comments are never taken for keys, and a key written twice in one object is reported.
 
@@ -67,6 +136,7 @@ Gate 3 reads `.ts` and `.js` locale files with a small tokenizer: words inside s
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `graph.check` | `"auto"` | What `ds7 doctor` runs to see if the map is current. `"auto"`: the project's own `graph:check` script when it has one that is not ds7's, else the built-in check. `"ds7"`: always the built-in one. `false`: no check. |
+| `graph.pathPrefix` | `"auto"` | How components are named in templates. `"auto"` reads `nuxt.config`: with `pathPrefix: false` a component goes by its file name alone. `true` or `false` decides it. |
 
 ## docs: documents match the repository (`ds7 docs`)
 
@@ -81,7 +151,7 @@ Gate 3 reads `.ts` and `.js` locale files with a small tokenizer: words inside s
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `dev.port` | the first free port of 3010, 3020, 3030, ... | Port of the Nuxt dev server. Init picks it and saves it here. 3000, 4000 and 4500 are never used; a port that another program holds is replaced by the next free one of the series, and the new one is saved. |
-| `dev.name` | from the package name (`velo.es` gives `velo`) | Host label of `http://<name>.localhost:<port>`. Two sites on one machine get different names and ports. |
+| `dev.name` | from the package name (`my-site.com` gives `my-site`) | Host label of `http://<name>.localhost:<port>`. Two sites on one machine get different names and ports. |
 | `dev` | on | `false` makes `ds7 dev` run plain `nuxt dev` with its arguments. |
 
 `ds7 dev --dry-run` prints the Nuxt command and starts nothing.
@@ -98,7 +168,7 @@ A local edit of a legacy vendored file that no patch carries is always saved to 
 
 | Key | Default | Meaning |
 | --- | --- | --- |
-| `seo.site` | from `nuxt.config.ts` | The public URL. `--site` wins over it. |
+| `seo.site` | from `nuxt.config.ts` | The public URL. `--site` wins over it, then `NUXT_PUBLIC_SITE_URL` in the environment. When nothing gives it, the audits read it from the sitemap line of the built `robots.txt`. |
 | `seo.internal` | `["/ui", "/ds"]` | Developer pages. Every command that walks the build leaves them out, with what is under them and their copies under a locale prefix (`/en/ui`). |
 | `seo.targets` | none | The primary query per page: an object `{ "/route": "query" }` or the path of a JSON file with it. |
 | `seo.placeholders` | `example\.com`, `0000000`, `lorem ipsum` | Patterns of test data that must not reach structured data. |
@@ -106,6 +176,8 @@ A local edit of a legacy vendored file that no patch carries is always saved to 
 | `seo.trailingSlash` | `false` | `true` when the site serves `/about/`. |
 | `seo.llms` | `false` | `true` requires `llms.txt`. |
 | `seo.lastmod` | `"warn"` | A sitemap without `<lastmod>`: `"warn"` notes it, `"require"` fails, `false` says nothing. |
+| `seo.labels` | `"warn"` | Links and buttons named only by a generic word, and two links side by side to one address. `"require"` fails, `false` says nothing. |
+| `seo.genericLabels` | "read more", "ver más", "подробнее" and others in ten languages | The generic words, compared with the whole name. Your list replaces the default. |
 | `seo.socialImage` | `{ minWidth: 1200, minRatio: 1.6, maxRatio: 2.1, maxKB: 300 }` | Limits of the Open Graph image. |
 
 ## a11y (`ds7 audit a11y`)
@@ -153,11 +225,60 @@ A local edit of a legacy vendored file that no patch carries is always saved to 
 | `compliance.closure.required` | `false` | When `true`, the closure checklist must exist and contain no `TBD` markers. |
 | `compliance` | on | `false` turns the three compliance audits off. `legal: false`, `licenses: false` or `marketing: false` turns one of them off. |
 
+## nuxt: the Nuxt module (`@ai.all/ds7/nuxt`)
+
+`modules: ['@ai.all/ds7/nuxt']` in `nuxt.config.ts`; `npx ds7` adds it to a new project. The address and the functions for pages work in development too; the rest works during `nuxt generate` and `nuxt build`. With `@nuxtjs/i18n`, write this module before it.
+
+The address of the site is `NUXT_PUBLIC_SITE_URL`, else `seo.site`, else `runtimeConfig.public.siteUrl` of `nuxt.config`. Code reads it from `useRuntimeConfig().public.siteUrl`.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `nuxt.draft` | `"auto"` | A draft is closed to search engines: every page says `noindex, nofollow`, `robots.txt` closes the site and the sitemap is empty. `"auto"`: a draft while the site has no address. `true`: always. `false`: never. `DS7_DRAFT=1` makes one build a draft, for example a preview. |
+| `nuxt.sitemap` | `true` | Write `sitemap.xml` from the pages that were built: without closed pages, copies whose canonical address is another page, and working pages; with language versions and the date in `article:modified_time`. |
+| `nuxt.robots` | `true` | Write `robots.txt`, which names the sitemap and closes `seo.internal`. |
+| `nuxt.internal` | `"dev"` | The pages of `seo.internal` exist in development only. `"keep"` builds them too, `DS7_INTERNAL=1` for one build. |
+| `nuxt.composables` | `true` | Auto-imported functions for pages, listed below. `false`: none. `{ "skip": ["useSchema"] }` leaves some out. A function of the same name in the project wins. |
+| `nuxt.freshTexts` | `true` | A change in any file of `i18n/` gives the texts a new address, so no cache shows the old ones. Not used when `i18n.serverRoutePrefix` is set. |
+| `nuxt` | on | `false` switches the module off. |
+
+| Function | What it does |
+| --- | --- |
+| `useLocaleData('home.cards')` | A list or an object of the locale file as plain strings (a computed value). Needs `@nuxtjs/i18n`. |
+| `useSiteLink()` | Returns a function that puts the domain before a path: `link('/about')`. |
+| `useSchema(() => node)` | A component adds its structured data to the page: one node or a list. |
+| `useSchemaGraph()` | Writes them as one graph; called once, in the layout or `app.vue`. Nodes with one `@id` become one. Without a site address nothing is written. |
+
+A `sitemap.xml` or `robots.txt` that the project makes itself (a file in `public/`, a server route, `@nuxtjs/sitemap`, `@nuxtjs/robots`) is kept. Pages that no link leads to are not prerendered by Nuxt and so are not in the sitemap: list them in `nitro.prerender.routes`.
+
+## compare (`ds7 compare`)
+
+`npx ds7 compare --save` remembers the build in `.ds7/build.json`; after the change and a new build, `npx ds7 compare` lists what is gone. `npx ds7 compare <folder>` compares with another build instead.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `compare.mode` | `"warn"` | What is gone is listed as advice. `"require"` fails. |
+| `compare.kinds` | `page, heading, label, caption, text, link, image` | What to compare. A label is the text or `aria-label` of a button or a menu link; a caption is a `figcaption` or `alt`. |
+| `compare.allow` | `[]` | Regular expressions of what may go: `["^/news/"]`. |
+| `compare` | on | `false` turns the command off. |
+
+A thing that moved to another page is not lost. A text that was reworded on its page is counted; `--all` shows it.
+
+## demo (`ds7 audit demo`)
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `demo.mode` | `"warn"` | Placeholder records found in the build. `"require"` fails. |
+| `demo.markers` | `{ "demo": true, "real": false }` | The property and value that mark such a record. |
+| `demo.attribute` | `"data-demo"` | The attribute of an element drawn from one. |
+| `demo` | on | `false` turns the audit off. |
+
 ## perf (`ds7 audit perf`)
 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `perf.budgets` | `js` 170 kB, `css` 50 kB, `html` 30 kB, `scripts` 30, `stylesheets` 4, `lcp800` 150 kB | Gzip budgets per page. A stylesheet that is `disabled` or for print does not count as render-blocking. |
+| `perf.backgroundKB` | `100` | Advice when the CSS background pictures of a page together weigh more: they load at once and delay the first photo. `false` hides it. |
+| `perf.doubleStylesKB` | `10` | Advice when a page holds the same rules in a `<style>` and in a stylesheet it loads. `false` hides it. |
 | `perf.precompressed` | `"warn"` | Advice on compressible files without a `.br` or `.gz` file and on `.br`/`.gz` files that no longer match their file. `"off"` (or `false`) hides both. |
 
 ## svg (`ds7 svg`)
@@ -168,8 +289,9 @@ A local edit of a legacy vendored file that no patch carries is always saved to 
 | `svg.profile` | `"balanced"` | One of `lossless`, `balanced`, `aggressive`, `network`, `performance` or `brand`. |
 | `svg.backup` | `true` | `--write` stores originals and hashes in `.ds7/svg-backups/` and `.ds7/svg-manifest.json`. |
 | `svg.verify` | `false` | Require browser pixel verification before `--write`; `--verify` forces it for one run. |
-| `svg.widths` | `[]` | Opt-in responsive SVG widths; `--widths 400,800` generates `<name>-400.svg` and `<name>-800.svg` variants. |
+| `svg.widths` | `[]` | Opt-in responsive SVG widths; `--widths 400,800` generates `<name>-400.svg` and `<name>-800.svg` variants. A file counts as a variant only when its source exists and has that width. |
 | `svg.manifest` | `"app/data/svg-variants.json"` | Generated responsive SVG manifest; `false` disables it. |
+| `svg.size` | `"warn"` | Advice on files without `width` and `height`; when the site is built, only on those a page shows in an `<img>` that has no size either. `false` hides it. |
 | `svg` | on | `false` turns the command off. |
 
 ## pwa (`ds7 pwa`)
@@ -201,6 +323,8 @@ The service worker lists the finished files, so run it after the generator and b
 | `css.dead` | `true` | Report classes nothing uses. A dash modifier built from a prop (`-${tone}`) counts as used when the bare word is quoted somewhere. |
 | `css.repeats` | `"warn"` | Selectors repeated in one context and identical declaration blocks, as advice. `"off"` hides them. |
 | `css.important` | `"warn"` | Every `!important` in the stylesheets and in the `<style>` blocks of `.vue` files under `css.sources`, as advice. `"off"` hides it. |
+| `css.collisions` | `"off"` (`"warn"` in a new project) | Global classes that also style a part of the same name in another component. `"warn"` prints advice, `"require"` fails, `"off"` hides it. |
+| `css.packages` | `["@ai.all/ui"]` | Packages in `node_modules` whose component classes are compared too. |
 | `css.allow` | `[]` | Classes that are used in a way a search cannot see. |
 
 ## unused (`ds7 unused`)
@@ -220,6 +344,41 @@ The service worker lists the finished files, so run it after the generator and b
 | `console.widths` | `[1440, 390]` | Viewport widths. `--widths` wins. |
 | `console.warnings` | `true` | Warnings fail too. `false`: errors only. |
 | `console.allow` | `[]` | Regular expressions of known, explained messages. |
+| `console.offscreen` | `"warn"` | Links, buttons and fields whose middle is past the edge of the screen, also when their section clips its content, and pages wider than the window. `"require"` fails, `false` says nothing. Rows that scroll sideways, endless moving text, and `aria-hidden` or `inert` parts are left out. |
+| `console.offscreenSkip` | `[]` | Selectors left out of that check, for example a slider that moves by `transform`. |
+
+## grid (`ds7 grid`)
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `grid.mode` | `"warn"` | Parts of a block that start off a column line. `"require"` fails. |
+| `grid.columns`, `grid.gutter` | `12`, `"--grid-gutter"` | The grid. `gutter` is a custom property or a length (`"24px"`). |
+| `grid.widths` | `[1440, 1920]` | Viewport widths. `--widths` wins. |
+| `grid.container` | `"[data-dev-grid]"` | The element whose content box is the grid. When a page has none, the centred container most blocks share is used. |
+| `grid.tolerance` | `1.5` | Pixels a start may be off. |
+| `grid.skip` | `[]` | Selectors of blocks left out. |
+| `grid` | on | `false` turns the command off. |
+
+## doctor (`ds7 doctor`)
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `doctor.recurringRules` | `true` | The line about `ds7/local/RECURRING-RULES.md`: how many rules it holds, or that it is empty. `false` hides it. |
+| `doctor.duplicates` | `true` | Local scripts and functions that do what DS7 already does. `false` hides them. |
+
+## pdf (`ds7 pdf`)
+
+A price list, a menu or terms have one text: the page. The PDF file is printed from it with the print styles of the site.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `pdf.pages` | `{}` | The page and its file: `{ "/menu": "files/menu.pdf" }`. |
+| `pdf.publicDir` | `"public"` | Where the files go. They are written into the current build too. |
+| `pdf.format`, `pdf.margin`, `pdf.background` | `"A4"`, `"14mm"`, `true` | The sheet, its margins (one value, or `{ "top", "right", "bottom", "left" }`) and whether backgrounds are printed. An `@page` size in the CSS wins. |
+| `pdf.record` | `"app/data/pdf.json"` | Address, size in bytes and number of pages of each file, for the text of the link. |
+| `pdf` | on | `false` turns the command off. |
+
+Only `<main>` is printed, without buttons fixed to the window. An element with `data-pdf-skip` is left out too: put it on the download link. Photos go in as JPEG at the size they are printed. After a change of the page build the site, run `npx ds7 pdf` and commit the files; `npx ds7 pdf --check` fails while a file is older than its page.
 
 ## images (`ds7 images`)
 
@@ -229,6 +388,7 @@ The service worker lists the finished files, so run it after the generator and b
 | `images.dir`, `images.publicDir` | `"public/images"`, `"public"` | Where the pictures are. |
 | `images.widths`, `.minWidth`, `.quality`, `.formats` | `[400, 800, 1200]`, `900`, `72`, `["webp"]` | Responsive variants; add `"avif"` to generate AVIF beside WebP. |
 | `images.manifest` | `"app/data/image-variants.json"` | The list of variants per picture. `false`: none. |
+| `images.names` | none; `"app/data/images.ts"` in a new project | A TypeScript file with every picture by name: `<UiImg v-bind="image('team/anna')" alt="…" />` brings the address, the size and the variants, and a wrong name is a type error. `--check` fails when the file is out of date. |
 | `images.optimize` | `{ quality: 75, alphaQuality: 90, minSaving: 0.1, minPsnr: 36, checkOverKB: 300, record: "app/data/image-optimized.json" }` | One re-encode per picture, recorded so it never runs twice; pictures under `minPsnr` dB are listed to look at. |
 | `images.strip` | `{ dirs: ["public"], xmp: true, rights: true, stopwords: [...] }` | Metadata removal. With `rights` (default `true`), creator, copyright, licence, usage terms and AI source fields stay in one small XMP block, also in the WebP variants and optimized files; `false` drops them. `--strip-rights` drops them and C2PA provenance for one run. With `xmp`, a WebP in `public/` gets a title and keywords from its file name. |
 | `images.dupes` | `{ distance: 4 }` | How close two perceptual hashes may be to count as the same picture. |
@@ -254,8 +414,8 @@ How the live site is served: Brotli or Zstandard, `Vary: Accept-Encoding`, reval
 
 ## Build optimizer (`ds7 build`)
 
-`@ai.all/ds` comes with DS7 and stays off until the project runs `npx ds7 ds init`, which writes `ds.config.json` (its own file, not a key here). Every DS transform is switched on there; see `03-performance-web-vitals/DS-INTEGRATION.md`. `ds7 doctor` shows whether it is off, on, or blocked by an old Node.js.
+`@ai.all/ds` comes with DS7 and stays off until the project runs `npx ds7 ds init`, which writes `ds.config.json` (its own file, not a key here). See [DS-INTEGRATION.md](03-performance-web-vitals/DS-INTEGRATION.md).
 
 ## Optional packages
 
-`postcss` (`ds7 css`, contrast in `audit a11y`), `sharp` (`ds7 images` except `strip`) and `playwright` (`ds7 console`, `ds7 lab`) are optional. They are loaded from the project. A command that needs a missing one prints the install line and stops without failing; on CI (`CI` is set) it fails, so a missing tool never looks like a passed check. `ds7 doctor` shows which are installed.
+`postcss` (`ds7 css`, contrast in `audit a11y`), `sharp` (`ds7 images` except `strip`) and `playwright` (`ds7 console`, `ds7 grid`, `ds7 lab`) are optional. They are loaded from the project. A command that needs a missing one prints the install line and stops without failing; on CI (`CI` is set) it fails, so a missing tool never looks like a passed check. `ds7 doctor` shows which are installed.

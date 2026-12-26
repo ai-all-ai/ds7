@@ -36,6 +36,18 @@ jobs:
         run: npm run audit
         working-directory: examples/nuxt-minimal
 
+  # What a user gets: the packed DS7 in an empty Nuxt project, set up by init, built and checked.
+  new-project:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - name: Set up, build and check a new Nuxt project
+        run: node scripts/new-project.mjs
+
   browser-assets:
     runs-on: ubuntu-latest
     timeout-minutes: 30
@@ -51,7 +63,7 @@ jobs:
       - name: Run browser and image integration tests
         env:
           DS7_TEST_BROWSER: required
-        run: node --test test/console.test.mjs test/images.test.mjs test/media.test.mjs test/pwa.test.mjs test/svg.test.mjs
+        run: node --test --test-reporter=spec test/console.test.mjs test/grid.test.mjs test/images.test.mjs test/media.test.mjs test/pwa.test.mjs test/pdf.test.mjs test/svg.test.mjs
 
   test:
     runs-on: ${{ matrix.os }}

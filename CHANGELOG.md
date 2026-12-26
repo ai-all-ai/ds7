@@ -2,7 +2,65 @@
 
 All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.21.0] — 2026-12-26
+
+2.20.0 was prepared but not published: its changes ship in this release.
+
+Two things: a new site starts with less manual work, and corrections owners kept repeating from project to project are now rules, defaults and checks. No new check fails on its own: it advises or is off, and `CONFIG.md` ("Choose what you use") says what each is good for and how to change it.
+
+### Added
+- Nuxt module `@ai.all/ds7/nuxt`: a site without an address is built as a draft closed to search engines; with an address the build writes `sitemap.xml` and `robots.txt` from its pages, language versions included, and leaves working pages out. Settings in `nuxt`.
+- `npx ds7` writes a working `nuxt.config.ts` into a Nuxt project that has none or only the starter one.
+- `ds7 compare`: pages, headings, texts, labels, captions, links and pictures the last build had and this one does not. Settings in `compare`.
+- `ds7 check` lists colours written in a style instead of a token: colour functions, colour names, gradients and global stylesheets, which Gate 2 did not see (`tokens.colors`, `tokens.themeFiles`). Advice by default.
+- The Nuxt module gives pages four functions: `useLocaleData` (lists of the locale file as plain strings), `useSchema`, `useSchemaGraph` and `useSiteLink` (structured data put together from parts). `nuxt.composables` switches them off.
+- The Nuxt module gives changed texts of `@nuxtjs/i18n` a new address. A locale put together from several files kept its old one, and pages mixed new and old texts (`nuxt.freshTexts`).
+- `ds7 check` lists texts left in the source language and lists shorter than there (`i18n.untranslated`, `i18n.sameAllowed`).
+- `ds7 images` writes a TypeScript file that gives every picture by name with its size and variants (`images.names`).
+- `ds7 pdf`: PDF files printed from pages of the site, so a document has one text. Settings in `pdf`.
+- `ds7 audit perf` advises about heavy background pictures (`perf.backgroundKB`) and rules loaded twice (`perf.doubleStylesKB`); `ds7 svg` about files without a size (`svg.size`).
+- `ds7 doctor` shows whether the site has an address, and which local scripts and functions do what DS7 already does (`doctor.duplicates`).
+- Rule: content that changes does not move the page (`CSS-CONVENTIONS.md`).
+- CI packs DS7, sets up an empty Nuxt project with it, builds it and runs every check (`scripts/new-project.mjs`).
+- `ds7 grid`: parts of a block that start off the 12 column lines of the content container, measured in a browser over the build or a running site (`--url`), and headings whose letters start before the content does. Settings in `grid`.
+- `ds7 audit demo`: placeholder records (`demo: true`, `real: false`, `data-demo`) in the pages, payloads and scripts of the build. Settings in `demo`.
+- `ds7 guard` lists `border-radius` values without a token (`guard.radius`). Off by default, on in a new project.
+- `ds7 css` lists global classes that also style a part of the same name in another component of the site or of `@ai.all/ui` (`css.collisions`, `css.packages`). Off by default, on in a new project.
+- `ds7 audit seo` notes links and buttons named by a generic word, two links side by side to one address (`seo.labels`, `seo.genericLabels`), and links to a language that is still being written (`i18n.switcher`).
+- Gate 3 mode for projects that translate by phrase: `i18n.mode: "phrases"` with `i18n.source`.
+- `ds7 check` lists custom properties that are read and defined nowhere (`tokens.undefined`, `tokens.known`) and text keys in the code that no locale has, on a site with one language too (`i18n.usedKeys`, `i18n.functions`, `i18n.known`).
+- `ds7 console` lists links, buttons and fields past the edge of the screen, also inside a section that clips them, and pages wider than the window (`console.offscreen`, `console.offscreenSkip`).
+- `ds7 doctor` shows how many recurring rules of the owner are written down, or that the file is empty (`doctor.recurringRules`).
+- Rules: content grid and `--cols-n`, shared baseline, text effects, moving content, accidental cropping, names of inner parts (`CSS-CONVENTIONS.md`); variants and a component checklist (`BRANDBOOK-SANDBOX.md`); mockups (`PROJECT-ONBOARDING.md`); "new does not delete old" and "a correction holds everywhere" (`ALL.md`); few colours and borders (`TOKENS-SPEC.md`, `BRAND.md`); words on buttons (`CONTEXTUAL-LEADS.md`); placeholder data (`COMPLIANCE-RULES.md`); when the language switcher appears (`I18N-ARCHITECTURE.md`).
+
+### Changed
+- `CONFIG.md` starts with "Choose what you use": what each optional check and function is good for, whether it is on, and where to change it. Other documents no longer repeat the defaults.
+- `DS-INTEGRATION.md` describes only what DS7 adds around the optimizer and links to the documentation of DS for the rest.
+- The theme template and `TOKENS-SPEC.md` derive every corner from one `--radius-base`, with `--radius-round` for shapes that are round by meaning, and define `--grid-gutter` and `--cols-2` to `--cols-8`.
+- `ds7 audit seo` passes on a closed draft and says so.
+- The site address is also read from `NUXT_PUBLIC_SITE_URL` and from `robots.txt` of the build.
+- `ds7 audit a11y` asks for a `prefers-reduced-motion` rule only when the styles move something. `ds7 audit seo` no longer asks a site of one page for links from two others.
+- Files by topic in `i18n/locales/**` are in their place for `ds7 layout`.
+
+### Fixed
+- A language that lacks a text shows it in the base language instead of an error page: `templates/nuxt.config.ts` and `I18N-ARCHITECTURE.md` say how.
+- `ds7 graph --uses` and `ds7 layout` find components registered with `pathPrefix: false`; they were shown as used by nothing. `graph.pathPrefix` overrides what `nuxt.config` says.
+- `ds7 svg` and `ds7 media` no longer rename ids, remove hidden or empty elements, drop CSS rules that a script uses later, delete `role`, or change the dashes of a scaled line. Two optimized diagrams inlined on one page took each other's colours, and hidden steps disappeared.
+- `ds7 svg` checks files whose own name ends in a number (`lesson-10.svg`); it took them for responsive variants and skipped them. Drawings with a `viewBox` under 16 units keep more decimals.
+- The error page template shows its colours in a project without `--color-text` and `--color-bg`: it falls back to the names of `@ai.all/ui`, then to the colours of the browser.
+- `ds7 init` and `ds7 update` add `generate:optimized` only when `ds.config.json` exists; without it the script stopped with an error.
+- Docs name all eight audits, the `--routes` option and the element the grid overlay of `@ai.all/ui` 1.3.0 measures. The compliance documents, `ALL.md` and `SVG-OPTIMIZATION.md` describe what exists: the `compliance` block and its audits, `UiConsent` in `@ai.all/ui`, and DS7 as the owner of the files in `public/`.
+- `ds7 svg` no longer lists a file that would not become smaller.
+
+### Compatibility
+- The minimum versions of `@ai.all/aiall`, `@ai.all/ui` and `@ai.all/ds` stay as they were.
+- Nothing to do: no new check fails `check`, `audit` or CI until a project sets it to do so.
+- Nothing changes in an existing project until it adds the module to `nuxt.config`. A project with its own sitemap or robots.txt keeps them.
+- The package now has `exports`. Every file stays reachable by its path (`@ai.all/ds7/templates/theme.css`).
+- With `pathPrefix: false`, run `ds7 graph` once: component names in `docs/SITE-GRAPH.md` change. `ds7 layout` can report imports across layers it did not see before; fix them or accept them with `--update-baseline`.
+- SVG files that `ds7 svg --write` or `ds7 media --write` of 2.19.0 already changed keep the short ids. Restore the ones used inline from `.ds7/svg-backups/` or git and run the command again.
+- A `generate:optimized` script that is already in `package.json` stays. Remove it when the project has no `ds.config.json`.
+- An existing theme keeps its corner values. To steer them with one number, copy the `--radius-*` lines of `templates/theme.css`.
 
 ## [2.19.0] — 2026-12-25
 

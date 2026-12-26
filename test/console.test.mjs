@@ -79,3 +79,35 @@ for (const args of [['console'], ['lab'], ['pwa', '--verify'], ['svg', '--write'
     },
   );
 }
+
+test(
+  'console lists controls past the edge of the screen, also in a section that clips them',
+  { skip: noBrowser },
+  (t) => {
+    const dir = site(t);
+    const page = (body) =>
+      put(
+        dir,
+        '.output/public/about/index.html',
+        `<!doctype html><html><head><link rel="icon" href="data:,"><style>body{margin:0} .row{display:flex} .row>*{flex:0 0 300px} @keyframes m{to{transform:translateX(-50%)}} .run{animation:m 9s linear infinite}</style></head><body>${body}</body></html>`,
+      );
+    page(`<section style="overflow:clip"><div class="row"><b>x</b><b>y</b><a class="lost" href="/">Call us</a></div></section>
+<div class="row" style="overflow-x:auto"><b>x</b><b>y</b><a class="scrolls" href="/">s</a></div>
+<div style="overflow:clip"><div class="row run"><b>x</b><b>y</b><a class="runs" href="/">r</a></div></div>
+<div style="overflow:clip"><div class="row" inert><b>x</b><b>y</b><a class="closed" href="/">c</a></div></div>
+<div style="overflow:clip"><div class="row slider"><b>x</b><b>y</b><a class="slide" href="/">c</a></div></div>`);
+    const set = (console) => put(dir, 'ds7.config.json', JSON.stringify({ console }));
+    set({ offscreenSkip: ['.slider'] });
+    const r = run(dir);
+    assert.equal(r.status, 0, r.out);
+    assert.match(r.out, /outside-screen: a\.lost "Call us"\n {2}\/about\/@390/);
+    assert.doesNotMatch(r.out, /a\.(?:scrolls|runs|closed|slide)|wider-than-screen/);
+    set({ offscreen: 'require', offscreenSkip: ['.slider'] });
+    assert.equal(run(dir).status, 1);
+    set({ offscreen: false });
+    assert.doesNotMatch(run(dir).out, /outside-screen/);
+    page('<main><div class="box" style="width:600px">wide</div></main>');
+    set({});
+    assert.match(run(dir).out, /wider-than-screen: div\.box "wide"/);
+  },
+);

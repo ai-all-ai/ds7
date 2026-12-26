@@ -17,6 +17,8 @@ The project's own documents and the installed DS7 standard win over this skill. 
 
 - **/ui first.** A new element or block appears on the brandbook page with every variant before a page uses it.
 - **Fix the component, not the page.** No page overrides of component styles. Blocks are named by pattern, never by page; content comes through props and slots.
+- **Every time, not once.** A correction to one place goes into the component or token and is checked in every other place. If the owner asked for it before, write the rule with its date in `ds7/local/RECURRING-RULES.md`; read that file at the start.
+- **Add, do not replace.** "Another one" is a new variant with its own ID on `/ui`; the old look stays until the owner drops it.
 - **Names.** A short base class, parts nested under it without `__`, variants as dash modifiers (`.card.-dark`), states from native attributes, ARIA or `data-state`. Search templates, styles and scripts before a rename.
 - **Reuse first.** Before new CSS: an existing component or modifier, inheritance, a token or component variable, a parent setting, a grouped selector, a helper ([DS7 CSS conventions](../../../node_modules/@ai.all/ds7/02-design-system/CSS-CONVENTIONS.md)).
 - **CSS.** Colours from tokens only, no `!important` (order, `@layer` or a modifier instead), no rules for classes no template uses (`npx ds7 css`).

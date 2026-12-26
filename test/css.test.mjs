@@ -121,3 +121,60 @@ test('css diff passes a refactor that keeps every rule and reports one that lose
   assert.equal(r.status, 1);
   assert.match(r.out, /- \.card \{ margin: 0 \}/);
 });
+
+test('css advises on a global class that also styles a part of another component', (t) => {
+  const dir = styled(t, { ui: '.words { padding: 2rem }\n.card { color: red }\n' });
+  put(
+    dir,
+    'app/components/ui/UiCard.vue',
+    '<template><div class="card words">x</div></template>\n',
+  );
+  const button = (style) =>
+    put(
+      dir,
+      'app/components/ui/UiPress.vue',
+      `<template><button class="press"><i class="words">x</i></button></template>\n<style scoped>\n${style}\n</style>\n`,
+    );
+  button('.press { color: red; > .words { margin: 0 } }');
+  const set = (collisions) =>
+    edit(dir, 'ds7.config.json', (s) => JSON.stringify({ ...JSON.parse(s), css: { collisions } }));
+  set(undefined);
+  assert.doesNotMatch(css(dir).out, /also style/, 'off unless the project asks');
+  set('warn');
+  const r = css(dir);
+  assert.equal(r.status, 0, r.out);
+  assert.match(
+    r.out,
+    /ui\.css:1 {2}\.words also styles the part \.words of app\/components\/ui\/UiPress\.vue/,
+  );
+  set('require');
+  assert.equal(css(dir).status, 1);
+  button('.press { color: red; &.-wide { margin: 0 } }');
+  assert.equal(css(dir).status, 0);
+});
+
+test('css compares the classes of the site with those of the packages in css.packages', (t) => {
+  const dir = styled(t, {
+    ui: '.cols { gap: 9rem }\n.tabs { color: red }\n.card { color: red }\n',
+  });
+  put(
+    dir,
+    'app/components/ui/UiCard.vue',
+    '<template><div class="card cols tabs">x</div></template>\n',
+  );
+  put(
+    dir,
+    'node_modules/some-kit/Tabs.vue',
+    '<template><div class="tabs"><p class="cols">x</p></div></template>\n<style>\n.tabs { margin: 0 }\n.tabs .cols { gap: 0 }\n</style>\n',
+  );
+  edit(dir, 'ds7.config.json', (s) =>
+    JSON.stringify({ ...JSON.parse(s), css: { collisions: 'warn', packages: ['some-kit'] } }),
+  );
+  assert.doesNotMatch(css(dir).out, /\.cols also/, 'no page uses the component');
+  put(dir, 'app/pages/tabs.vue', '<template><Tabs /></template>\n');
+  const { out } = css(dir);
+  assert.match(out, /\.cols also styles the part \.cols of Tabs\.vue \(some-kit\)/);
+  assert.doesNotMatch(out, /\.tabs also/, 'the theme may style a root of the package');
+  put(dir, 'app/components/ui/Tabs.vue', '<template><div class="tabs">x</div></template>\n');
+  assert.doesNotMatch(css(dir).out, /\.cols also/, 'the site has its own component of that name');
+});

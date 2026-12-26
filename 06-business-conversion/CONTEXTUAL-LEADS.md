@@ -43,3 +43,21 @@ After a calculation, offer a summary the visitor can keep: the inputs, the resul
 If the connection drops during a form submission, keep the data in `IndexedDB` (or `localStorage` for very small forms), show a neutral "saved, will be sent" message, and send it when the connection returns. A lead must not be lost because of a dropped connection.
 
 Remove stored leads after the server confirms receipt.
+
+---
+
+## 4. Words on buttons and links
+
+A button names the action and the situation in the words people search with. "Select", "Read more" and "Go" say nothing to a visitor, a screen reader or a search engine.
+
+| Instead of | Write |
+|---|---|
+| Select | Book the weekend plan |
+| Read more | How a home battery works |
+| Go | See prices for a 5 kW system |
+
+- A link to a page carries the name of that page.
+- Two links side by side never lead to one address: join the picture and the text in one link.
+- No promise of a result in a button ("Cut your bill in half").
+
+`ds7 audit seo` lists generic names and doubled links as advice (`seo.labels`, `seo.genericLabels` in `CONFIG.md`).

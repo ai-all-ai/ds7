@@ -35,7 +35,35 @@ The file `docs/BRAND.md` is created during `init` and replaces endless prompt ex
 
 ---
 
-## 3. Technology Independence
+### From a draft to a public site
+
+In a Nuxt project `npx ds7` writes a working `nuxt.config.ts` (or names the line to add to yours). Until the site has an address, every build is a draft that search engines may not index, also on a preview server. For the launch set `NUXT_PUBLIC_SITE_URL` in the deploy job or `seo.site` in `ds7.config.json`; the same build then opens the pages and writes `sitemap.xml` and `robots.txt` (`CONFIG.md`, section `nuxt`).
+
+---
+
+## 3. From a mockup to components
+
+A mockup gives the direction, not the final look. Take its ideas and the list of blocks, then build each block as a component with several looks on `/ui`, each with an ID, and let the owner choose by number (`02-design-system/BRANDBOOK-SANDBOX.md`, section 5). Structure and texts are the same in every look.
+
+While real data is missing, a review may use placeholder records. Mark them in the data and keep them out of the public build (`11-compliance/COMPLIANCE-RULES.md`, section 7.6).
+
+---
+
+## 4. How the work goes on a site
+
+The general order of work for a new project comes with AI.ALL 1.6.0 and later (`.ai/workflows/new-project.md`). On a site it means:
+
+- **Shared parts before pages:** tokens, then components finished on `/ui`, then sections, then pages that only put them together. A page never overrides the styles of a part.
+- **One list of pages** for the menu, the search, the breadcrumbs and the metadata: `04-seo-ai-optimization/SEO-CHECKLIST.md`, section 1.
+- **Pages as data:** services, cities or articles share one template; a new page is a new record with its texts in the locale file.
+- **One language first:** `05-internationalization/I18N-ARCHITECTURE.md`, section 2b.
+- **Unconfirmed facts** are placeholder records, which `npx ds7 audit demo` finds in a build: `11-compliance/COMPLIANCE-RULES.md`, section 7.6.
+- **Small checks before the build:** `npx ds7 check` reads tokens, class names, languages and the place of every file in seconds, `npx ds7 svg` the drawings. The build and `npx ds7 audit`, which also follows the links, come after them.
+- **Before a large change** `npx ds7 compare --save`, after it `npx ds7 compare`.
+
+---
+
+## 5. Technology Independence
 
 DS7 rules are designed to work across any web platform:
 - **Design Tokens:** Standard CSS custom properties (`var(--color-primary)`), usable in plain CSS, and in Tailwind CSS, UnoCSS, SCSS, LESS, CSS Modules or CSS-in-JS when a project uses them.

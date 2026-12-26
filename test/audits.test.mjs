@@ -7,7 +7,7 @@ import { site, cli, editPage, bare } from './helpers.mjs';
 test('audit runs all audits and passes on a good site', (t) => {
   const r = cli(site(t), ['audit']);
   assert.equal(r.status, 0, r.out);
-  for (const name of ['html', 'seo', 'a11y', 'perf', 'legal', 'licenses', 'marketing'])
+  for (const name of ['html', 'seo', 'a11y', 'perf', 'legal', 'licenses', 'marketing', 'demo'])
     assert.match(r.out, new RegExp(`ds7 audit ${name}`));
 });
 
@@ -17,7 +17,7 @@ test('audit fails when one audit fails and still runs the others', (t) => {
   );
   const r = cli(dir, ['audit']);
   assert.equal(r.status, 1);
-  for (const name of ['html', 'seo', 'a11y', 'perf', 'legal', 'licenses', 'marketing'])
+  for (const name of ['html', 'seo', 'a11y', 'perf', 'legal', 'licenses', 'marketing', 'demo'])
     assert.match(r.out, new RegExp(`ds7 audit ${name}`));
   assert.match(r.out, /audits? failed/);
 });
@@ -32,7 +32,10 @@ test('audit with a name runs only that audit', (t) => {
 test('audit rejects a name it does not know and lists the ones it has', (t) => {
   const r = cli(site(t), ['audit', 'nope']);
   assert.equal(r.status, 1);
-  assert.match(r.out, /Unknown audit: nope \(html, seo, a11y, perf, legal, licenses, marketing\)/);
+  assert.match(
+    r.out,
+    /Unknown audit: nope \(html, seo, a11y, perf, legal, licenses, marketing, demo\)/,
+  );
 });
 
 test('audit says what to run when there is no build', (t) => {

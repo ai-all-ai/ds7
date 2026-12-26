@@ -60,6 +60,7 @@ There is no closed dictionary of names, no limit on nesting depth and no rule th
 - **A part name describes only the part** and never repeats the root or its path: `.model-card > .body > .title`, not `.model-card-title`, `.product-card__title` or `.catalog-product-card-title`. The same short part name may appear in other components when it remains scoped under its owning part.
 - **Use the shortest clear name, not a fixed character limit.** Prefer semantic tags and native states over classes; add a part class only when the tag or attribute does not identify the styling target. Do not bake a page, ancestor or component hierarchy into a class name.
 - **Avoid part names that are also a root** elsewhere in the project or a utility of a tool the project uses (`icon`, `grid`, `block`, `step`): a nested rule would also hit that component.
+- **A detail placed inside other blocks gets a specific name**, never `words`, `text`, `title`, `cols` or another word a page would use for its own block. A global `.words { padding: 2rem }` also reaches the part `.press > .words` of a button. `ds7 css` compares the global classes of the site with the parts of its other components and of `@ai.all/ui` when `css.collisions` is on.
 
 Before and after:
 
@@ -401,8 +402,25 @@ Sidebar, Switcher, Frame, Reel and Imposter follow the same source when a projec
 }
 ```
 - For viewport queries in this profile, use the base scale and syntax in `TOKENS-SPEC.md` section 9. Container thresholds can differ. Run responsive checks around each threshold actually used, including fractional widths for exclusive bands; also check zoom and enlarged text.
+- **Parts of a page block start on the content grid**: 12 columns with `--grid-gutter` between them, inside the content container. Use `grid-column: span n` in a shared 12-column grid, or `var(--cols-n) minmax(0, 1fr)`. Do not divide a block with unequal `fr` (`4fr 8fr`) or its own gap: the border lands near a column, not on it, and the verticals of neighbouring blocks jump.
+
+```css
+/* before: the second part starts next to a column line */
+.intro { display: grid; grid-template-columns: 4fr 8fr; gap: 3rem; }
+
+/* after: it starts on the line of column 5 */
+.intro { display: grid; grid-template-columns: var(--cols-4) minmax(0, 1fr); column-gap: var(--grid-gutter); }
+```
+
+  `--cols-2` to `--cols-8` are the width of n columns (`TOKENS-SPEC.md`, section 2). Only backgrounds and photos run the full width of the window: a large heading over them still starts where the text under it starts. Equal cards in a row and the inside of a card are free. `ds7 grid` measures this in a browser.
+- **The grid overlay follows the content container.** `ds7 grid` looks for it itself. `UiDevTools` (Alt+G) of `@ai.all/ui` 1.3.0 and earlier takes `<main>`. When either one takes the wrong box, put `data-dev-grid` on the element whose content box is the grid, for example the header row in the layout.
+- **Texts of different size in one row share a baseline:** `align-items: baseline` for a label, a number and a link side by side. `center` is for an icon next to text.
 - Prefer intrinsic layout (`auto-fit`, `minmax()`, `clamp()`, `flex-wrap`) over a breakpoint per component.
 - Motion reads duration tokens, which `prefers-reduced-motion: reduce` sets to `0s` in the theme (`TOKENS-SPEC.md`), so no component needs its own media query.
+- **Text effects on hover never move the layout.** The width of the button or link stays the same during the effect (reserve it, or draw the moving letters in an `aria-hidden` layer over the real text), a screen reader gets the real text once, and with reduced motion there is no effect. Variants are modifiers; a new one does not replace the old one.
+- **What changes by itself can be stopped** (WCAG 2.2.2): previous, next and pause next to it, waiting while the pointer or focus is inside or the tab is hidden, stopped by a manual choice, not started with reduced motion.
+- **Content that changes does not move the page.** A slider, tabs, a rotating quote or a counter keep one height for all their states: put the states in one grid cell (`display: grid`; every state `grid-area: 1 / 1`; the hidden ones `visibility: hidden` and `inert`), so the tallest one sets the height. A picture has its `width` and `height`, an embed its `aspect-ratio`. An answer that opens on a click may push what is below it.
+- **Nothing is cut or stretched by accident.** Decoration fits whole, fades out through a mask, or clearly covers the edge of its block. A caption is never clipped: it sits outside the `overflow: clip` box and its field grows with the text. Shapes such as a clip, a stamp or a torn edge keep their proportions at every width.
 
 ---
 
@@ -420,8 +438,9 @@ Nothing here forces a project to migrate. A project on BEM, Tailwind or another 
 
 ## 13. Checks
 
-- `ds7 guard` and `ds7 check`: appended modifier words (`card-big`), `is-*` state classes as set in `guard.stateClasses`, atoms that use upper layers, page style budgets, raw colours.
-- `ds7 css`: dead classes and orphan stylesheets; as advice, repeated selectors, identical declaration blocks and `!important`.
+- `ds7 guard` and `ds7 check`: appended modifier words (`card-big`), `is-*` state classes as set in `guard.stateClasses`, atoms that use upper layers, page style budgets, raw colours, and a `border-radius` without a token when `guard.radius` is on.
+- `ds7 css`: dead classes and orphan stylesheets; as advice, repeated selectors, identical declaration blocks, `!important` and global classes that also style a part of another component.
+- `ds7 grid`: parts of a block that start off the column lines, in a browser at 1440 and 1920 px, as advice.
 - `npx @ai.all/ui check`: BEM names, appended modifiers and `!important` in ui components.
 - The rest (semantics, inheritance, reuse) is review.
 

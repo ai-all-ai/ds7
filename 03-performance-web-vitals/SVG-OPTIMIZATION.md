@@ -1,6 +1,6 @@
 # SVG optimization and normalization (S.C.A.L.E.)
 
-> **Status:** `TARGET` standard with a baseline implementation in `@ai.all/ds7`. `ds7 svg` provides safe SVGO profiles, metadata preservation, responsive variants, backups and opt-in pixel verification. Advanced normalization and geometry transforms remain target work for `@ai.all/ui` (`MEDIA-SVG-01` in [Technology profiles](../01-architecture/TECHNOLOGY-PROFILES.md)).
+> **Status:** `TARGET` standard with a baseline implementation in `@ai.all/ds7`. `ds7 svg` provides safe SVGO profiles, metadata preservation, responsive variants, backups and opt-in pixel verification. Advanced normalization and geometry transforms remain target work for `ds7 svg` (`MEDIA-SVG-01` in [Technology profiles](../01-architecture/TECHNOLOGY-PROFILES.md)).
 
 **S.C.A.L.E.** (*Semantic Coordinate Alignment & Layout Engine*) is the single canonical DS7 reference for SVG optimization, coordinate normalization, security, and verification. Other documents and packages link here instead of copying these tables.
 
@@ -9,7 +9,8 @@
 | Concern | Owner | Role |
 | --- | --- | --- |
 | Standards, profiles, normalization math, verification gates, agent skill | **DS7** (`@ai.all/ds7`) | This file and the rules routed from `ALL.md`. |
-| Source SVG optimization, geometry transforms, visual diffing | **UI** (`@ai.all/ui`) | Target home inside the Source Gallery (`MEDIA-OPTIMIZE-01` / `MEDIA-SVG-01`), using `svgo` as an optional peer. |
+| Optimization of the SVG files in `public/`, geometry transforms, visual diffing | **DS7** (`@ai.all/ds7`) | `ds7 svg` and `ds7 media` (`MEDIA-SVG-01`), using `svgo` as an optional peer. |
+| Browsing source files during development | **UI** (`@ai.all/ui`) | The Source Gallery (`MEDIA-OPTIMIZE-01`). It does not optimize SVG for the build. |
 | Compression sidecars (`.gz`, `.br`), hashes, manifest, size budgets | **DS** (`@ai.all/ds`) | Static build delivery only. DS does **not** run a second SVG optimizer. |
 | Agent routing | **AI.ALL** (`@ai.all/aiall`) | Delivers this guide through the `ds7` pack. |
 
@@ -23,7 +24,7 @@
 | Metadata cleanup | Remove editor-specific metadata | Keep required rights, licence and C2PA metadata (`ASSETS-PIPELINE.md` §5) |
 | Attribute cleanup | Remove empty and redundant attributes | Check inheritance and external CSS selectors |
 | CSS minification | Shorten CSS, colours and numbers | Preserve cascade and public contracts |
-| ID cleanup | Shorten internal IDs | Preserve public IDs, ARIA targets, references and inline SVG uniqueness |
+| ID cleanup | Shorten internal IDs | Not done by `ds7 svg`: every file would get `a`, `b`, and two SVGs inlined on one page would share gradients and clip paths. Only for files used through `<img>` |
 | Defs cleanup | Remove unused definitions | Verify masks, filters, gradients and `use` references |
 | Group collapsing | Remove redundant `<g>` wrappers | Preserve `opacity`, CSS hooks, clipping and paint order |
 | Path minification | Implicit commands, `H`/`V`, `S`/`T`, compact separators | Preserve exact geometry |
@@ -106,6 +107,7 @@ Verify plugin names and options against the installed SVGO version ([svgo.dev/do
 - Separate `designGrid`, `viewBox`, `intrinsicSize` and `displayRole`.
 - `24×24` is a suggested UI design grid, not a mandatory internal coordinate system. `16`, `20`, `32`, `48`, `96` and custom grids are all valid.
 - Preserve aspect ratio, standalone file `width`/`height` and `viewBox`. Logos keep their own aspect ratio.
+- Write `width` and `height` into every file that is shown by an `<img>`: with a `viewBox` alone it has no size of its own and shrinks to nothing or fills its block. `ds7 svg` lists such files (`svg.size`).
 - Measure both geometry bounds and painted bounds (including `stroke`, `transform`, `clip-path`, `mask` and `filter`).
 - For a square canvas `N` with padding `p`: `s = min((N - 2p) / w, (N - 2p) / h)`, `tx = (N - s * w) / 2 - s * x`, `ty = (N - s * h) / 2 - s * y`.
 - Treat optical centering, visual weight, stroke width and minimum legibility as family-level decisions; do not force equal area across icons.

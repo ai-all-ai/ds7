@@ -136,3 +136,45 @@ test('guard takes the page style limit from guard.pageStyleLines', (t) => {
   guardSettings(dir, { pageStyleLines: false });
   assert.equal(guard(dir).status, 0);
 });
+
+test('guard.radius "warn" advises on a corner value without a token and accepts 0 and tokens', (t) => {
+  const dir = project(t);
+  const vue = (value) =>
+    put(
+      dir,
+      'app/components/ui/UiDot.vue',
+      `<template><i class="dot">x</i></template>\n<style>\n.dot { border-radius: ${value} }\n</style>\n`,
+    );
+  vue('50%');
+  guardSettings(dir, {});
+  assert.doesNotMatch(guard(dir).out, /without a token/, 'off unless the project asks');
+  guardSettings(dir, { radius: 'warn' });
+  const r = guard(dir);
+  assert.equal(r.status, 0, r.out);
+  assert.match(r.out, /border-radius: 50% without a token in app\/components\/ui\/UiDot\.vue/);
+  for (const fine of [
+    '0',
+    '26% 0 0 26% / 50% 0 0 50%',
+    'inherit',
+    'var(--radius-md)',
+    'calc(var(--radius-md) - 1px)',
+  ]) {
+    vue(fine);
+    assert.doesNotMatch(guard(dir).out, /without a token/, fine);
+  }
+});
+
+test('guard.radius "deny" fails on such a corner and false says nothing', (t) => {
+  const dir = project(t);
+  put(
+    dir,
+    'app/components/ui/UiDot.vue',
+    '<template><i class="dot">x</i></template>\n<style>\n.dot { border-top-left-radius: 9px }\n</style>\n',
+  );
+  const set = (radius) =>
+    edit(dir, 'ds7.config.json', (s) => JSON.stringify({ ...JSON.parse(s), guard: { radius } }));
+  set('deny');
+  assert.equal(guard(dir).status, 1);
+  set(false);
+  assert.doesNotMatch(guard(dir).out, /without a token/);
+});

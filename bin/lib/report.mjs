@@ -30,7 +30,16 @@ function readBaseline() {
 
 // command: the name stored in the baseline ("layout", "seo", ...); cli: how the user runs it ("layout", "audit seo");
 // summary(n): the first line of the text output for n new problems; show(fresh): prints the details of the new findings.
-export function conclude({ command, cli = command, summary, findings, show, notes = [] }) {
+// advice: true for a check that only advises: its findings are listed and never fail the command.
+export function conclude({
+  command,
+  cli = command,
+  summary,
+  findings,
+  show,
+  notes = [],
+  advice = false,
+}) {
   const base = readBaseline();
   if (wants.update) {
     const data = base.data ?? {
@@ -49,7 +58,7 @@ export function conclude({ command, cli = command, summary, findings, show, note
   for (const f of findings) (known.has(keyOf(f)) ? accepted : fresh).push(f);
   const present = new Set(findings.map(keyOf));
   const fixed = [...known].filter((k) => !present.has(k));
-  const code = fresh.length ? 1 : 0;
+  const code = fresh.length && !advice ? 1 : 0;
 
   if (wants.json) {
     console.log(
@@ -58,6 +67,7 @@ export function conclude({ command, cli = command, summary, findings, show, note
           command,
           summary: summary(fresh.length),
           problems: fresh.length,
+          ...(advice ? { advice: true } : {}),
           known: accepted.length,
           fixed: fixed.length,
           findings: [

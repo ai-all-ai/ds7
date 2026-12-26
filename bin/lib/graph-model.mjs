@@ -1,7 +1,8 @@
 // Reads the project once and builds the dependency model that site-graph.mjs renders and queries and layout-check.mjs uses for import rules.
 // Nuxt auto-imports components (folder-prefixed name), composables and utils, so most dependencies are not written as imports: they are found by tag name and by exported name.
 import path from 'node:path';
-import { read, componentName, kebabToPascal } from './project.mjs';
+import { loadConfig } from './config.mjs';
+import { read, componentName, kebabToPascal, usesPathPrefix } from './project.mjs';
 
 export const kindOf = (f) => {
   if (f === 'app/app.vue') return 'app';
@@ -62,18 +63,24 @@ const classesOf = (css) =>
   );
 
 export function buildGraph(files) {
+  const setting = loadConfig().graph.pathPrefix;
+  const pathPrefix = setting === 'auto' ? usesPathPrefix() : setting;
   const fileSet = new Set(files);
   const nodes = new Map();
   for (const f of files) {
     const kind = kindOf(f);
     if (!kind) continue;
     const node = { id: f, kind, uses: new Set(), i18n: new Set(), css: [], rootClass: null };
-    if (kind === 'component') node.name = componentName(f);
+    if (kind === 'component') node.name = componentName(f, pathPrefix);
     if (kind === 'page') node.route = routeOf(f);
     nodes.set(f, node);
   }
   const byKind = (k) => [...nodes.values()].filter((n) => n.kind === k);
   const componentByName = new Map(byKind('component').map((n) => [n.name, n]));
+  // a project with several component folders can use both forms: the prefixed name still finds its file
+  if (!pathPrefix)
+    for (const n of byKind('component'))
+      if (!componentByName.has(componentName(n.id))) componentByName.set(componentName(n.id), n);
   // auto-imported functions of composables and utils
   const autoNames = [];
   for (const n of [...byKind('composable'), ...byKind('util')])

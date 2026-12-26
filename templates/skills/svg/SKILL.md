@@ -14,7 +14,7 @@ Trigger: adding, editing, normalizing, optimizing or reviewing an `.svg` file, a
 1. Keep the original untouched (backup or staging) and identify the role (`brand`, UI icon, illustration, inline decorative).
 2. Add or update the asset's row in the project's asset licence register (source, author, licence, credit, AI status; see `ASSETS-PIPELINE.md`, section 5). Preserve rights and C2PA metadata on files that require them.
 3. For untrusted SVGs, sanitize first (`DOMPurify` or equivalent) and block external entities, scripts and active content. SVGO is not a sanitizer.
-4. Preserve `viewBox`, aspect ratio, public IDs, ARIA targets (`title`, `aria-*`), CSS hooks and `currentColor`. Do not enable `removeViewBox` or `removeDimensions` without verifying the display contract.
+4. Preserve `viewBox`, aspect ratio, public IDs, ARIA targets (`title`, `aria-*`), CSS hooks, hidden steps that a script shows, and `currentColor`. When SVGs are inlined on one page, their ids differ between files. Do not enable `removeViewBox` or `removeDimensions` without verifying the display contract.
 5. Choose one profile from `SVG-OPTIMIZATION.md` section 5 (`lossless`, `balanced`, `aggressive`, `network`, `performance` or `brand`); default to `lossless` or `brand` for logos.
 6. Run optimization through SVGO (or the target UI Source Gallery when available). Compare raw, GZIP and Brotli sizes, plus node/segment counts.
 7. Verify rendering at target sizes, DPR 1/2/3, light and dark backgrounds; keep the original if quality drops or there is no meaningful saving.

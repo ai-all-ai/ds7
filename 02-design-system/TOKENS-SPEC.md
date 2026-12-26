@@ -53,6 +53,8 @@ Format for tools that need it: the [W3C Design Tokens Format Module (2025.10)](h
 
 Components read the role tokens (`--color-surface`, `--color-ink`, `--color-line`, `--color-accent`) where a role exists, and palette tokens only for brand surfaces. A role that refers to another token is declared on `:root, [data-theme]` in the theme, so that a nested theme recomputes it (section 7).
 
+**Few colours, few borders.** One palette per site; a new shade is a mix of colours it already has (`color-mix(in oklab, var(--color-ink) 12%, var(--color-paper))`), not a new hue. Blocks are held by the grid and by space, not by frames, and neighbouring blocks differ in composition, not in colour.
+
 **Contrast rule.** `--color-sun` is never used for text. It is a fill (buttons), a badge background, or a marker (`box-shadow: inset 0 -0.3em 0 var(--color-sun)`).
 
 **Measure, do not estimate.** When a palette changes, check the contrast of every text and border pair with a tool, and record the result in the brandbook.
@@ -80,8 +82,13 @@ Components read the role tokens (`--color-surface`, `--color-ink`, `--color-line
   /* page grid */
   --content-width: 78rem;               /* 1248 px */
   --page-gutter: clamp(1rem, 3.5vw, 2rem);
+  --grid-gutter: var(--space-4);        /* between the 12 columns */
+  /* the width of n of the 12 columns, for grid-template-columns of a block that fills the container */
+  --cols-4: calc((100% - 11 * var(--grid-gutter)) * 4 / 12 + 3 * var(--grid-gutter));
 }
 ```
+
+`--cols-2` to `--cols-8` follow the same formula: `* n / 12` and `(n - 1) * var(--grid-gutter)`. A project whose UI kit does not define them yet adds the ones it needs to `theme.css`.
 
 ---
 
@@ -122,13 +129,17 @@ Use these three. Do not write ad-hoc `box-shadow` values in components.
 
 ```css
 :root {
-  --radius-sm: 0.375rem;  /* 6 px — badges, chips */
-  --radius-md: 0.75rem;   /* 12 px — cards, inputs */
-  --radius-lg: 1.25rem;   /* 20 px — large section panels */
-  --radius-full: 9999px;  /* pills, round buttons */
+  --radius-base: 4px;     /* the one number a project changes */
+  --radius-full: max(var(--radius-base), (var(--radius-base) - 2px) * 9999); /* pills; follows a base of 2 px or less */
+  --radius-sm: var(--radius-base);                                  /* badges, chips */
+  --radius-md: min(2 * var(--radius-base), var(--radius-full));     /* cards, inputs */
+  --radius-lg: min(4 * var(--radius-base), var(--radius-full));     /* large section panels */
+  --radius-round: 9999px; /* round by meaning: the switch, a radio button */
   --border-w: 1px;        /* default border width */
 }
 ```
+
+**One number for the whole site.** `--radius-base` changes every corner, pills and round buttons included: `0px` makes the site square, `1px` gives every corner 1 px, `4px` and more bring the pills back. Write `0px`, not `0`: inside `calc()`, `min()` and `max()` a plain 0 is not a length. A component never writes a corner as a number; a shape that must stay round reads `--radius-round`. `ds7 guard` lists corners without a token when `guard.radius` is on.
 
 ---
 

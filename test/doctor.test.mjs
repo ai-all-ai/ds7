@@ -187,3 +187,27 @@ test('doctor knows the delivery key and lists it when it is off', (t) => {
   assert.ok(!rows.some((r) => /keys no command reads/.test(r.text)));
   assert.match(rows.find((r) => r.name === 'switches').text, /ds7 delivery/);
 });
+
+test('doctor reminds about an empty list of recurring rules and counts the written ones', (t) => {
+  const dir = project(t);
+  assert.match(doctor(dir).out, /RECURRING-RULES\.md is empty/);
+  edit(dir, 'ds7/local/RECURRING-RULES.md', (s) => `${s}| 2026-12-26 | One corner value |\n`);
+  assert.match(doctor(dir).out, /1 recurring rule\(s\)/);
+  edit(dir, 'ds7.config.json', (s) =>
+    JSON.stringify({ ...JSON.parse(s), doctor: { recurringRules: false } }),
+  );
+  assert.doesNotMatch(doctor(dir).out, /recurring rule|RECURRING-RULES/);
+});
+
+test('doctor lists what the project does itself and ds7 does too', (t) => {
+  const dir = project(t);
+  assert.equal(row(dir, 'duplicates'), undefined);
+  put(dir, 'tools/seo-check.mjs', '');
+  put(dir, 'server/routes/sitemap.xml.ts', '');
+  assert.match(row(dir, 'duplicates').text, /tools\/seo-check\.mjs \(ds7 audit seo\)/);
+  assert.match(row(dir, 'own code').text, /sitemap\.xml\.ts/);
+  edit(dir, 'ds7.config.json', (s) =>
+    JSON.stringify({ ...JSON.parse(s), doctor: { duplicates: false } }),
+  );
+  assert.equal(row(dir, 'duplicates'), undefined);
+});

@@ -145,6 +145,8 @@ test('a11y reports a stylesheet without a prefers-reduced-motion rule', (t) => {
   const dir = site(t, (d) =>
     edit(d, '.output/public/_nuxt/entry.css', () => 'a:focus-visible{outline:2px solid #000}'),
   );
+  assert.doesNotMatch(run(dir).out, /reduced-motion/, 'nothing moves');
+  edit(dir, '.output/public/_nuxt/entry.css', (s) => `${s}a{transition:color .2s}`);
   assert.match(run(dir).out, /reduced-motion \(WCAG 2\.3\.3\)/);
 });
 

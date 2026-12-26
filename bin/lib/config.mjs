@@ -43,7 +43,11 @@ const DEFAULT_RULES = [
   { path: 'app/domain/**', what: 'Pure business maths, no Vue imports' },
   { path: 'app/data/**', what: 'Business data and schemas' },
   { path: 'app/assets/css/*.css', what: 'Stylesheets: main.css imports theme, base, components' },
-  { path: 'i18n/locales/*', what: 'Locale hub: one file per language, same keys' },
+  {
+    path: 'i18n/locales/**',
+    what: 'Locale hub: one file per language, or a folder with files by topic; same keys',
+  },
+  { path: '.ds7/**', what: 'Local state of ds7: SVG backups, the remembered build' },
   { path: 'server/**', what: 'Server routes, API and middleware' },
   { path: 'public/**', what: 'Static assets served as they are' },
   { path: '{tools,scripts}/**', what: 'Project scripts behind npm scripts' },
@@ -114,6 +118,64 @@ const DEFAULT_STOPWORDS = [
   'uma',
   'com',
 ];
+// Link and button names that say nothing about where they lead (seo.genericLabels replaces the list). Compared as the whole name, in any case.
+const DEFAULT_GENERIC_LABELS = [
+  // en
+  'more',
+  'read more',
+  'learn more',
+  'see more',
+  'view more',
+  'details',
+  'click here',
+  'here',
+  'go',
+  'select',
+  'choose',
+  // es
+  'más',
+  'leer más',
+  'saber más',
+  'ver más',
+  'más información',
+  'detalles',
+  'haz clic aquí',
+  'aquí',
+  'ir',
+  'elegir',
+  'seleccionar',
+  // ru
+  'подробнее',
+  'ещё',
+  'читать далее',
+  'узнать больше',
+  'перейти',
+  'выбрать',
+  'здесь',
+  // uk
+  'детальніше',
+  'докладніше',
+  'читати далі',
+  'дізнатися більше',
+  'перейти',
+  'обрати',
+  'тут',
+  // de, fr, it, pt, pl
+  'mehr',
+  'mehr erfahren',
+  'weiterlesen',
+  'hier',
+  'en savoir plus',
+  'lire la suite',
+  'voir plus',
+  'ici',
+  'scopri di più',
+  'leggi di più',
+  'saiba mais',
+  'ler mais',
+  'więcej',
+  'czytaj więcej',
+];
 // The social preview image: wide enough, landscape between 16:10 and 2:1 (1.91:1 and 16:9 both pass), small enough for the chat apps that refuse large previews
 const DEFAULT_SOCIAL_IMAGE = { minWidth: 1200, minRatio: 1.6, maxRatio: 2.1, maxKB: 300 };
 const DEFAULT_REQUIRED = [
@@ -151,6 +213,22 @@ export function loadConfig(root = process.cwd()) {
       llms: user.seo?.llms ?? false,
       lastmod: user.seo?.lastmod === false ? 'off' : (user.seo?.lastmod ?? 'warn'),
       socialImage: { ...DEFAULT_SOCIAL_IMAGE, ...(user.seo?.socialImage ?? {}) },
+      labels: user.seo?.labels === false ? 'off' : (user.seo?.labels ?? 'warn'),
+      genericLabels: user.seo?.genericLabels ?? DEFAULT_GENERIC_LABELS,
+    },
+    // nuxt: what the Nuxt module @ai.all/ds7/nuxt does in a build. draft: "auto" closes the site to search engines while it has no
+    // address, true always, false never. internal: "dev" leaves the pages of seo.internal out of the build, "keep" builds them
+    nuxt: {
+      off: user.nuxt === false,
+      draft: user.nuxt?.draft ?? 'auto',
+      sitemap: user.nuxt?.sitemap ?? true,
+      robots: user.nuxt?.robots ?? true,
+      internal: user.nuxt?.internal === false ? 'keep' : (user.nuxt?.internal ?? 'dev'),
+      composables: user.nuxt?.composables !== false,
+      skipComposables: Array.isArray(user.nuxt?.composables?.skip)
+        ? user.nuxt.composables.skip
+        : [],
+      freshTexts: user.nuxt?.freshTexts ?? true,
     },
     a11y: {
       css: user.a11y?.css ?? 'app/assets/css',
@@ -166,6 +244,9 @@ export function loadConfig(root = process.cwd()) {
       budgets: { ...DEFAULT_BUDGETS, ...(user.perf?.budgets ?? {}) },
       precompressed:
         user.perf?.precompressed === false ? 'off' : (user.perf?.precompressed ?? 'warn'),
+      // advice: background pictures that load together with the first photo (KB in all), rules that arrive twice (KB); false: none
+      backgroundKB: user.perf?.backgroundKB ?? 100,
+      doubleStylesKB: user.perf?.doubleStylesKB ?? 10,
     },
     // ds7 delivery: what the live server must do. compression "br" wants Brotli or Zstandard, "gzip" any compression,
     // "off" skips the check; cache and notFound false skip those checks; delivery: false turns the command off
@@ -194,6 +275,9 @@ export function loadConfig(root = process.cwd()) {
       dead: user.css?.dead ?? true,
       repeats: user.css?.repeats ?? 'warn',
       important: user.css?.important ?? 'warn',
+      // a global class that also styles a part of the same name in another component; "require" fails, "off" (or false) hides it
+      collisions: user.css?.collisions || 'off',
+      packages: user.css?.packages ?? ['@ai.all/ui'],
       allow: user.css?.allow ?? [],
     },
     // unused: false turns `ds7 unused` off; each kind can be switched off; ignore holds globs of files never reported
@@ -227,6 +311,63 @@ export function loadConfig(root = process.cwd()) {
       widths: user.console?.widths ?? [1440, 390],
       warnings: user.console?.warnings ?? true,
       allow: user.console?.allow ?? [],
+      // links, buttons and fields past the edge of the screen, and pages wider than it: "warn" lists, "require" fails
+      offscreen: user.console?.offscreen === false ? 'off' : (user.console?.offscreen ?? 'warn'),
+      offscreenSkip: user.console?.offscreenSkip ?? [],
+    },
+    // grid: false turns `ds7 grid` off; mode "warn" prints advice, "require" fails. gutter: a custom property or a length
+    grid: {
+      off: user.grid === false,
+      mode: user.grid?.mode ?? 'warn',
+      columns: user.grid?.columns ?? 12,
+      gutter: user.grid?.gutter ?? '--grid-gutter',
+      widths: user.grid?.widths ?? [1440, 1920],
+      container: user.grid?.container ?? '[data-dev-grid]',
+      tolerance: user.grid?.tolerance ?? 1.5,
+      skip: user.grid?.skip ?? [],
+    },
+    // compare: false turns `ds7 compare` off; mode "warn" prints advice, "require" fails; allow: losses that are meant
+    compare: {
+      off: user.compare === false,
+      mode: user.compare?.mode ?? 'warn',
+      kinds: user.compare?.kinds ?? [
+        'page',
+        'heading',
+        'label',
+        'caption',
+        'text',
+        'link',
+        'image',
+      ],
+      allow: user.compare?.allow ?? [],
+    },
+    // demo: placeholder records that must not reach the public build (`ds7 audit demo`)
+    demo: {
+      off: user.demo === false,
+      mode: user.demo?.mode ?? 'warn',
+      markers: user.demo?.markers ?? { demo: true, real: false },
+      attribute: user.demo?.attribute ?? 'data-demo',
+    },
+    // i18n: the locales being written (ignore) and what to do with a link to one of them in the build (switcher)
+    i18n: {
+      ignore: user.i18n?.ignore ?? [],
+      switcher: user.i18n?.switcher === false ? 'off' : (user.i18n?.switcher ?? 'warn'),
+    },
+    // doctor.recurringRules: false hides the reminder about an empty ds7/local/RECURRING-RULES.md
+    // doctor.duplicates: false hides the list of local scripts and functions that ds7 has too
+    doctor: {
+      recurringRules: user.doctor?.recurringRules ?? true,
+      duplicates: user.doctor?.duplicates ?? true,
+    },
+    // pdf: pages of the build printed to PDF files, { "/menu": "files/menu.pdf" }; the file is relative to publicDir
+    pdf: {
+      off: user.pdf === false,
+      pages: user.pdf?.pages ?? {},
+      publicDir: user.pdf?.publicDir ?? 'public',
+      format: user.pdf?.format ?? 'A4',
+      margin: user.pdf?.margin ?? '14mm',
+      background: user.pdf?.background ?? true,
+      record: user.pdf?.record ?? 'app/data/pdf.json',
     },
     // icons: false turns `ds7 icons` off; errorPages: false skips the error page checks
     icons: {
@@ -246,6 +387,8 @@ export function loadConfig(root = process.cwd()) {
         user.images?.manifest === false
           ? null
           : (user.images?.manifest ?? 'app/data/image-variants.json'),
+      // a TypeScript file with every picture by name: address, size and srcset; null: none
+      names: user.images?.names || null,
       optimize: {
         quality: 75,
         alphaQuality: 90,
@@ -273,9 +416,14 @@ export function loadConfig(root = process.cwd()) {
       widths: user.svg?.widths ?? [],
       manifest:
         user.svg?.manifest === false ? null : (user.svg?.manifest ?? 'app/data/svg-variants.json'),
+      size: user.svg?.size ?? 'warn',
     },
     // graph.check: "auto" runs the project's own graph:check script when it has one that is not ds7's, else the built-in check; "ds7" always the built-in one; false skips it
-    graph: { check: user.graph?.check === false ? 'off' : (user.graph?.check ?? 'auto') },
+    // graph.pathPrefix: "auto" reads nuxt.config (components with pathPrefix: false are used by file name alone); true or false decides it
+    graph: {
+      check: user.graph?.check === false ? 'off' : (user.graph?.check ?? 'auto'),
+      pathPrefix: user.graph?.pathPrefix ?? 'auto',
+    },
     pwa: {
       off: user.pwa === false,
       cacheName: user.pwa?.cacheName ?? 'ds7-pwa',
@@ -387,12 +535,18 @@ export function internalRoutes(cfg) {
   };
 }
 
-// The site URL for the commands that need one: --site, then ds7.config.json (seo.site), then runtimeConfig.public.siteUrl in nuxt.config.ts.
-export function siteUrl(cfg, flag, root = process.cwd()) {
+// The site URL for the commands that need one: --site, NUXT_PUBLIC_SITE_URL, then ds7.config.json (seo.site), then runtimeConfig.public.siteUrl in
+// nuxt.config.ts, then (out) the sitemap line of the build's robots.txt: the address may have been given to the build only.
+export function siteUrl(cfg, flag, root = process.cwd(), out = null) {
   if (flag) return flag.replace(/\/$/, '');
+  if (process.env.NUXT_PUBLIC_SITE_URL) return process.env.NUXT_PUBLIC_SITE_URL.replace(/\/$/, '');
   if (cfg.seo.site) return cfg.seo.site.replace(/\/$/, '');
   const nuxt = path.join(root, 'nuxt.config.ts');
   const m =
     fs.existsSync(nuxt) && fs.readFileSync(nuxt, 'utf8').match(/siteUrl:\s*['"]([^'"]+)['"]/);
-  return m ? m[1].replace(/\/$/, '') : '';
+  if (m) return m[1].replace(/\/$/, '');
+  const robots = out && path.join(out, 'robots.txt');
+  return robots && fs.existsSync(robots)
+    ? (/^sitemap:\s*(https?:\/\/\S+?)\/[^/\s]*$/im.exec(fs.readFileSync(robots, 'utf8'))?.[1] ?? '')
+    : '';
 }

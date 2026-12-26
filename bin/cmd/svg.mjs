@@ -39,10 +39,24 @@ const widths = widthArg
       .map(Number)
       .filter((width) => width > 0)
   : (cfg.svg.widths ?? []);
-const responsiveVariant = /-(\d{2,4})\.svg$/i;
-const files = walk(dir).filter(
-  (file) => file.toLowerCase().endsWith('.svg') && !responsiveVariant.test(file),
-);
+const readJson = (file) => {
+  try {
+    return JSON.parse(fs.readFileSync(file, 'utf8'));
+  } catch {
+    return {};
+  }
+};
+const sourceKey = (file) => '/' + path.relative(cfg.svg.dir, file).replace(/\\/g, '/');
+const recordedWidths = cfg.svg.manifest ? readJson(path.resolve(cfg.svg.manifest)) : {};
+// icon-400.svg is a variant that ds7 wrote only when icon.svg is there and has that width; lesson-10.svg is a source
+const isVariant = (file) => {
+  const [, stem, width] = file.match(/^(.+)-(\d+)\.svg$/i) ?? [];
+  if (!stem) return false;
+  const source = `${stem}.svg`;
+  const known = [...widths, ...[].concat(recordedWidths[sourceKey(source)] ?? [])];
+  return known.includes(Number(width)) && fs.existsSync(source);
+};
+const files = walk(dir).filter((file) => file.toLowerCase().endsWith('.svg') && !isVariant(file));
 const profilePlugins = {
   lossless: { floatPrecision: 6, multipass: true },
   balanced: { floatPrecision: 3, multipass: true },
@@ -57,6 +71,43 @@ if (!profilePlugins[profile]) {
   );
   process.exit(1);
 }
+
+// What a page can reach from outside the file stays: two diagrams inlined on one page must not get the same ids,
+// a script shows a hidden step or adds a class, and ARIA points at ids. SVGO sees one file and calls all of it unused.
+const preset = (text) => {
+  const overrides = {
+    cleanupIds: false,
+    removeHiddenElems: false,
+    removeEmptyContainers: false,
+    removeEmptyText: false,
+    inlineStyles: false,
+    minifyStyles: { usage: false },
+    removeUnknownsAndDefaults: { keepRoleAttr: true },
+    // a scale baked into a stroked path widens the stroke but not the dashes it inherits
+    convertPathData: { applyTransformsStroked: false },
+  };
+  // selectors such as `.step rect` need the same elements in the same places
+  if (/<style\b|\sclass\s*=/i.test(text))
+    Object.assign(overrides, {
+      collapseGroups: false,
+      convertShapeToPath: false,
+      mergePaths: false,
+    });
+  return { name: 'preset-default', params: { overrides } };
+};
+
+// decimals are worth more in a small viewBox: three of them in a drawing 1 unit wide move its lines
+const precisionFor = (text, base) => {
+  const box = text.match(/<svg\b[^>]*?\sviewBox\s*=\s*["']([^"']+)["']/i)?.[1];
+  const size = Math.max(
+    ...(box ?? '')
+      .trim()
+      .split(/[\s,]+/)
+      .slice(2)
+      .map(Number),
+  );
+  return size > 0 && size < 16 ? Math.min(8, base + Math.ceil(Math.log10(16 / size))) : base;
+};
 
 const findings = [];
 const unsafeFindings = [];
@@ -95,10 +146,7 @@ const preserveRights = (before, result) => {
 
 // adds one entry to a JSON file, which is created when it is missing or unreadable
 const recordIn = (file, key, value) => {
-  let json = {};
-  try {
-    json = JSON.parse(fs.readFileSync(file, 'utf8'));
-  } catch {}
+  const json = readJson(file);
   json[key] = value;
   fs.mkdirSync(path.dirname(file), { recursive: true });
   fs.writeFileSync(file, `${JSON.stringify(json, null, 2)}\n`);
@@ -171,9 +219,18 @@ const visualProof = async (before, after) => {
   };
 };
 
+const sizeless = [];
 for (const file of files) {
   const before = fs.readFileSync(file, 'utf8');
   const rel = path.relative(process.cwd(), file).replace(/\\/g, '/');
+  const open = before.match(/<svg\b[^>]*>/i)?.[0] ?? '';
+  // a sprite is never shown by itself
+  if (
+    open &&
+    !/<symbol\b/i.test(before) &&
+    !(/\swidth\s*=/i.test(open) && /\sheight\s*=/i.test(open))
+  )
+    sizeless.push(rel);
   let unsafe = false;
   if (/<!DOCTYPE|<!ENTITY/i.test(before)) {
     const finding = {
@@ -201,9 +258,9 @@ for (const file of files) {
   try {
     result = mod.optimize(before, {
       multipass: profilePlugins[profile].multipass,
-      floatPrecision: profilePlugins[profile].floatPrecision,
+      floatPrecision: precisionFor(before, profilePlugins[profile].floatPrecision),
       // the preset keeps viewBox, width and height; preserveRights puts the rights metadata back
-      plugins: ['preset-default'],
+      plugins: [preset(before)],
     });
   } catch (error) {
     const finding = {
@@ -216,7 +273,7 @@ for (const file of files) {
     continue;
   }
   let candidate = preserveRights(before, result.data);
-  if (candidate === before) continue;
+  if (Buffer.byteLength(candidate) >= Buffer.byteLength(before)) continue;
 
   if (verify) {
     const proof = await visualProof(before, candidate);
@@ -243,7 +300,6 @@ for (const file of files) {
     writeBackup(file, before, candidate);
   }
   if (widths.length) {
-    const relSource = '/' + path.relative(cfg.svg.dir, file).replace(/\\/g, '/');
     const sourceStem = file.replace(/\.svg$/i, '');
     const viewBox = candidate.match(/viewBox=["']([^\"]+)["']/i)?.[1];
     const ratios = viewBox?.trim().split(/\s+/).slice(2).map(Number);
@@ -269,7 +325,7 @@ for (const file of files) {
       }
     }
     if (write && cfg.svg.manifest)
-      recordIn(path.resolve(cfg.svg.manifest), relSource, manifestEntry);
+      recordIn(path.resolve(cfg.svg.manifest), sourceKey(file), manifestEntry);
   }
   if (!(check && widths.length)) {
     findings.push({
@@ -282,12 +338,38 @@ for (const file of files) {
   }
 }
 
+// with a build at hand, only the files a page shows in an <img> without a size: a picture component usually writes both
+const built = path.resolve('.output/public');
+if (cfg.svg.size && sizeless.length && fs.existsSync(built)) {
+  const shown = new Set();
+  for (const page of walk(built, ['_nuxt']).filter((f) => f.endsWith('.html')))
+    for (const [img] of fs.readFileSync(page, 'utf8').matchAll(/<img\b[^>]*\.svg\b[^>]*>/gi))
+      if (!/\swidth\s*=/i.test(img) || !/\sheight\s*=/i.test(img))
+        shown.add(img.match(/([^/"'?]+\.svg)\b/i)[1]);
+  const kept = sizeless.filter((f) => shown.has(encodeURI(path.basename(f))));
+  sizeless.splice(0, Infinity, ...kept);
+}
+const advice =
+  cfg.svg.size && cfg.svg.size !== 'off' && sizeless.length
+    ? [
+        `svg-size: ${sizeless.length} file(s) have no width and height of their own: in an <img> without a size they shrink to nothing or fill the block. Write the numbers of the viewBox into width and height, or give the <img> both; svg.size false silences this. For example ${sizeless.slice(0, 5).join(', ')}`,
+      ]
+    : [];
+
 conclude({
   command: 'svg',
   cli: 'svg',
   summary: (n) =>
-    write ? `svg-check: ${n} file(s) optimized` : `svg-check: ${n} file(s) can be reduced`,
+    write
+      ? `svg-check: ${findings.length - unsafeFindings.length} file(s) optimized`
+      : `svg-check: ${n} file(s) can be reduced`,
   findings: write ? unsafeFindings : findings,
-  show: showByRule(8),
-  notes: write ? findings.map((finding) => `${finding.where}: ${finding.detail}`) : [],
+  show: (fresh) => {
+    showByRule(8)(fresh);
+    for (const line of advice) console.log(`\nadvice: ${line}`);
+  },
+  notes: [
+    ...(write ? findings.map((finding) => `${finding.where}: ${finding.detail}`) : []),
+    ...advice,
+  ],
 });

@@ -2,11 +2,12 @@
 // `ds7 css`: audit of the global stylesheets, and `ds7 css diff` to prove a CSS refactor changed nothing.
 //   ds7 css [--all]             orphan files (in the folder, not imported by the entry), dead classes (no template, script or
 //                                locale names them), and as advice: selectors repeated in one context, identical declaration blocks,
-//                                !important in the stylesheets and in the <style> blocks of the sources
+//                                !important in the stylesheets and in the <style> blocks of the sources, and global classes that
+//                                also style a part of the same name in another component (the site's or a package's, css.packages)
 //   ds7 css diff [REV] [FILE…]  selector + property pairs lost or gained against git REV (default HEAD) in the CSS of FILE…
 //                                (default: the changed .css and .vue files); exits 1 when anything was lost or gained
 // Settings: "css" in ds7.config.json: dir, entry, sources, orphans (true/false), dead (true/false), repeats and important
-// ("warn"/"off").
+// ("warn"/"off"), collisions ("warn"/"require"/"off"), packages.
 // Needs postcss from the project (Nuxt and Vite bring it).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -14,6 +15,7 @@ import { execFileSync } from 'node:child_process';
 import { loadConfig } from '../lib/config.mjs';
 import { conclude, showByRule } from '../lib/report.mjs';
 import { requireOptional } from '../lib/optional.mjs';
+import { classCollisions } from '../lib/class-collisions.mjs';
 
 const cfg = loadConfig().css;
 if (cfg.off) {
@@ -210,8 +212,23 @@ function audit() {
     });
   }
 
+  const collisions =
+    cfg.collisions === 'off'
+      ? []
+      : classCollisions({
+          postcss,
+          styles: files.map((f) => path.posix.join(cfg.dir, f)).filter((f) => fs.existsSync(f)),
+          components: sourceFiles
+            .filter((f) => f.endsWith('.vue'))
+            .map((f) => f.replace(/\\/g, '/')),
+          packages: cfg.packages,
+        });
+
   const findings = [
     ...nativeIssues,
+    ...(cfg.collisions === 'require'
+      ? collisions.map((c) => ({ rule: 'class-collision', where: c.where, detail: c.detail }))
+      : []),
     ...orphans.map((f) => ({
       rule: 'orphan-file',
       where: path.posix.join(cfg.dir, f),
@@ -232,6 +249,14 @@ function audit() {
   if (viewportAdvice.length) {
     notes.push(`${viewportAdvice.length} non-base viewport threshold(s)`);
     advice.push([`${viewportAdvice.length} non-base viewport threshold(s)`, viewportAdvice]);
+  }
+  if (cfg.collisions !== 'require' && collisions.length) {
+    const title = `${collisions.length} global class(es) that also style a part of another component`;
+    notes.push(title);
+    advice.push([
+      `${title} (rename one of them: CSS-CONVENTIONS.md, section 1)`,
+      collisions.map((c) => `${c.where}  ${c.detail}`),
+    ]);
   }
   if (cfg.repeats !== 'off') {
     const sels = [...selectors].filter(([, at]) => at.length > 1);

@@ -1,6 +1,6 @@
 {
   "name": "@ai.all/ds7",
-  "version": "2.19.0",
+  "version": "2.21.0",
   "description": "Engineering standards, architecture guidance, templates, and quality checks for web projects",
   "keywords": [
     "architecture",
@@ -30,6 +30,13 @@
   "bin": {
     "ds7": "bin/ds7.js"
   },
+  "exports": {
+    "./nuxt": {
+      "types": "./nuxt/module.d.ts",
+      "import": "./nuxt/module.mjs"
+    },
+    "./*": "./*"
+  },
   "files": [
     "bin/",
     "brand/",
@@ -47,6 +54,7 @@
     "docs/",
     "templates/",
     "examples/static-html/",
+    "nuxt/",
     "ALL.md",
     "CONFIG.md",
     "CHANGELOG.md",

@@ -39,6 +39,39 @@ const urlOf = (f) => '/' + posix(path.relative(cfg.publicDir, f));
 const kb = (n) => `${Math.round(n / 1024)} kB`;
 
 // ---- variants
+// The file of images.names: a picture is called by its name, a wrong name is a type error, and width, height and srcset come with it:
+//   <UiImg v-bind="image('team/anna')" alt="Anna at the workbench" />
+function namesFile(pictures) {
+  const nameOf = (file) => posix(path.relative(cfg.dir, file)).replace(/\.\w+$/, '');
+  const count = {};
+  for (const { file } of pictures) count[nameOf(file)] = (count[nameOf(file)] ?? 0) + 1;
+  const q = (s) => `'${s.replace(/[\\']/g, '\\$&')}'`;
+  const rows = pictures
+    .map(({ file, width, height, variants }) => {
+      // two pictures that differ only in the ending keep it
+      const name = count[nameOf(file)] > 1 ? posix(path.relative(cfg.dir, file)) : nameOf(file);
+      const src = urlOf(file);
+      const srcset = [...variants, { url: src, width }].map(
+        (v) => `${encodeURI(v.url)} ${v.width}w`,
+      );
+      const parts = [`src: ${q(src)}`, `width: ${width}`, `height: ${height}`];
+      if (variants.length) parts.push(`srcset: ${q(srcset.join(', '))}`);
+      return [name, `  ${q(name)}: { ${parts.join(', ')} },\n`];
+    })
+    .sort(([a], [b]) => (a < b ? -1 : 1))
+    .map(([, row]) => row)
+    .join('');
+  return `// Written by \`ds7 images\`: every picture of ${posix(cfg.dir)} by name. Do not edit.
+// prettier-ignore
+export const images = {
+${rows}} satisfies Record<string, { src: string; width: number; height: number; srcset?: string }>;
+
+export type ImageName = keyof typeof images;
+export const image = (name: ImageName): { src: string; width: number; height: number; srcset?: string } =>
+  images[name];
+`;
+}
+
 async function variants() {
   const sharp = requireOptional('sharp', 'ds7 images');
   const check = has('check');
@@ -46,11 +79,22 @@ async function variants() {
     (f) => /\.(webp|jpe?g|png|avif)$/i.test(f) && !VARIANT.test(f),
   );
   const manifest = {};
+  const named = [];
   const stale = [];
   let built = 0;
   for (const file of sources) {
     const meta = await sharp(file).metadata();
-    if (!meta.width || meta.width < cfg.minWidth) continue;
+    if (!meta.width) continue;
+    // a photo from a phone may be stored on its side: the browser turns it
+    const turned = meta.orientation >= 5;
+    const picture = {
+      file,
+      width: turned ? meta.height : meta.width,
+      height: turned ? meta.width : meta.height,
+      variants: [],
+    };
+    named.push(picture);
+    if (meta.width < cfg.minWidth) continue;
     const stem = path.join(path.dirname(file), path.basename(file).replace(/\.\w+$/, ''));
     const made = [];
     for (const w of cfg.widths) {
@@ -73,6 +117,13 @@ async function variants() {
       }
     }
     if (made.length) manifest[urlOf(file)] = made;
+    const ext = cfg.formats.includes('webp') ? 'webp' : 'avif';
+    picture.variants = made.map((w) => ({ url: urlOf(`${stem}-${w}.${ext}`), width: w }));
+  }
+  const names = cfg.names ? namesFile(named) : '';
+  if (check && cfg.names) {
+    const written = fs.existsSync(cfg.names) ? fs.readFileSync(cfg.names, 'utf8') : '';
+    if (written.replace(/\r\n/g, '\n') !== names) stale.push(cfg.names);
   }
   if (check) {
     console.log(
@@ -86,6 +137,10 @@ async function variants() {
   if (cfg.manifest && Object.keys(manifest).length) {
     fs.mkdirSync(path.dirname(cfg.manifest), { recursive: true });
     fs.writeFileSync(cfg.manifest, JSON.stringify(manifest, null, 2) + '\n');
+  }
+  if (cfg.names) {
+    fs.mkdirSync(path.dirname(cfg.names), { recursive: true });
+    fs.writeFileSync(cfg.names, names);
   }
   console.log(
     `images: ${built} variant(s) written${cfg.manifest ? `, manifest ${cfg.manifest}` : ''}`,

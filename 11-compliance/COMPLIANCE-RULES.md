@@ -26,7 +26,7 @@ Every project records one entry "Compliance profile" in `docs/DECISIONS.md` befo
 | AI-generated or AI-altered content | yes / no | section 8 |
 | European Accessibility Act scope | in scope / exempt micro-enterprise / not a covered service | section 1.5 |
 
-A field left empty counts as "yes": the rule applies until the profile says otherwise. A planned `compliance` block in `ds7.config.json` will carry the same fields for the checks; no command reads it yet (PLANNED).
+A field left empty counts as "yes": the rule applies until the profile says otherwise. The `compliance` block of `ds7.config.json` does not hold these answers: it lists the pages and registers that `ds7 audit legal`, `licenses` and `marketing` must find (`CONFIG.md`).
 
 ---
 
@@ -88,7 +88,7 @@ The cookie policy page is written from this register, so the two never disagree.
 - No cookie wall, unless a lawful alternative is offered and the decision is recorded.
 - The banner does not ask again before its version changes (section 2.4). It does not reappear on every page view or after a reject.
 
-**Accessibility (WCAG 2.2 AA).** The banner is a named region or a named dialog; if it is modal, focus moves into it and returns afterwards. Its buttons are real `<button>` elements reachable first by keyboard, with a visible focus style. It never hides the focused element (2.4.11) and passes the contrast rule. It hydrates on idle (`03-performance-web-vitals/HYDRATION-STRATEGY.md`) and reserves no layout space that shifts content (`FONTS-ZERO-CLS.md`, section 3). The planned `UiConsent` component of UI will implement this section; until then the project builds it from UI primitives.
+**Accessibility (WCAG 2.2 AA).** The banner is a named region or a named dialog; if it is modal, focus moves into it and returns afterwards. Its buttons are real `<button>` elements reachable first by keyboard, with a visible focus style. It never hides the focused element (2.4.11) and passes the contrast rule. It hydrates on idle (`03-performance-web-vitals/HYDRATION-STRATEGY.md`) and reserves no layout space that shifts content (`FONTS-ZERO-CLS.md`, section 3). `UiConsent` of `@ai.all/ui` (1.3.0 and later) is the banner; the categories, the texts and the consent-flow test stay with the project.
 
 ### 2.3 Loading scripts only after consent
 
@@ -127,7 +127,7 @@ The cookie policy page is written from this register, so the two never disagree.
 
 Next to the storage register in `docs/ARCHITECTURE.md`, list every other origin the site loads or sends data to: origin, vendor, purpose, consent category, what data it receives, processor contract (yes or no), transfer outside the EEA and its safeguard, and the date and decision that added it (`docs/DECISIONS.md`). **Law (GDPR arts. 28, 44) + DS7.**
 
-- Every origin that `ds7 audit perf` reports as `third-party` must be in the register. Compare by hand today; an automatic comparison is PLANNED.
+- Every origin that `ds7 audit perf` reports as `third-party` must be in the register. With `compliance.thirdParty.required: true`, `ds7 audit legal` reports an origin in the pages that the register (`docs/THIRD-PARTY.md`) does not name.
 - Self-host fonts and small libraries instead of loading them from a CDN: it removes a recipient and a transfer. **DS7.**
 - A script or stylesheet that must come from another origin carries `integrity` and `crossorigin` (Subresource Integrity), unless the vendor changes the file in place; that exception is recorded. **Standard (W3C SRI).**
 
@@ -216,9 +216,25 @@ The consumer law rules below are binding for B2C sites (UCPD 2005/29, CRD 2011/8
 - **Environmental claims (directive 2024/825, applies since 27 September 2026):** no generic claim ("eco", "green", "sustainable", "climate friendly") without recognised excellent environmental performance; no climate neutrality claim based on offsets; no sustainability label that is not certified or set by a public authority; a claim about one part of the product names that part. Spain had not transposed the directive by October 2026; the bans are part of EU consumer law and are followed anyway. **Law.**
 - Advertising and paid content are identifiable as such. **Law (LSSI-CE art. 20; UCPD Annex I point 11).**
 
-### 7.6 Review
+### 7.6 Placeholder data
 
-Before a release, the owner (or an agent, then the owner) checks every changed form, price display, banner and call to action against sections 7.1 to 7.5. Automatic checks for pre-ticked consent boxes and generic environmental words are PLANNED.
+Invented prices, reviews, people or numbers may stand in for real ones during a design review, never on the public site. **DS7.**
+
+- The mark is in the data, not on the screen: `demo: true` or `real: false` on the record. On the local site the block looks finished.
+- The public build leaves marked records out, in structured data too. Keep them in a file of their own, loaded only in development, so they do not end up in the scripts of the build either:
+
+```ts
+import { reviews } from '~/data/reviews';
+const demo = import.meta.dev ? (await import('~/data/reviews.demo')).reviews : [];
+const shown = [...reviews, ...demo];
+```
+
+- An element drawn from such a record can carry `data-demo`, which the audit also finds.
+- `ds7 audit demo` searches the pages, payloads and scripts of the build for these marks. It advises by default; `demo.mode: "require"` makes it fail, which suits the last check before a launch.
+
+### 7.7 Review
+
+Before a release, the owner (or an agent, then the owner) checks every changed form, price display, banner and call to action against sections 7.1 to 7.6. Automatic checks for pre-ticked consent boxes and generic environmental words are PLANNED.
 
 ---
 
@@ -229,7 +245,7 @@ Before a release, the owner (or an agent, then the owner) checks every changed f
 - An image, video or audio that is AI-generated or AI-altered and looks like real people, places or events carries a visible label next to it ("Image generated with AI" in each locale).
 - AI-written text published to inform the public on matters of public interest says so, unless a person reviewed it and the owner takes editorial responsibility; record which applies.
 - A chatbot on the site tells the visitor that they are talking to an AI.
-- Keep the C2PA manifest and the IPTC "digital source type" of AI images. `ds7 images strip` keeps the C2PA manifest but still removes IPTC and XMP fields, and any edit invalidates the C2PA signature, so keep these files out of `images.strip.dirs` (`CONFIG.md`).
+- Keep the C2PA manifest and the IPTC "digital source type" of AI images. `ds7 images strip` keeps both, but any edit invalidates the C2PA signature: keep a file whose signature must stay valid out of `images.strip.dirs` (`CONFIG.md`).
 - The asset register (`03-performance-web-vitals/ASSETS-PIPELINE.md`, section 5) marks every AI asset with the tool used. An agent that generates an asset or a text adds that row in the same change. **DS7.**
 
 ---
@@ -238,11 +254,11 @@ Before a release, the owner (or an agent, then the owner) checks every changed f
 
 | Area | Automatic now | Manual | Planned |
 | --- | --- | --- | --- |
-| Legal pages and company details | locale parity of their texts (`ds7 check --strict`) | page content, footer links, legal review | `ds7 audit legal` |
-| Cookies and consent | other-origin resources in HTML (`ds7 audit perf`, rule `third-party`) | banner, registers, consent-flow Playwright test (section 2.6) | `ds7 console --consent`, `UiConsent` |
+| Legal pages and company details | locale parity of their texts (`ds7 check --strict`); the pages listed in `compliance.legal.required` are in the build (`ds7 audit legal`) | page content, footer links, legal review | footer links and company fields |
+| Cookies and consent | other-origin resources in HTML (`ds7 audit perf`, rule `third-party`); when required, the consent documents and the third-party register (`ds7 audit legal`) | banner (`UiConsent` of `@ai.all/ui` 1.3.0 and later), consent-flow Playwright test (section 2.6) | `ds7 console --consent` |
 | Forms and data | `autocomplete` and labels (`ds7 audit a11y`) | field register, privacy first layer | register check |
 | Rights, retention, children, e-mail | — | process and tables | — (application work) |
-| Fair design and claims | — | section 7.6 review | pre-ticked box and green-claim word checks |
-| AI content | `ds7 images strip` keeps C2PA manifests | labels and register | `images strip` keeps IPTC and XMP rights fields |
+| Fair design and claims | marked placeholder records (`ds7 audit demo`, advice) | section 7.7 review | pre-ticked box and green-claim word checks |
+| AI content | `ds7 images strip` keeps C2PA manifests and the IPTC and XMP rights fields; when required, the register (`ds7 audit legal`) | labels and content of the register | — |
 | Accessibility | `ds7 audit a11y`, `ds7 lab --axe` | `SEO-CHECKLIST.md` section 4 | keyboard, reflow and form-error checks in `ds7 lab` |
 | Licences | — | `DEPENDENCIES-AND-CHANGES.md` section 1, `ASSETS-PIPELINE.md` section 5 | `ds7 audit licenses` |

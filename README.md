@@ -73,6 +73,7 @@ Then write your project's own values in the root `ALL.md`, below the packs block
 
 - **Other stacks.** Skip `npx ds7`, choose a profile in [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md) and use the rules and checks that apply. The [static HTML example](examples/static-html/README.md) shows the same CSS contract without Vue or Nuxt.
 - **What comes with it.** DS7 installs `@ai.all/aiall` (agent entrypoints), `@ai.all/ui` (components, styles and the development Brandbook at `/ui`) and `@ai.all/ds` (the build optimizer, off until you configure it).
+- **Closed until the launch.** In a Nuxt project `npx ds7` adds the module `@ai.all/ds7/nuxt`: while the site has no address, no page can be indexed. Build with `NUXT_PUBLIC_SITE_URL=https://your-domain` and it writes `sitemap.xml` and `robots.txt` instead. Settings: [the Nuxt module](CONFIG.md#nuxt-the-nuxt-module-aiallds7nuxt).
 - **Local address.** Every site gets `http://NAME.localhost:PORT`, with the name taken from the package and the first free port of 3010, 3020, 3030 and so on. Settings: [the local address](CONFIG.md#dev-the-local-address-ds7-dev).
 - **Your own scripts.** `npx ds7 adopt` lists the scripts in `tools/` that a DS7 command replaces.
 
@@ -98,12 +99,12 @@ Then write your project's own values in the root `ALL.md`, below the packs block
 
 | Command | What it does |
 |---|---|
-| `npx ds7 check` | Gates 1 to 5: class names and layers, colour tokens, locale keys, repository hygiene, file layout. `--strict` fails on a new issue, `--json`, `--update-baseline`. |
+| `npx ds7 check` | Gates 1 to 5: class names and layers, colours without a token and undefined tokens, locale and text keys, repository hygiene, file layout. `--strict` fails on a new issue, `--json`, `--update-baseline`. |
 | `npx ds7 guard` | Gate 1 on its own, every finding listed. |
 | `npx ds7 layout` | Files sit where the layout rules say and no import crosses a layer. |
 | `npx ds7 graph` | The code map `docs/SITE-GRAPH.md`; ask it with `--uses X`, `--of /route`, `--css class`. |
 | `npx ds7 docs` | What the documents mention (scripts, paths, links, skills) exists. |
-| `npx ds7 css` | Dead classes and orphan stylesheets; repeated selectors, identical blocks and `!important` as advice. `css diff [rev]` proves a CSS refactor changed no rule. |
+| `npx ds7 css` | Dead classes and orphan stylesheets; repeated selectors, identical blocks, `!important` and colliding class names as advice. `css diff [rev]` proves a CSS refactor changed no rule. |
 | `npx ds7 unused` | Components, exports, data files and public assets nothing refers to. |
 
 **Build and optimize** (DS, included; needs Node.js 20.19 or newer)
@@ -117,8 +118,10 @@ Then write your project's own values in the root `ALL.md`, below the packs block
 
 | Command | What it does |
 |---|---|
-| `npx ds7 audit` | `html`, `seo`, `a11y`, `perf`, `legal`, `licenses`, `marketing` over `.output/public`; name one to run one. `audit html --base /repo/` proves no path leaves a base path. Compliance audits check configured evidence only, not legal compliance. |
-| `npx ds7 console` | Console errors, exceptions and failed requests of every page in a browser. Needs Playwright. |
+| `npx ds7 audit` | `html`, `seo`, `a11y`, `perf`, `legal`, `licenses`, `marketing`, `demo` over `.output/public`; name one to run one. `audit html --base /repo/` proves no path leaves a base path. Compliance audits check configured evidence only, not legal compliance. |
+| `npx ds7 compare` | Pages, headings, texts, labels, links and pictures the last build had and this one does not; `--save` remembers a build before a large change. |
+| `npx ds7 console` | Console errors, exceptions and failed requests of every page in a browser, and controls past the edge of the screen. Needs Playwright. |
+| `npx ds7 grid` | Parts of a block that start off the 12 column lines and headings that start before the content, as advice; `--url` for a running site. Needs Playwright. |
 | `npx ds7 icons` | Favicon, Apple touch, web manifest and theme icons on every page, and the 404 and 500 error pages. |
 | `npx ds7 lab` | LCP, CLS and blocking in a browser; `--axe` for accessibility. Needs Playwright. |
 | `npx ds7 delivery [url]` | How the live site is served: Brotli or Zstandard, cache headers, 404. |
@@ -128,9 +131,10 @@ Then write your project's own values in the root `ALL.md`, below the packs block
 
 | Command | What it does |
 |---|---|
-| `npx ds7 images` | Responsive WebP variants of the large pictures (`--check`). Needs sharp. |
+| `npx ds7 images` | Responsive WebP variants of the large pictures and a file that gives every picture by name (`--check`). Needs sharp. |
 | `npx ds7 svg` | Check or optimize SVG files with SVGO (`--write`, `--verify`, `--backup`, `--check`, `--widths 400,800`, `--profile balanced`). |
 | `npx ds7 media` | Run SVG and raster asset pipelines together (`--check`, `--write`, `--verify`). |
+| `npx ds7 pdf` | PDF files printed from pages of the build (`pdf.pages`), with their size and page count for the link; `--check` finds files older than the page. Writing needs Playwright. |
 | `npx ds7 images optimize` | Re-encode each WebP once, recorded so it never runs twice (`--dry`, `--check`). Needs sharp. |
 | `npx ds7 images strip` | Remove hidden metadata (EXIF, XMP, text chunks, comments) without touching pixels (`--check`). Creator, copyright and licence fields and C2PA provenance stay unless `--strip-rights` is passed. |
 | `npx ds7 images dupes` | The same picture saved twice, also as a near copy. |
@@ -172,7 +176,7 @@ Package-mode updates never copy general DS7 documentation into the project. Lega
 ```yaml
 jobs:
   site:
-    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.19.0
+    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.21.0
     with:
       pages: true
     permissions:

@@ -100,13 +100,25 @@ const pascal = (s) =>
     .filter(Boolean)
     .map((w) => w[0].toUpperCase() + w.slice(1))
     .join('');
+// True unless the Nuxt config registers components without the folder prefix (`components: [{ path, pathPrefix: false }]`).
+export function usesPathPrefix(root = ROOT) {
+  const file = ['nuxt.config.ts', 'nuxt.config.js', 'nuxt.config.mjs']
+    .map((f) => path.join(root, f))
+    .find((f) => fs.existsSync(f));
+  if (!file) return true;
+  const source = fs.readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/.*$/gm, '$1');
+  return !/\bpathPrefix\s*:\s*false\b/.test(source);
+}
+
 // Nuxt auto-import name of a component file: folder names prefix the file name unless it already starts with them.
-export function componentName(file) {
+// `pathPrefix` false: the file name alone.
+export function componentName(file, pathPrefix = true) {
   const parts = file
     .replace(/^app\/components\//, '')
     .replace(/\.vue$/, '')
     .split('/');
   const stem = parts.pop();
+  if (!pathPrefix) return stem;
   const prefix = parts.map(pascal).join('');
   return stem.startsWith(prefix) ? stem : prefix + stem;
 }

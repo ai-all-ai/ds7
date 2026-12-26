@@ -34,7 +34,15 @@ Generated sizes: **400, 800 and 1200 px wide**, WebP. Quality and the other sett
 >
 ```
 
-Use `UiImg` rather than writing this by hand in every page.
+Use `UiImg` rather than writing this by hand in every page. With `images.names` set, `ds7 images` also writes a file that gives every picture by name, so a page needs only the name and the alt text:
+
+```vue
+<script setup lang="ts">
+import { image } from '~/data/images';
+</script>
+
+<template><UiImg v-bind="image('team/anna')" alt="Anna at the workbench" /></template>
+```
 
 ---
 
@@ -48,18 +56,13 @@ Use `UiImg` rather than writing this by hand in every page.
 
 Only one image is the LCP image on a page. Mark it, do not mark several.
 
+A CSS background has no `loading` attribute: it loads at once wherever its block stands, together with the LCP image. Keep backgrounds small, and draw a large one below the first screen with a lazy `<img>`. `ds7 audit perf` advises above `perf.backgroundKB`.
+
 ---
 
 ## 4. Asset script
 
-Keep a small script in `tools/` (Sharp or Python) that:
-- takes new images from a source folder;
-- trims transparent margins;
-- writes WebP (and AVIF where useful) at 400, 800 and 1200 px;
-- writes `app/data/image-variants.json`, the manifest `UiImg` reads;
-- has a `--check` mode that fails when a referenced image has no manifest entry.
-
-Commit the manifest with the images it describes.
+`npx ds7 images` writes the variants and `app/data/image-variants.json`, the manifest `UiImg` reads; `--check` fails when one of them is out of date. Commit the manifest with the images it describes. Only what is special to the project, such as taking pictures from a source folder and trimming their transparent margins, stays in a small script in `tools/`.
 
 ---
 

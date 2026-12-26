@@ -124,3 +124,15 @@ test('graph --budget and --stats do not write the map', (t) => {
   assert.equal(graph(dir, '--stats').status, 0);
   assert.equal(has(dir, 'docs/SITE-GRAPH.md'), false);
 });
+
+test('graph finds the users of a component registered without its folder prefix', (t) => {
+  const dir = project(t);
+  put(dir, 'app/components/sections/Hero.vue', '<template><h2>x</h2></template>\n');
+  put(dir, 'app/pages/index.vue', '<template><Hero /></template>\n');
+  const config = (extra) =>
+    put(dir, 'nuxt.config.ts', `export default defineNuxtConfig({ components: [${extra}] })\n`);
+  config("{ path: '~/components' } /* pathPrefix: false */");
+  assert.match(graph(dir, '--uses', 'SectionsHero').stdout, /used by 0/);
+  config("{ path: '~/components', pathPrefix: false }");
+  assert.match(graph(dir, '--uses', 'Hero').stdout, /used by 1/);
+});

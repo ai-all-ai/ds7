@@ -31,5 +31,5 @@ jobs:
       # With ds.config.json (`npx ds7 ds init`) the build also runs the optimizer; without it, the plain generator.
       - name: Build
         run: if [ -f ds.config.json ]; then npx ds7 build; else npm run generate; fi
-      - name: Static audits (html, seo, a11y, perf)
+      - name: Static audits of the build
         run: npm run audit

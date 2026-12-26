@@ -13,7 +13,7 @@ One list of pages (path, indexable or not) feeds the meta, canonical, `sitemap.x
 
 ## 2. Prove it on the build
 
-Build the static site, then run `npx ds7 audit` (html, seo, a11y, perf) and `npx ds7 console`. Fix the page or the component, not the exception list. An accepted accessibility exception has a reason, the owner's decision and the comment above its CSS rule (`a11y.exceptions` in `ds7.config.json`).
+Build the static site, then run `npx ds7 audit` and `npx ds7 console`. Fix the page or the component, not the exception list. An accepted accessibility exception has a reason, the owner's decision and the comment above its CSS rule (`a11y.exceptions` in `ds7.config.json`).
 
 Say what a script cannot prove: focus order, zoom and reflow, contrast over photos, screen-reader order. `npx ds7 lab --axe` covers part of it in a browser.
 

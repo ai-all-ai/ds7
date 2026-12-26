@@ -275,7 +275,11 @@ const css = walk(OUT)
   .join('\n');
 if (!/:focus-visible/.test(css))
   bad('(css)', '2.4.7', 'focus-visible', 'no :focus-visible rule in the built CSS');
-if (!/prefers-reduced-motion/.test(css))
+// a stylesheet that moves nothing has nothing to switch off
+if (
+  !/prefers-reduced-motion/.test(css) &&
+  /(?:animation|transition)(?:-[a-z]+)?\s*:|scroll-behavior\s*:\s*smooth/.test(css)
+)
   bad('(css)', '2.3.3', 'reduced-motion', 'no prefers-reduced-motion rule in the built CSS');
 
 // 1.4.3 contrast of the colour pairs the stylesheets set together: a rule that sets `color` and `background` to tokens or hex values.

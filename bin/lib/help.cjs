@@ -17,7 +17,7 @@ DS7 ${version}
   npx @ai.all/ds7 graph     generate docs/SITE-GRAPH.md; --check, --uses X, --of X, --css X, --budget N, --stats
   npx @ai.all/ds7 layout    check that files sit where the layout rules say and no import crosses a layer
   npx @ai.all/ds7 docs      check that what the docs mention (scripts, paths, links, sections, skills) exists
-  npx @ai.all/ds7 audit     static checks over the build: html, seo, a11y, perf, legal, licenses, marketing (name one to run one)
+  npx @ai.all/ds7 audit     static checks over the build: html, seo, a11y, perf, legal, licenses, marketing, demo (name one to run one)
                             layout, docs and audit also take --json, --update-baseline and --no-baseline
   npx @ai.all/ds7 build     generate the static site, then minify, inline critical CSS and compress it (ds.config.json)
   npx @ai.all/ds7 ds        the built-in static optimizer: "ds init", "ds optimize", "ds analyze" (Node.js 20.19+)
@@ -25,6 +25,9 @@ DS7 ${version}
   npx @ai.all/ds7 css       dead classes and orphan stylesheets; "css diff [REV]" proves a CSS refactor changed no rule
   npx @ai.all/ds7 unused    components, composables, data files and public assets nothing refers to
   npx @ai.all/ds7 console   console errors, exceptions and failed requests of every page in a browser; needs Playwright
+  npx @ai.all/ds7 compare   pages, texts, links and pictures the last build had and this one does not (--save remembers a build)
+  npx @ai.all/ds7 grid      parts of a block that start off the column grid, in a browser (--url for a running site); needs Playwright
+  npx @ai.all/ds7 pdf       pages of the build as PDF files (pdf.pages); --check needs no browser; writing needs Playwright
   npx @ai.all/ds7 icons     favicon, Apple, manifest and theme icons on every page; the 404 and 500 error pages
   npx @ai.all/ds7 pages     GitHub Pages preset: asset() helper and a deploy workflow under the base path
   npx @ai.all/ds7 adopt     which local tools/ scripts a ds7 command replaces (--write rewrites the npm scripts)

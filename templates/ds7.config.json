@@ -1,5 +1,6 @@
 {
   "layout": { "rules": [], "imports": [] },
+  "guard": { "radius": "warn" },
   "seo": { "internal": ["/ui", "/ds"], "trailingSlash": false, "llms": false },
   "a11y": {
     "exceptions": [],
@@ -25,8 +26,9 @@
     "crossBorder": { "register": "docs/CROSS-BORDER.md", "required": false },
     "closure": { "register": "docs/COMPLIANCE-CLOSURE.md", "required": false }
   },
+  "images": { "names": "app/data/images.ts" },
   "svg": { "dir": "public", "profile": "balanced" },
-  "css": { "profile": "ds-native" },
+  "css": { "profile": "ds-native", "collisions": "warn" },
   "pwa": false,
   "partytown": false
 }

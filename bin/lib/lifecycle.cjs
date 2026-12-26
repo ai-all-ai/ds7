@@ -117,6 +117,7 @@ async function cmdInit(ctx) {
 
   const dev = ctx.ensurePackageScripts({ dev: devInfo });
   ctx.ensureBrandSpec(answers, dev);
+  ctx.ensureNuxtConfig(answers);
   ctx.ensureProjectFiles();
   if (dev) ctx.ensureDevConfig(dev);
   ctx.ensureMakefile();

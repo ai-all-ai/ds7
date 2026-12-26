@@ -3,7 +3,7 @@
 > **How it fits with AI.ALL.** [AI.ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) creates the agent entrypoints and the routing file, and keeps them in sync. This document is delivered to agents as the `ds7` pack of AI.ALL. AI.ALL works without DS7; for web projects, install both.
 
 
-Version 2.19.0. This is the **Nuxt/Vue reference implementation** of DS7, not the mandatory stack for every project. Choose independent CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md`. Agent routing is in `ALL.md`; this file describes the Nuxt layout and its quality gates.
+Version 2.21.0. This is the **Nuxt/Vue reference implementation** of DS7, not the mandatory stack for every project. Choose independent CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md`. Agent routing is in `ALL.md`; this file describes the Nuxt layout and its quality gates.
 
 ---
 
@@ -67,7 +67,7 @@ project-root/
 | Theme | `data-theme` on any element | `[data-theme='dark']` |
 | Page context | class on `<body>` | `body.page-home` |
 
-Full rules: `02-design-system/CSS-CONVENTIONS.md`. Older projects use `is-` state classes (`.is-open`). `guard.stateClasses` decides how `ds7 guard` treats them: `"warn"` (default) lists them as advice, `"deny"` fails, `"allow"` stays silent.
+Full rules: `02-design-system/CSS-CONVENTIONS.md`. Older projects use `is-` state classes (`.is-open`). `guard.stateClasses` decides how `ds7 guard` treats them (`CONFIG.md`).
 
 For DS Native Contextual CSS, direct child parts use `>` and nested selectors follow the component-owned DOM hierarchy. Keep class names concise and role-based; do not repeat root, page or ancestor context. Keep small declaration groups on one line when readable.
 
@@ -107,7 +107,7 @@ A change is done when these pass:
 8. Build: `nuxt generate` completes.
 9. Layout (`ds7 layout`, Gate 5 of `ds7 check` when `ds7.config.json` exists): every file in its place, no import across a layer. `ds7 graph --check`: the generated graph is current.
 10. Code hygiene: no CSS rule without a class in the templates and no unused component or composable (`ds7 css`, `ds7 unused`); pictures optimised once, without hidden metadata or duplicates (`ds7 images`).
-11. Static audits over the build (`ds7 audit`): HTML, SEO, WCAG 2.2 (scriptable part) and performance budgets. `ds7 lab` and `ds7 psi` add browser and live measurements. `ds7 audit perf` also prints advice that does not fail yet: missing pre-compressed files, missing `404.html`.
+11. Static audits over the build (`ds7 audit`): HTML, SEO, WCAG 2.2 (scriptable part), performance budgets, compliance evidence and placeholder records. `ds7 lab` and `ds7 psi` add browser and live measurements. `ds7 audit perf` also prints advice that does not fail yet: missing pre-compressed files, missing `404.html`.
 
 Before a new public site goes live, also go through the [new project closure checklist](11-compliance/COMPLIANCE-MATRIX.md#new-project-closure-checklist-proposal): privacy, cookies and consent, company details, terms, withdrawal, licences, AI content labelling and accessibility. It is a proposal checklist, not a quality gate and not legal advice, until the owner approves stage 2 of the compliance work.
 

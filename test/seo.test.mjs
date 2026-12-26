@@ -208,8 +208,10 @@ test('seo takes the site URL from --site when the config has none', (t) => {
     delete c.seo.site;
     return c;
   });
-  assert.equal(run(dir).status, 1);
-  assert.equal(run(dir, '--site', SITE).status, 0);
+  assert.equal(run(dir).status, 0, 'robots.txt of the build names the address');
+  edit(dir, '.output/public/robots.txt', (s) => s.replace(/^Sitemap:.*$/im, ''));
+  assert.match(run(dir).out, /Site URL not found/);
+  assert.doesNotMatch(run(dir, '--site', SITE).out, /Site URL not found/);
 });
 
 test('seo finds the organisation node whatever its schema type is, by its @id', (t) => {
@@ -481,4 +483,46 @@ test('seo does not ask for breadcrumbs on the home page of another language', (t
     put(d, '.output/public/en/index.html', home);
   });
   assert.doesNotMatch(run(dir).out, /\/en[^\n]*no BreadcrumbList|no BreadcrumbList[^\n]*\/en/);
+});
+
+test('seo notes generic link names and two links side by side to one address', (t) => {
+  const dir = site(t, (d) =>
+    editPage(d, '/', (h) =>
+      h.replace(
+        '</main>',
+        '<p><a href="/about">Read more →</a></p><p><button aria-label="Close the menu">More</button></p><p><a href="/contact"><img src="/logo.png" alt="Map"></a> <a href="/contact">Book a visit</a></p></main>',
+      ),
+    ),
+  );
+  const run = () => cli(dir, ['audit', 'seo']);
+  const labels = (value) =>
+    edit(dir, 'ds7.config.json', (s) => {
+      const c = JSON.parse(s);
+      return JSON.stringify({ ...c, seo: { ...c.seo, labels: value } });
+    });
+  const { out } = run();
+  assert.match(out, /generic-label \/: "Read more →" \(\/about\)/);
+  assert.equal(out.match(/generic-label/g).length, 1);
+  assert.match(out, /adjacent-links \/: two links side by side lead to \/contact/);
+  labels('require');
+  assert.equal(run().status, 1);
+  labels(false);
+  assert.doesNotMatch(run().out, /generic-label|adjacent-links/);
+});
+
+test('seo notes a link to a language that is still being written', (t) => {
+  const dir = site(t, (d) =>
+    editPage(d, '/', (h) =>
+      h.replace(
+        '</main>',
+        '<a href="/uk/about">Українська</a><a href="/ukulele">Ukulele</a></main>',
+      ),
+    ),
+  );
+  const run = () => cli(dir, ['audit', 'seo']).out;
+  assert.doesNotMatch(run(), /unfinished-language/);
+  edit(dir, 'ds7.config.json', (s) =>
+    JSON.stringify({ ...JSON.parse(s), i18n: { ignore: ['uk'] } }),
+  );
+  assert.equal(run().match(/unfinished-language/g).length, 1);
 });

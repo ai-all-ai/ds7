@@ -19,6 +19,8 @@ const MIME = {
   '.txt': 'text/plain',
   '.xml': 'application/xml',
   '.mp3': 'audio/mpeg',
+  '.avif': 'image/avif',
+  '.pdf': 'application/pdf',
 };
 
 export async function serve(dir) {

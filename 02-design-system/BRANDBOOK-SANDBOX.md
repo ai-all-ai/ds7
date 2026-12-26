@@ -67,3 +67,28 @@ Every new atom, molecule or token must appear in the sandbox before it is used o
 4. Use the component on a page.
 
 Changing a token changes the sandbox first; the sandbox is the visual reference for review.
+
+---
+
+## 5. Variants of a look
+
+A request for "another one" adds a variant; it does not replace the one that exists.
+
+- The variants of a component share its structure and texts and differ by a modifier or a `look` prop.
+- Every variant is on `/ui` (or on the project's page with all variants) with its own ID, so the owner chooses by number: "`CARD-01`, look 3".
+- An old look goes only when the owner says so.
+
+---
+
+## 6. Component checklist
+
+Look at every variant at 390, 820, 1440 and 1920 px, with the shortest and the longest text:
+
+- Nothing is cut by accident: no sliced picture edge, no clipped caption. Decoration fits whole, fades through a mask or clearly covers the edge.
+- Nothing is stretched: clips, stamps, torn edges and other shapes keep their proportions.
+- Parts of the block start on the column lines (Alt+G); texts in one row share a baseline.
+- `--radius-base: 0px` and `1px` reach every corner, except shapes that are round by meaning.
+- A mark of the chosen option sits on the edge of the block and takes no space from its text.
+- What changes by itself has previous, next and pause, and does not start with reduced motion.
+- A hover effect does not change the width of the control.
+- Names of inner parts are not the names of blocks elsewhere (`ds7 css`).

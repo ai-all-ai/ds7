@@ -231,3 +231,47 @@ test('perf lists advice as notes in --json', (t) => {
   assert.equal(json.problems, 0);
   assert.ok(json.notes.some((n) => n.startsWith('404-page:')));
 });
+
+test('perf advises about heavy background pictures that load with the first photo', (t) => {
+  const dir = withPhoto(t, 'fetchpriority="high"');
+  put(dir, '.output/public/bg.webp', 'x'.repeat(150 * 1024));
+  put(dir, '.output/public/other.webp', 'x'.repeat(900 * 1024));
+  edit(
+    dir,
+    '.output/public/_nuxt/entry.css',
+    (s) => `${s}.band{background:url(/bg.webp)}.not-here{background:url(/other.webp)}`,
+  );
+  assert.doesNotMatch(run(dir).out, /backgrounds:/, 'the class is not on the page');
+  edit(
+    dir,
+    '.output/public/_nuxt/entry.css',
+    (s) => `${s}.row .cell.-wide{background:url(/other.webp)}`,
+  );
+  editPage(dir, '/', (s) =>
+    s.replace(
+      '</main>',
+      '<div class="row -wide"><p class="cell"></p></div><div class="band"></div></main>',
+    ),
+  );
+  const r = run(dir);
+  assert.match(
+    r.out,
+    /backgrounds: on 1 page\(s\).*most on \/: 150\.0 KB \(\/bg\.webp 150\.0 KB\)/,
+  );
+  assert.equal(r.status, 0, r.out);
+  put(dir, 'ds7.config.json', JSON.stringify({ perf: { backgroundKB: false } }));
+  assert.doesNotMatch(run(dir).out, /backgrounds:/);
+});
+
+test('perf advises about rules that are in the page and in its stylesheet', (t) => {
+  const css = Array.from({ length: 400 }, (_, i) => `.block-${i}{padding:${i}px;margin:0}`).join(
+    '',
+  );
+  const dir = site(t, (d) => {
+    edit(d, '.output/public/_nuxt/entry.css', (s) => s + css);
+    editPage(d, '/', (s) => s.replace('</head>', `<style>${css}</style></head>`));
+  });
+  assert.match(run(dir).out, /double-styles: on 1 page\(s\)/);
+  put(dir, 'ds7.config.json', JSON.stringify({ perf: { doubleStylesKB: false } }));
+  assert.doesNotMatch(run(dir).out, /double-styles/);
+});

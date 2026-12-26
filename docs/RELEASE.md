@@ -13,6 +13,7 @@ How a version of `@ai.all/ds7` gets from `main` to npm, for the maintainer. DS7 
 npm ci
 npm run verify                                  # format check, every test, contents of the package
 npx -y -p node@18 node scripts/test.mjs         # the oldest supported Node.js
+node scripts/new-project.mjs                    # an empty Nuxt project with this version: set up, built, checked
 npm view @ai.all/ds7 versions --json            # the new version must not be in the list
 ```
 

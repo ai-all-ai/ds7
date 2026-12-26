@@ -27,6 +27,13 @@ Map brand colors to CSS custom properties in `theme.css`:
 | `--color-line` | `rgba(0,0,0,0.1)` | Subtle structural borders |
 | `--color-accent` | `#ffd700` | CTA button fills, tags, markers |
 
+**Few colours, few borders:** new shades are mixes of these colours. Blocks are held by the grid and by space, not by frames; neighbouring blocks differ in composition.
+
+## Shape and grid
+
+- **Corners:** one number for the whole site, `--radius-base` (for example `4px`, `1px` or `0px`)
+- **Content grid:** 12 columns inside the content container; only backgrounds and photos run the full width
+
 ## Typography
 
 - **Display / Headings Font:** e.g. `Noto Serif Display` (serif, elegant) or `Montserrat` (bold, modern)
@@ -36,7 +43,7 @@ Map brand colors to CSS custom properties in `theme.css`:
 ## Tone of voice and editorial style
 
 - **Tone:** Professional, reliable, elegant, direct.
-- **Rules:** Clear numbers, no fake marketing claims, transparent pricing, localized Spanish terminology.
+- **Rules:** Clear numbers, no fake marketing claims, transparent pricing, localized Spanish terminology. A button names the visitor's task, not "Read more" or "Select".
 
 ## Scope and pages
 

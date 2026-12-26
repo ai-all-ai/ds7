@@ -5,6 +5,8 @@
 //  heading (one query per page), JSON-LD that parses with resolvable @id references, enough text, at least two links from other pages.
 //  Several languages: every hreflang alternate is a page of the build that links back; the page lists itself and an x-default.
 //  Social image: PNG, JPEG or WebP, at least seo.socialImage.minWidth wide (1200), a ratio between minRatio and maxRatio (1.6 to 2.1), at most maxKB (300).
+//  Names (seo.labels, advice): a link or button whose whole name is a generic word (seo.genericLabels), two links side by side to one address.
+//  Languages being written (i18n.ignore): no page links to them yet (i18n.switcher, advice).
 //  Site level: sitemap.xml lists exactly the indexable pages and any <lastmod> is a real, past date, robots.txt blocks only the internal tools and points at the sitemap,
 //  llms.txt (when present, or required by seo.llms) has a title and links that resolve, no placeholder contact data in structured data.
 //  seo.trailingSlash: true when the site serves /about/ (canonical, sitemap and structured data then end in a slash).
@@ -15,14 +17,36 @@ import { internalRoutes, loadConfig, siteUrl } from '../lib/config.mjs';
 import { conclude, showByRule } from '../lib/report.mjs';
 import { imageSize } from '../lib/image-size.mjs';
 import { arg, buildDir, walk } from '../lib/cli.mjs';
+import { parse, all, attr, text } from '../lib/html.mjs';
 
 const cfg = loadConfig();
 
 const OUT = buildDir();
-const SITE = siteUrl(cfg, arg('site'));
+const SITE = siteUrl(cfg, arg('site'), undefined, OUT);
+// A draft (no address yet, every page noindex, robots.txt closed) has nothing for a search engine to judge
+const closedDraft = () => {
+  const htmls = walk(OUT, ['_nuxt']).filter((f) => path.basename(f) === 'index.html');
+  const robots = path.join(OUT, 'robots.txt');
+  return (
+    htmls.length > 0 &&
+    fs.existsSync(robots) &&
+    /^Disallow:\s*\/\s*$/m.test(fs.readFileSync(robots, 'utf8')) &&
+    htmls.every((f) => /<meta[^>]*name="robots"[^>]*noindex/i.test(fs.readFileSync(f, 'utf8')))
+  );
+};
+if (closedDraft()) {
+  conclude({
+    command: 'seo',
+    cli: 'audit seo',
+    summary: () =>
+      'seo: a draft, closed to search engines; build with NUXT_PUBLIC_SITE_URL=https://your-domain to check it',
+    findings: [],
+    show: () => {},
+  });
+}
 if (!SITE) {
   console.error(
-    'Site URL not found: pass --site, set seo.site in ds7.config.json or runtimeConfig.public.siteUrl in nuxt.config.ts',
+    'Site URL not found: pass --site, set NUXT_PUBLIC_SITE_URL, seo.site in ds7.config.json or runtimeConfig.public.siteUrl in nuxt.config.ts',
   );
   process.exit(1);
 }
@@ -312,6 +336,78 @@ for (const p of indexable) {
   }
 }
 
+// names of links and buttons, and links to a language that is still being written: advice unless set to "require"
+{
+  const plain = (s) =>
+    s
+      .toLowerCase()
+      .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  const generic = new Set(cfg.seo.genericLabels.map(plain));
+  const nameOf = (el) => {
+    if (attr(el, 'aria-labelledby')) return '';
+    const label = attr(el, 'aria-label');
+    if (label) return label;
+    const images = all(el, (n) => n.tag === 'img').map((n) => attr(n, 'alt') || '');
+    return [text(el, (n) => attr(n, 'aria-hidden') === 'true'), ...images].join(' ');
+  };
+  const unfinished = cfg.i18n.ignore.map((c) => c.toLowerCase());
+  const isUnfinished = (code) => {
+    const c = (code || '').toLowerCase();
+    return unfinished.find((u) => c === u || (!u.includes('-') && c.split('-')[0] === u));
+  };
+  const report = (mode, rule, where, detail) =>
+    mode === 'require' ? bad(where, rule, detail) : notes.push(`${rule} ${where}: ${detail}`);
+
+  for (const { route, html } of indexable) {
+    const tree = parse(html);
+    if (cfg.seo.labels !== 'off') {
+      for (const el of all(tree, (n) => n.tag === 'a' || n.tag === 'button')) {
+        const name = nameOf(el).replace(/\s+/g, ' ').trim();
+        if (generic.has(plain(name)))
+          report(
+            cfg.seo.labels,
+            'generic-label',
+            route,
+            `"${name}"${attr(el, 'href') ? ` (${attr(el, 'href')})` : ''} does not say what it does or where it leads`,
+          );
+      }
+      for (const parent of [tree, ...all(tree, () => true)]) {
+        const kids = parent.children.filter((c) => c.tag !== '#text' || c.text.trim());
+        kids.forEach((el, i) => {
+          const next = kids[i + 1];
+          const href = el.tag === 'a' && attr(el, 'href');
+          if (href && next?.tag === 'a' && attr(next, 'href') === href)
+            report(
+              cfg.seo.labels,
+              'adjacent-links',
+              route,
+              `two links side by side lead to ${href}`,
+            );
+        });
+      }
+    }
+    if (cfg.i18n.switcher !== 'off' && unfinished.length) {
+      const seen = new Set();
+      for (const el of all(tree, (n) => n.tag === 'a' || n.tag === 'link')) {
+        const href = attr(el, 'href') || '';
+        const local = href.startsWith(`${SITE}/`) ? href.slice(SITE.length) : href;
+        const first = local.startsWith('/') ? local.split(/[/?#]/)[1] : '';
+        const code = isUnfinished(attr(el, 'hreflang')) || (el.tag === 'a' && isUnfinished(first));
+        if (!code || seen.has(code + href)) continue;
+        seen.add(code + href);
+        report(
+          cfg.i18n.switcher,
+          'unfinished-language',
+          route,
+          `links to ${href}, but "${code}" is still being written (i18n.ignore)`,
+        );
+      }
+    }
+  }
+}
+
 // sitemap
 const sitemapFile = path.join(OUT, 'sitemap.xml');
 if (!fs.existsSync(sitemapFile)) bad('/sitemap.xml', 'sitemap', 'missing');
@@ -404,9 +500,11 @@ for (const p of pages)
     const href = m[1].length > 1 ? m[1].replace(/\/$/, '') : m[1];
     if (inbound.has(href) && href !== p.route) inbound.get(href).add(p.route);
   }
+// a site of one or two pages cannot have two others that link to each
+const links = Math.min(2, pages.length - 1);
 for (const [route, from] of inbound)
-  if (from.size < 2)
-    bad(route, 'internal-links', `linked from ${from.size} other page(s) (at least 2)`);
+  if (from.size < links)
+    bad(route, 'internal-links', `linked from ${from.size} other page(s) (at least ${links})`);
 
 conclude({
   command: 'seo',

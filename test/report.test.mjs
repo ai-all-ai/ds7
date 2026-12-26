@@ -54,7 +54,7 @@ test('audit --json joins all audits in one document', (t) => {
   const out = json(cli(site(t), ['audit', '--json']));
   assert.deepEqual(
     out.audits.map((a) => a.command),
-    ['html', 'seo', 'a11y', 'perf', 'legal', 'licenses', 'marketing'],
+    ['html', 'seo', 'a11y', 'perf', 'legal', 'licenses', 'marketing', 'demo'],
   );
   assert.equal(out.failed, 0);
 });
@@ -65,7 +65,7 @@ test('audit --json reports a missing build as an error entry, not as broken JSON
   assert.equal(r.status, 1);
   const out = json(cli(dir, ['audit', '--json']));
   assert.ok(out.audits.slice(0, 4).every((a) => a.error));
-  assert.equal(out.failed, 5);
+  assert.equal(out.failed, 6);
 });
 
 test('--update-baseline writes the findings of one command to ds7-baseline.json', (t) => {

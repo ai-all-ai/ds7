@@ -163,3 +163,176 @@ test('check.gates switches a gate off by name', (t) => {
   assert.equal(r.status, 0, r.out);
   assert.match(r.out, /Gate 2 \(Token Discipline\): Off/);
 });
+
+test('Gate 3 in phrases mode needs no file for the source language', (t) => {
+  const dir = project(t);
+  const mode = (s) => JSON.stringify({ ...JSON.parse(s), i18n: { mode: 'phrases', source: 'es' } });
+  edit(dir, 'ds7.config.json', mode);
+  put(
+    dir,
+    'i18n/locales/en.ts',
+    "// 'Not': 'read'\nexport default {\n  'Hola: ven': 'Hello, come', // note\n  \"Llámanos\": `Call us`,\n}\n",
+  );
+  assert.match(check(dir).out, /✓ Gate 3 .*2 phrase\(s\) translated into 1 language/);
+  put(dir, 'i18n/locales/uk.ts', "export default [['Hola: ven', 'Привіт'], ['Llámanos', '']]\n");
+  assert.match(check(dir).out, /empty translation in uk: Llámanos/);
+  put(dir, 'i18n/locales/uk.json', '[["Hola: ven", "Привіт"]]');
+  put(dir, 'i18n/locales/uk.ts', "export default [['Hola: ven', 'Привіт']]\n");
+  const r = check(dir);
+  assert.match(r.out, /phrases without a translation in uk: Llámanos/);
+  assert.match(r.out, /phrase written twice in i18n\/locales\/uk\.(ts|json): Hola: ven/);
+});
+
+const advice = (dir) => JSON.parse(cli(dir, ['check', '--json']).stdout).advice;
+const settings = (dir, more) =>
+  edit(dir, 'ds7.config.json', (s) => JSON.stringify({ ...JSON.parse(s), ...more }));
+
+test('Gate 2 lists a token that nothing defines, as advice until tokens.undefined is "deny"', (t) => {
+  const dir = project(t);
+  put(
+    dir,
+    'app/components/ui/UiNote.vue',
+    `<script setup>const tone = 'x'; const s = { '--from-script': tone, ['--tone-' + tone]: 1 }</script>
+<template><i :style="s" style="--inline: 1px" class="note">x</i></template>
+<style>
+.note { --own: 1px; color: var(--no-such-token); margin: var(--own) var(--inline) var(--from-script) var(--tone-red);
+  padding: var(--with-fallback, 1px) var(--from-kit); gap: var(--widget-gap); /* var(--in-comment) */ }
+</style>
+`,
+  );
+  put(dir, 'package.json', '{ "name": "x", "dependencies": { "kit": "1" } }');
+  put(dir, 'node_modules/kit/kit.css', ':root { --from-kit: 1px }');
+  settings(dir, { tokens: { known: ['--widget-*'] } });
+  assert.deepEqual(
+    advice(dir).filter((a) => a.includes('not defined')),
+    ['var(--no-such-token) is not defined: app/components/ui/UiNote.vue'],
+  );
+  assert.match(check(dir).out, /✓ Gate 2[\s\S]*var\(--no-such-token\) is not defined/);
+  settings(dir, { tokens: { undefined: 'deny', known: ['--widget-*'] } });
+  assert.match(check(dir).out, /Gate 2 \(Token Discipline\): Found 1 issue/);
+  settings(dir, { tokens: { undefined: false } });
+  assert.ok(!advice(dir).some((a) => a.includes('not defined')));
+});
+
+test('Gate 3 lists text keys that the only language does not have', (t) => {
+  const dir = project(t);
+  put(
+    dir,
+    'i18n/locales/es.ts',
+    "import { shared } from './shared'\nexport default {\n  home: { title: 'Hola', list: ['a', 'b'] },\n  shared,\n  legal: { ...shared },\n}\n",
+  );
+  put(
+    dir,
+    'app/pages/index.vue',
+    `<script setup>
+const { t } = useI18n()
+const a = t('home.tittle'), b = t('home.title'), c = ownTexts<string[]>('home.lst'), e = useLocaleData('home.data'), d = t(\`home.\${a}\`)
+</script>
+<template><p :title="$t('home.list[0]')">{{ $t('home.titl') }} {{ $t('shared.any') }} {{ $t('legal.any') }} {{ $t('home.' + a) }} {{ $t('home') }}</p></template>
+`,
+  );
+  put(dir, 'app/utils/other.ts', "export const x = t('not.a.translation')\n");
+  settings(dir, { i18n: { functions: ['ownTexts'] } });
+  const keys = () =>
+    advice(dir)
+      .filter((a) => a.startsWith('text key'))
+      .map((a) => a.match(/: (\S+)/)[1]);
+  assert.deepEqual(keys().sort(), ['home.data', 'home.lst', 'home.titl', 'home.tittle']);
+  assert.match(check(dir).out, /✓ Gate 3[\s\S]*4 text key\(s\)/);
+  settings(dir, { i18n: { usedKeys: 'deny' } });
+  assert.match(check(dir).out, /Gate 3 \(Internationalisation\): Found 3 issue/);
+  settings(dir, { i18n: { usedKeys: false } });
+  assert.deepEqual(keys(), []);
+});
+
+test('Gate 2 lists colours that do not come from a token, as advice until tokens.colors is "deny"', (t) => {
+  const dir = project(t);
+  put(
+    dir,
+    'app/components/ui/UiTint.vue',
+    `<template><p class="white" style="color: var(--color-text)">white, #fff</p></template>
+<style scoped>
+.white:hover { color: White; border: 1px solid hsl(0 0% 50% / 0.5); }
+.ok { color: var(--color-text, #fff); background: color-mix(in srgb, var(--color-text), black 10%);
+  mask: linear-gradient(#000, transparent); font-family: Teal; fill: currentColor; stroke: CanvasText;
+  background-image: url(#abc); outline-color: oklch(from var(--color-text) l c h); /* color: #123456 */ }
+</style>
+`,
+  );
+  put(
+    dir,
+    'app/assets/css/blocks.css',
+    `:root { --color-extra: #123456 }
+@media (prefers-color-scheme: dark) { [data-theme='dark'] { --color-extra: hsl(1 2% 3%) } }
+.hero { --tone: #abcdef; fill: rgb(var(--ink-rgb) / 55%); stroke: #0000; border-color: rgba(1, 2, 3, 0); outline: 1px solid rgb(0 0 0 / 0%); background: linear-gradient(var(--color-extra), #ff0) }
+`,
+  );
+  const colours = () => advice(dir).filter((a) => a.startsWith('colour '));
+  assert.deepEqual(colours(), [
+    'colour #abcdef without a token in app/assets/css/blocks.css:3 (--tone)',
+    'colour #ff0 without a token in app/assets/css/blocks.css:3 (background)',
+    'colour White without a token in app/components/ui/UiTint.vue:3 (color)',
+    'colour hsl(0 0% 50% / 0.5) without a token in app/components/ui/UiTint.vue:3 (border)',
+  ]);
+  assert.match(check(dir).out, /✓ Gate 2[\s\S]*colour White without a token/);
+  settings(dir, { tokens: { themeFiles: ['app/assets/css/blocks.css'] } });
+  assert.equal(colours().length, 2);
+  settings(dir, { tokens: { colors: 'deny' } });
+  assert.match(check(dir).out, /Gate 2 \(Token Discipline\): Found 4 issue/);
+  settings(dir, { tokens: { colors: false } });
+  assert.deepEqual(colours(), []);
+});
+
+test('Gate 3 lists texts that look untranslated and lists that are shorter, as advice until i18n.untranslated is "deny"', (t) => {
+  const dir = project(t);
+  put(
+    dir,
+    'i18n/locales/es.ts',
+    `export default {
+  title: 'Reparamos tu bici en casa', // 'a comment, with a comma'
+  brand: 'La Motilla', short: 'Blog', phone: 'Tel. {n}', mail: 'info@shop.test hola@shop.test',
+  cards: [{ 'title': 'Revisión a domicilio, hoy', tags: ['a', 'b'] }, { title: 'Dos' }, 'tres',],
+};
+`,
+  );
+  put(
+    dir,
+    'i18n/locales/en.json',
+    JSON.stringify({
+      title: 'Reparamos tu bici en casa',
+      brand: 'La Motilla',
+      short: 'Blog',
+      phone: 'Tel. {n}',
+      mail: 'info@shop.test hola@shop.test',
+      cards: [{ title: 'Revisión a domicilio, hoy', tags: ['a', 'b'] }, { title: 'Two' }],
+    }),
+  );
+  settings(dir, { i18n: { source: 'es' } });
+  const lines = () => advice(dir).filter((a) => /^(?:same|shorter)/.test(a));
+  assert.deepEqual(lines(), [
+    'same text as in es: en title "Reparamos tu bici en casa"',
+    'same text as in es: en cards "Revisión a domicilio, hoy"',
+    'shorter list than in es: en cards has 2 of 3',
+  ]);
+  assert.match(check(dir).out, /✓ Gate 3[\s\S]*look untranslated/);
+  settings(dir, { i18n: { source: 'es', sameAllowed: ['cards', 'ti*'] } });
+  assert.deepEqual(lines(), []);
+  settings(dir, { i18n: { source: 'es', untranslated: 'deny' } });
+  assert.match(check(dir).out, /Gate 3 \(Internationalisation\): Found 3 issue/);
+  settings(dir, { i18n: { untranslated: false } });
+  assert.deepEqual(lines(), []);
+});
+
+test('Gate 3 takes the source language from nuxt.config, and Gate 5 accepts locale files by topic', (t) => {
+  const dir = project(t);
+  put(
+    dir,
+    'nuxt.config.ts',
+    "export default defineNuxtConfig({ i18n: { defaultLocale: 'uk' } })\n",
+  );
+  put(dir, 'i18n/locales/en/home.ts', "export default { a: 'one two', list: [1, 2, 3] }\n");
+  put(dir, 'i18n/locales/uk/home.ts', "export default { a: 'one two', list: [1, 2] }\n");
+  const r = JSON.parse(cli(dir, ['check', '--json']).stdout);
+  assert.deepEqual(r.advice, ['same text as in uk: en home.a "one two"']);
+  assert.equal(r.gates.find((g) => g.name === 'layout').issues.length, 0);
+});

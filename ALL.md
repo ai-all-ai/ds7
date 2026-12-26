@@ -8,7 +8,7 @@
 > Project-specific rules live in the root `ALL.md`, below the AI.ALL packs block (`<!-- aiall:begin packs -->` to `<!-- aiall:end packs -->`). AI.ALL keeps that text on sync. Longer project documents for agents live in `ds7/local/`, which `ds7 update` never writes; the root `ALL.md` links to them. Where project rules and this file disagree, the project rules win for that project and the disagreement is recorded in `docs/DECISIONS.md`.
 > This file is the `ds7` pack of AI.ALL. The root `ALL.md` lists it in the packs block. Every entrypoint (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/*`, `.windsurf/rules/*`, `.github/copilot-instructions.md`) points to the root `ALL.md`. Sync them with `npx @ai.all/aiall sync`.
 
-**Version:** 2.19.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
+**Version:** 2.21.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
 
 ---
 
@@ -19,6 +19,8 @@
 3. **Describe reality.** Docs, comments, tests and UI copy state what the code does today. No marketing claims, no unmeasured numbers presented as facts.
 4. **No junk in the repo.** No scratch files, debug logs, screenshots, backups or generated reports in tracked folders. Temporary work goes to a scratch directory outside the repo.
 5. **Ask only when it changes the outcome.** Otherwise pick the most reasonable option, do it, and say what you chose.
+6. **New does not delete old.** "Make another one" adds a variant; the existing look stays until the owner drops it. Before a large change run `ds7 compare --save` on the build, after it `ds7 compare`: texts, captions, pictures and links are all still there.
+7. **A correction to one place holds everywhere.** Fix it in the component or the token, look for the same mistake in every other place, and write the rule with its date in `ds7/local/RECURRING-RULES.md` when the owner has asked for it before.
 
 ---
 
@@ -63,7 +65,7 @@ This approach is established practice, not an invention of DS7. Related referenc
 | **UI** (`@ai.all/ui`) | AS-IS: Vue components, design tokens, the Media Engine, Brandbook and development tools. Use only exports verified in the installed package. |
 | **DevTools, Brandbook, Asset Gallery** | Optional development helpers from UI. The Nuxt module excludes its managed routes by default in production; verify emitted bundles in each consumer. |
 
-Standards and source/build validation live in DS7. AI.ALL delivers its instructions; UI owns components, design tokens and source-media workflows. DS orchestrates existing static generators, applies opt-in HTML and document-matched CSS processing, and writes compression sidecars. Frameworks still own rendering, route discovery, bundle minification and content hashes. DS7's current responsive-image generator remains transitional until UI parity and consumer migration are verified. A conflict is resolved in favour of the project's explicit exception, then the applicable DS7 profile, and reported.
+Standards and source/build validation live in DS7. AI.ALL delivers its instructions; UI owns components, design tokens and the source gallery. DS orchestrates existing static generators, applies opt-in HTML and document-matched CSS processing, and writes compression sidecars. Frameworks still own rendering, route discovery, bundle minification and content hashes. DS7 owns the command-line processing of the files in `public/`: `ds7 images`, `ds7 svg` and `ds7 media`. A conflict is resolved in favour of the project's explicit exception, then the applicable DS7 profile, and reported.
 
 ---
 
@@ -110,7 +112,7 @@ Full rules, with before and after examples: `02-design-system/CSS-CONVENTIONS.md
 - **No artificial limits:** no closed list of names, no forced splitting of components, no nesting depth limit. These three specifically must not be forced on you; other limits (page style lines, performance budgets) are configurable via `ds7.config.json` and can be turned off or adjusted. Do not nest deeply, and flatten the HTML first (fewer wrapper elements, `gap` and layout helpers instead of spacing `div`s).
 - **Yellow accent (`--color-sun`) is never text.** It is a fill, a badge background or a marker.
 - **Existing projects** keep their method; nothing forces a migration. `guard.stateClasses` in `ds7.config.json` decides how `is-*` classes are reported.
-- **Enforcement:** `npx @ai.all/ds7 guard` (appended modifier words, `is-*`, layer boundaries, page style budgets), `ds7 css` (dead classes; repeated rules and `!important` as advice). Every rule is set or switched off in `ds7.config.json` (`CONFIG.md`).
+- **Enforcement:** `npx @ai.all/ds7 guard` (appended modifier words, `is-*`, layer boundaries, page style budgets; corners without a token as advice), `ds7 css` (dead classes; repeated rules, `!important` and colliding class names as advice), `ds7 grid` (parts of a block off the column lines, as advice). Every rule is set or switched off in `ds7.config.json` (`CONFIG.md`).
 
 ---
 
@@ -119,6 +121,7 @@ Full rules, with before and after examples: `02-design-system/CSS-CONVENTIONS.md
 - **Components** size themselves with `container-type: inline-size` and `@container`, so they work in any slot.
 - **Viewport layout:** use the five default thresholds in `TOKENS-SPEC.md` section 9 (480, 768, 1024, 1280, 1440 px) where they fit. Keep viewport widths in one machine-readable project source; generate CSS `@custom-media` aliases and the JavaScript `matchMedia` helper from it. Preprocess custom media before browser delivery; CSS custom properties do not work in media conditions. Prefer mobile-first minimum conditions and generated half-open aliases for exclusive bands. Content-driven container thresholds may differ.
 - **Grids** that cannot fit on a phone switch to two columns below 1024 px, or to one column below 480 px. Check at 390, 820 and 1440 px.
+- **Parts of a block start on the 12-column content grid** (`--cols-n`, `--grid-gutter`); only backgrounds and photos run the full width. `CSS-CONVENTIONS.md`, section 10.
 - **No horizontal scroll** on any page at 390 px. Side gutter is 16 px on phones.
 
 ---
@@ -128,7 +131,7 @@ Full rules, with before and after examples: `02-design-system/CSS-CONVENTIONS.md
 Full rules: `03-performance-web-vitals/ASSETS-PIPELINE.md`, `03-performance-web-vitals/SVG-OPTIMIZATION.md`, `03-performance-web-vitals/FONTS-ZERO-CLS.md`.
 
 - **Source media:** UI owns development-time browsing and processing; its guide is `node_modules/@ai.all/ui/docs/GALLERY.md`. The gallery source folder is not the production asset pipeline. Production image rules remain in `03-performance-web-vitals/ASSETS-PIPELINE.md`.
-- **Responsive variants:** UI is the target owner of source-media generation. DS7's `images` command still generates responsive WebP variants and its validation/metadata/duplicate checks remain supported until a compatible UI migration is verified.
+- **Responsive variants:** `ds7 images` writes the WebP variants of the files in `public/` and checks variants, metadata and duplicates. The source gallery of UI prepares single pictures during development.
 - **Every image from `public/` goes through the responsive image component** (`UiImg` in the reference project). Raw `<img src="/…">` is allowed only when the component wraps it.
 - **Explicit `width` and `height`** (or an `aspect-ratio` box) on every image. This gives CLS 0.
 - **Lazy by default.** The single LCP image above the fold is `eager` with `fetchpriority="high"`.
@@ -196,6 +199,7 @@ Full rules: `11-compliance/COMPLIANCE-RULES.md`. They are not legal advice: lega
 - **Legal pages** (privacy, cookies, legal notice with company details, and terms, withdrawal and accessibility statement where they apply) exist in every locale and are linked from the footer of every page. Company details come from one data file shared with the footer and the structured data.
 - **Personal data:** every form field that takes it has a purpose in the field register; nothing hidden is collected; every external origin is in the third-party register.
 - **MUST NOT:** pre-ticked options, a reject that is harder than accept, prices without taxes and mandatory fees, invented reviews, ratings, countdowns or stock numbers, unsourced figures, generic environmental claims, marketing e-mail without its own consent and an unsubscribe link.
+- **Placeholder records** used while real data is missing are marked in the data (`demo: true`) and never reach the public build; `ds7 audit demo` looks for them.
 - **AI content** that looks real is labelled next to it, and the asset register marks it.
 - Before launch, go through the new project closure checklist at the top of `11-compliance/COMPLIANCE-MATRIX.md`.
 
@@ -208,6 +212,7 @@ Full rules: `04-seo-ai-optimization/`.
 - Each page: one `<h1>`, a unique title and description, canonical URL, `hreflang` for every locale.
 - Explanatory sections open with a **direct answer block** (40–50 words, factual).
 - Structured data is a single `@graph` (`Organization`, `WebSite`, `Product`, `BreadcrumbList` as relevant).
+- **A button names the visitor's task** ("Book a bike repair"), a link names the page it opens. No "Read more" or "Select", and no two links side by side to one address.
 - Page registry, per-page requirements, WCAG 2.2 and speed gates, and the order of work: `04-seo-ai-optimization/SEO-CHECKLIST.md`.
 - **Name, address and phone** in structured data match the business profile exactly. Use placeholders in the standard itself; never real contact data in `ds7/`.
 
@@ -298,4 +303,6 @@ Full strategy: `08-token-optimization/TOKEN-STRATEGY.md`.
 | `SLD-01` | Card slider with scroll-snap | same |
 | `HOOK-01` | Overlap hook under the cover | same |
 
-**Before you finish any task, check:** every file in its place (`ds7 layout`) · graph current (`ds7 graph --check`) · no hard-coded UI text · no raw colours · existing components, tokens and helpers reused before new CSS · no `!important` · no copied component · every image sized and routed through the image component · `npx @ai.all/ds7 check` clean · no dead CSS or unused component (`ds7 css`, `ds7 unused`) · console clean (`ds7 console`) · i18n keys in all locales · axe clean at 390 / 820 / 1440 · CHANGELOG line added · no junk left in the repo · security and cache headers and the 404 page unchanged or documented · no new advice lines from `ds7 audit perf`.
+**Before you finish any task, ask:** has the owner asked for this before? If so, the rule is in `ds7/local/RECURRING-RULES.md` (section 0, rule 7).
+
+**Then check:** every file in its place (`ds7 layout`) · graph current (`ds7 graph --check`) · no hard-coded UI text · no raw colours · existing components, tokens and helpers reused before new CSS · no `!important` · no copied component · every image sized and routed through the image component · `npx @ai.all/ds7 check` clean · no dead CSS or unused component (`ds7 css`, `ds7 unused`) · console clean (`ds7 console`) · i18n keys in all locales · axe clean at 390 / 820 / 1440 · CHANGELOG line added · no junk left in the repo · security and cache headers and the 404 page unchanged or documented · no new advice lines from `ds7 audit perf`.

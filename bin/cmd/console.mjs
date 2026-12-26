@@ -1,10 +1,12 @@
 #!/usr/bin/env node
 // `ds7 console`: opens every generated page in a browser and fails on anything the browser complains about: console errors and
 // warnings (hydration mismatches included), uncaught exceptions, failed requests and responses with status 400 or more.
+// It also lists what a phone cannot show: a page wider than the window, and a link, button or field past its edge. A section
+// that clips its content hides that from the page width, so each control is measured.
 // Each page is loaded, scrolled to the end (so lazy parts run) and given a moment to settle, at each width.
 //   ds7 console [--out .output/public] [--widths 1440,390] [--routes /,/about/] [--json]
 // Settings: "console" in ds7.config.json: widths, warnings (true: warnings fail too, the default; false: errors only),
-// allow (regular expressions of known, explained messages). Developer pages (seo.internal) are left out. Needs Playwright.
+// allow (regular expressions of known, explained messages), offscreen ("warn", "require", false), offscreenSkip (selectors). Developer pages (seo.internal) are left out. Needs Playwright.
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, routesOf } from '../lib/static-server.mjs';
@@ -23,6 +25,51 @@ const ALLOWED = cfg.allow.map((s) => new RegExp(s));
 const { base, close } = await serve(OUT);
 const routes = arg('routes') ? arg('routes').split(',') : routesOf(OUT, internalRoutes(all));
 const findings = [];
+const advice = [];
+// runs in the page
+function outside(skip) {
+  const root = document.documentElement;
+  const view = root.clientWidth;
+  const rtl = getComputedStyle(root).direction === 'rtl';
+  const past = (x) => (rtl ? x < 0 : x > view);
+  const name = (el) => {
+    const text = (el.getAttribute('aria-label') ?? el.textContent).replace(/\s+/g, ' ').trim();
+    const classes = [...el.classList].slice(0, 3).map((c) => `.${c}`);
+    return el.tagName.toLowerCase() + classes.join('') + (text ? ` "${text.slice(0, 40)}"` : '');
+  };
+  // a row that scrolls sideways and text that runs across the screen bring their parts into view themselves
+  const moves = (el) => {
+    for (let p = el; p && p !== document.body; p = p.parentElement) {
+      if (/auto|scroll/.test(getComputedStyle(p).overflowX)) return true;
+      if (p.getAnimations().some((a) => a.effect?.getComputedTiming().iterations === Infinity))
+        return true;
+    }
+    return false;
+  };
+  const skipped = ['[aria-hidden="true"]', '[inert]', '[aria-roledescription]', ...skip].join();
+  const lost = [...document.querySelectorAll('a[href], button, input, select, textarea, summary')]
+    .filter((el) => {
+      const r = el.getBoundingClientRect();
+      if (!r.width || !r.height || !past((r.left + r.right) / 2)) return false;
+      if (getComputedStyle(el).visibility !== 'visible' || el.closest(skipped)) return false;
+      return !moves(el);
+    })
+    .map(name);
+  // only a page that can really be dragged sideways; the innermost parts name the cause
+  let wide = [];
+  if (root.scrollWidth > view + 1 && !/hidden|clip/.test(getComputedStyle(root).overflowX)) {
+    const over = [...document.body.querySelectorAll('*')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return (
+        r.width && (rtl ? r.left < -1 : r.right > view + 1) && !el.closest(skipped) && !moves(el)
+      );
+    });
+    wide = over.filter((el) => !over.some((o) => o !== el && el.contains(o))).map(name);
+    if (!wide.length) wide = ['the page'];
+  }
+  return { lost: [...new Set(lost)].slice(0, 5), wide: [...new Set(wide)].slice(0, 3) };
+}
+
 const browser = await launchBrowser(playwright, 'ds7 console', close);
 for (const w of WIDTHS) {
   const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
@@ -57,6 +104,13 @@ for (const w of WIDTHS) {
         scrollTo(0, 0);
       });
       await pg.waitForTimeout(500);
+      if (cfg.offscreen !== 'off') {
+        const { lost, wide } = await pg.evaluate(outside, cfg.offscreenSkip);
+        const list = cfg.offscreen === 'require' ? findings : advice;
+        const where = `${r}@${w}`;
+        for (const detail of lost) list.push({ rule: 'outside-screen', where, detail });
+        for (const detail of wide) list.push({ rule: 'wider-than-screen', where, detail });
+      }
     } catch (e) {
       note('not-loaded', e.message);
     }
@@ -67,21 +121,32 @@ for (const w of WIDTHS) {
 await browser.close();
 close();
 
+// one line per message, with the pages where it happens
+function list(items) {
+  const by = items.reduce((a, f) => ((a[`${f.rule}: ${f.detail}`] ||= []).push(f.where), a), {});
+  for (const [line, where] of Object.entries(by).sort((a, b) => b[1].length - a[1].length)) {
+    console.log(`\n${line}`);
+    console.log(
+      `  ${where.slice(0, 8).join(', ')}${where.length > 8 ? ` +${where.length - 8}` : ''}`,
+    );
+  }
+}
+
 conclude({
   command: 'console',
   summary: (n) =>
     `console: ${routes.length} page(s) × ${WIDTHS.length} width(s), ${n ? `${n} problem(s)` : 'clean'}`,
   findings,
+  notes: advice.map((f) => `${f.rule}: ${f.detail} (${f.where})`),
   show: (fresh) => {
-    // one line per message, with the pages where it happens
-    const by = fresh.reduce((a, f) => ((a[`${f.rule}: ${f.detail}`] ||= []).push(f.where), a), {});
-    for (const [line, where] of Object.entries(by).sort((a, b) => b[1].length - a[1].length)) {
-      console.log(`\n${line}`);
-      console.log(
-        `  ${where.slice(0, 8).join(', ')}${where.length > 8 ? ` +${where.length - 8}` : ''}`,
-      );
-    }
+    list(fresh);
     if (fresh.length)
       console.log('\nA known, explained message goes into console.allow in ds7.config.json.');
+    if (advice.length) {
+      console.log(
+        '\nAdvice, does not fail: parts a visitor cannot reach at this width. console.offscreen "require" enforces, false silences.',
+      );
+      list(advice);
+    }
   },
 });

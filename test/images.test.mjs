@@ -319,3 +319,32 @@ test('images writes AVIF responsive variants when enabled', { skip: !sharp }, as
   assert.ok(has(dir, 'public/images/hero-400.avif'));
   assert.ok(has(dir, 'public/images/hero-400.webp'));
 });
+
+test('images.names writes a file that gives a picture by its name', { skip: !sharp }, async (t) => {
+  const dir = project(t);
+  const config = {
+    images: { dir: 'public/images', widths: [400], minWidth: 600, names: 'app/data/images.ts' },
+  };
+  edit(dir, 'ds7.config.json', (s) => JSON.stringify({ ...JSON.parse(s), ...config }));
+  const make = (width, height) =>
+    sharp({ create: { width, height, channels: 3, background: '#c33' } })
+      .webp()
+      .toBuffer();
+  put(dir, 'public/images/team/anna.webp', await make(1000, 500));
+  put(dir, 'public/images/small.webp', await make(100, 50));
+  put(dir, 'public/images/two.webp', await make(20, 10));
+  put(dir, 'public/images/two.png', png());
+  assert.equal(images(dir).status, 0);
+  const file = read(dir, 'app/data/images.ts');
+  assert.match(
+    file,
+    /'team\/anna': \{ src: '\/images\/team\/anna\.webp', width: 1000, height: 500, srcset: '\/images\/team\/anna-400\.webp 400w, \/images\/team\/anna\.webp 1000w' \}/,
+  );
+  assert.match(file, /'small': \{ src: '\/images\/small\.webp', width: 100, height: 50 \}/);
+  assert.match(file, /'two\.png'[\s\S]*'two\.webp'/, 'the same name twice keeps the ending');
+  assert.equal(images(dir, '--check').status, 0);
+  put(dir, 'public/images/new.webp', await make(20, 20));
+  const stale = images(dir, '--check');
+  assert.equal(stale.status, 1);
+  assert.match(stale.out, /app\/data\/images\.ts/);
+});

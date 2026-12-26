@@ -8,7 +8,9 @@ How a DS7 site earns organic search traffic without paid ads: what each page mus
 
 Keep one typed list of the public pages (for example `app/data/seo-pages.ts`): path, whether it is indexable, the key of its title and description in the locale file. Everything else reads that list:
 
-- `sitemap.xml` and `robots.txt` are generated from it (server routes, prerendered). A page is in the sitemap exactly when it is indexable. Sandbox pages (`/ui`, `/ds`) are `noindex` and blocked in `robots.txt`.
+- `sitemap.xml` and `robots.txt` are generated: by the module `@ai.all/ds7/nuxt` from the built pages, or by server routes from the registry.
+- While the site has no address the module keeps the draft closed: `noindex` on every page and a closed `robots.txt`. At the launch set `NUXT_PUBLIC_SITE_URL` or `seo.site` and build again (`CONFIG.md`, `nuxt`).
+- A page is in the sitemap exactly when it is indexable. Sandbox pages (`/ui`, `/ds`) are `noindex` and blocked in `robots.txt`.
 - One composable (for example `usePageSeo`) turns a registry entry into the title, description, canonical, Open Graph, Twitter tags and the JSON-LD graph. A page never writes its own meta tags.
 - A new page is not finished until it has a registry entry. A page left out of the registry is a page that search engines will not find.
 - A page served without JavaScript (`03-performance-web-vitals/DELIVERY-AND-CACHING.md`, section 5.1) is marked in its registry entry, so nobody adds an interactive block to it by accident.
@@ -23,6 +25,7 @@ Keep one typed list of the public pages (for example `app/data/seo-pages.ts`): p
 - The primary query of the page in the title and in the description or a heading. Keep the primary queries in `ds7.config.json` (`seo.targets`) and treat them as hypotheses until Search Console shows real queries.
 - One canonical equal to the page URL (with a trailing slash only when `seo.trailingSlash` is true); Open Graph and Twitter tags with an absolute image that exists. The audit expects a PNG, JPEG or WebP at least 1200 px wide, landscape between 1.6:1 and 2.1:1 (1200 x 630 is the safe size; 16:9 passes) and at most 300 KB, because some chat apps drop larger previews (`seo.socialImage` changes the limits). SVG is not accepted by social networks.
 - Exactly one `<h1>`, headings in order, enough real text, at least two links from other pages, every image with `alt` (empty only for decoration).
+- Links and buttons that name the task or the page they open. As advice, the audit lists names that are only a generic word ("Read more", "Подробнее"; `seo.genericLabels`) and two links side by side to one address (`seo.labels`). How to word them: `06-business-conversion/CONTEXTUAL-LEADS.md`, section 4.
 - One JSON-LD `@graph` with nodes linked by `@id` (see `STRUCTURED-DATA.md`).
 - No placeholder text (`example.com`, `lorem ipsum`, dummy phone numbers) in a page that is indexable.
 - Site files: `sitemap.xml` lists exactly the indexable pages; a `<lastmod>` is a real past date (set it only to the day the page really changed, or leave it out); `robots.txt` points at the sitemap. `llms.txt` is optional: when present it starts with a `# Title` and its links resolve; `seo.llms: true` makes it required.
@@ -37,6 +40,7 @@ One primary query per page. Related phrases go into its headings and text, not i
 - Name, address and phone match the business profile exactly (`GOOGLE-LOCAL-EEAT.md`). A service-area business lists the cities it serves, not a street address, until the owner decides to publish one.
 - No rating or review markup that is not a real, visible review.
 - FAQ markup: `STRUCTURED-DATA.md`, section 3.
+- One graph per page. A block writes the part it shows with `useSchema()`, and the layout puts the parts together with `useSchemaGraph()` (`CONFIG.md`, nuxt). The visible block and its markup then come from the same data and change together.
 
 ---
 

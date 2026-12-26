@@ -95,10 +95,14 @@ test('init keeps a script the project already has', (t) => {
   assert.equal(JSON.parse(read(dir, 'package.json')).scripts.audit, 'my-own-audit');
 });
 
-test('init adds the built-in optimized generation script when a generate script exists', (t) => {
+test('generate:optimized is added only when ds.config.json exists', (t) => {
   const dir = bare(t);
   put(dir, 'package.json', JSON.stringify({ name: 'x', scripts: { generate: 'nuxt generate' } }));
-  const result = cli(dir);
+  assert.equal(cli(dir).status, 0);
+  const script = () => JSON.parse(read(dir, 'package.json')).scripts['generate:optimized'];
+  assert.equal(script(), undefined, 'ds7 build stops without ds.config.json');
+  put(dir, 'ds.config.json', '{}');
+  const result = cli(dir, ['update']);
   assert.equal(result.status, 0, result.out);
   assert.equal(JSON.parse(read(dir, 'package.json')).scripts['generate:optimized'], 'ds7 build');
 });
@@ -196,4 +200,38 @@ test('init and update add no consent banner to app.vue', (t) => {
   assert.equal(cli(dir).status, 0);
   assert.equal(cli(dir, ['update']).status, 0);
   assert.equal(read(dir, 'app/app.vue'), app);
+});
+
+const STARTER = `// https://nuxt.com/docs/api/configuration/nuxt-config
+export default defineNuxtConfig({
+  compatibilityDate: '2025-07-15',
+  devtools: { enabled: true }
+})
+`;
+const NUXT = '{ "name": "x", "devDependencies": { "nuxt": "^4.0.0" } }';
+
+test('init writes nuxt.config into a Nuxt project that has none or only the starter', (t) => {
+  for (const [name, text] of [[], ['nuxt.config.ts', STARTER], ['nuxt.config.js', STARTER]]) {
+    const dir = bare(t);
+    put(dir, 'package.json', NUXT);
+    if (name) put(dir, name, text);
+    assert.equal(cli(dir).status, 0);
+    const config = read(dir, name ?? 'nuxt.config.ts');
+    assert.match(config, /^\s*'@ai\.all\/ds7\/nuxt',/m);
+    assert.equal(/^ {2}css:/m.test(config), has(dir, 'app/assets/css/main.css'));
+  }
+});
+
+test('init leaves a nuxt.config of the project alone and says what to add', (t) => {
+  const dir = bare(t);
+  const own = STARTER.replace('devtools', "modules: ['@nuxt/image'],\n  devtools");
+  put(dir, 'package.json', NUXT);
+  put(dir, 'nuxt.config.ts', own);
+  const r = cli(dir);
+  assert.equal(read(dir, 'nuxt.config.ts'), own);
+  assert.match(r.out, /Add '@ai\.all\/ds7\/nuxt' to modules/);
+});
+
+test('init writes no nuxt.config into a project without Nuxt', (t) => {
+  assert.equal(has(project(t), 'nuxt.config.ts'), false);
 });

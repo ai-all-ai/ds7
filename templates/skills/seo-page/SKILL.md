@@ -19,7 +19,7 @@ Prerequisites: the blocks the page needs exist on `/ui`; real facts (address, ph
 4. Page: one `<h1>` carrying the query in natural words; headings in order; every image through the image component with a real `alt` (empty only for decoration); at least two links to the page from other pages.
 5. Structured data: one `@graph` per page, nodes linked by `@id`; the rules are in section 3 of the checklist.
 6. Images: the first photo above the fold is the LCP image; loading rules are in [DS7's asset pipeline](../../../node_modules/@ai.all/ds7/03-performance-web-vitals/ASSETS-PIPELINE.md), section 3.
-7. Check on the build: `npx ds7 audit` (html, seo, a11y, perf) and `npx ds7 check --strict`; fix the page, not the exception list. An accessibility exception needs a reason and the owner's decision.
+7. Check on the build: `npx ds7 audit` and `npx ds7 check --strict`; fix the page, not the exception list. An accessibility exception needs a reason and the owner's decision.
 8. After launch (owner): Search Console and Bing Webmaster Tools, submit the sitemap, inspect the new URL, watch Core Web Vitals; record dated numbers in `docs/METRICS.md`.
 
 ## Fallback
