@@ -23,6 +23,7 @@ DS7 is a framework-independent frontend standard: rules, templates and checks fo
 | If you need to | Start with |
 | --- | --- |
 | Set up a project or choose a stack | [Quick start](#quick-start) · [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md) · [SPEC.md](SPEC.md) |
+| Decide which optional checks and functions the project needs | [Choose what you use](CONFIG.md#choose-what-you-use) |
 | Apply CSS, tokens, and component rules | [CSS conventions](02-design-system/CSS-CONVENTIONS.md) · [Token specification](02-design-system/TOKENS-SPEC.md) · [Component anatomy](01-architecture/COMPONENT-ANATOMY.md) |
 | Build and deliver production assets | [Asset pipeline](03-performance-web-vitals/ASSETS-PIPELINE.md) · [SVG optimization (S.C.A.L.E.)](03-performance-web-vitals/SVG-OPTIMIZATION.md) · [Delivery](03-performance-web-vitals/DELIVERY-AND-CACHING.md) |
 | Optimize the static build with DS | [DS integration](03-performance-web-vitals/DS-INTEGRATION.md) · [Technology catalog](01-architecture/TECHNOLOGY-PROFILES.md#technology-catalog--revision-2026-12-09) |
@@ -176,7 +177,7 @@ Package-mode updates never copy general DS7 documentation into the project. Lega
 ```yaml
 jobs:
   site:
-    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.21.0
+    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.21.1
     with:
       pages: true
     permissions:

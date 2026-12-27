@@ -2,6 +2,13 @@
 
 All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.21.1] — 2026-12-27
+
+Documentation only: the commands and checks work as in 2.21.0.
+
+### Changed
+- `README.md` links to "Choose what you use" in `CONFIG.md`: what each optional check and function is good for and how to switch it.
+
 ## [2.21.0] — 2026-12-26
 
 2.20.0 was prepared but not published: its changes ship in this release.
