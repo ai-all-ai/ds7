@@ -44,10 +44,14 @@ if (!cfg.compliance.off && !cfg.compliance.licenses.off) {
           const rel = path.relative(ROOT, file).replace(/\\/g, '/').toLowerCase();
           const base = path.basename(rel);
           const dir = path.posix.dirname(rel);
+          const escapedDir = dir.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const hasFolderRow = new RegExp(`(^|[^\\w/.-])${escapedDir}/(?=$|[\\s|,;:)\\]])`).test(
+            regText,
+          );
           if (
             base.startsWith('.') ||
             regText.includes(rel) ||
-            regText.includes(`${dir}/`) ||
+            hasFolderRow ||
             regText.includes(base)
           )
             continue;
