@@ -6,7 +6,9 @@
 // Each page is loaded, scrolled to the end (so lazy parts run) and given a moment to settle, at each width.
 //   ds7 console [--out .output/public] [--widths 1440,390] [--routes /,/about/] [--json]
 // Settings: "console" in ds7.config.json: widths, warnings (true: warnings fail too, the default; false: errors only),
-// allow (regular expressions of known, explained messages), offscreen ("warn", "require", false), offscreenSkip (selectors). Developer pages (seo.internal) are left out. Needs Playwright.
+// allow (regular expressions of known, explained messages), offscreen ("warn", "require", false), offscreenSkip (selectors),
+// and opt-in consent selectors and withdrawal storage under console.consent. Developer pages (seo.internal) are left out.
+// `--consent` enables the consent flow in required mode for one run. Needs Playwright.
 import fs from 'node:fs';
 import path from 'node:path';
 import { serve, routesOf } from '../lib/static-server.mjs';
@@ -21,6 +23,8 @@ const OUT = buildDir();
 const WIDTHS = arg('widths') ? arg('widths').split(',').map(Number) : cfg.widths;
 const playwright = requireOptional('playwright', 'ds7 console');
 const ALLOWED = cfg.allow.map((s) => new RegExp(s));
+const consentEnabled = process.argv.includes('--consent') || !cfg.consent.off;
+const consentMode = process.argv.includes('--consent') ? 'require' : cfg.consent.mode;
 
 const { base, close } = await serve(OUT);
 const routes = arg('routes') ? arg('routes').split(',') : routesOf(OUT, internalRoutes(all));
@@ -76,11 +80,31 @@ for (const w of WIDTHS) {
   for (const r of routes) {
     const pg = await ctx.newPage();
     const seen = new Set();
+    const consentSeen = new Set();
+    let thirdPartyRequests = new Set();
+    const baseOrigin = new URL(base).origin;
+    pg.on('request', (q) => {
+      try {
+        const external = new URL(q.url()).origin !== baseOrigin;
+        if (external && (q.resourceType() === 'script' || q.resourceType() === 'document'))
+          thirdPartyRequests.add(q.url());
+      } catch {
+        // not a URL or not browser network evidence
+      }
+    });
     const note = (rule, text) => {
       const detail = String(text).replace(/\s+/g, ' ').slice(0, 200);
       if (ALLOWED.some((re) => re.test(detail)) || seen.has(rule + detail)) return;
       seen.add(rule + detail);
       findings.push({ rule, where: `${r}@${w}`, detail });
+    };
+    const consentNote = (rule, detail) => {
+      const key = rule + detail;
+      if (consentSeen.has(key)) return;
+      consentSeen.add(key);
+      const item = { rule, where: `${r}@${w}`, detail };
+      if (consentMode === 'warn') advice.push(item);
+      else findings.push(item);
     };
     pg.on('pageerror', (e) => note('exception', e.message ?? e));
     pg.on('console', (m) => {
@@ -104,6 +128,86 @@ for (const w of WIDTHS) {
         scrollTo(0, 0);
       });
       await pg.waitForTimeout(500);
+      if (consentEnabled && consentMode !== 'off' && r === routes[0]) {
+        const banner = pg.locator(cfg.consent.banner).first();
+        const accept = pg.locator(cfg.consent.accept).first();
+        const reject = pg.locator(cfg.consent.reject).first();
+        const withdraw = pg.locator(cfg.consent.withdraw).first();
+        const bannerVisible = (await banner.count()) > 0 && (await banner.isVisible());
+        const acceptVisible = (await accept.count()) > 0 && (await accept.isVisible());
+        const rejectVisible = (await reject.count()) > 0 && (await reject.isVisible());
+
+        if (!bannerVisible)
+          consentNote('consent-banner-missing', 'configured consent banner is absent');
+        if (!acceptVisible || !rejectVisible)
+          consentNote(
+            'consent-choice-missing',
+            `${acceptVisible ? '' : 'accept '}${rejectVisible ? '' : 'reject '}control is absent`.trim(),
+          );
+        if (thirdPartyRequests.size)
+          consentNote(
+            'consent-third-party-before-choice',
+            [...thirdPartyRequests].slice(0, 3).join(', '),
+          );
+
+        if (acceptVisible) {
+          await accept.click();
+          await pg.waitForTimeout(300);
+          await pg.evaluate((keys) => {
+            for (const key of keys) {
+              localStorage.removeItem(key);
+              sessionStorage.removeItem(key);
+              document.cookie = `${key}=; Max-Age=0; Path=/`;
+            }
+          }, cfg.consent.storage);
+        }
+        if (rejectVisible) {
+          await pg.reload({ waitUntil: 'load', timeout: 30000 });
+          thirdPartyRequests = new Set();
+          await pg.waitForTimeout(300);
+          const rejectAfterReload = pg.locator(cfg.consent.reject).first();
+          if ((await rejectAfterReload.count()) > 0 && (await rejectAfterReload.isVisible()))
+            await rejectAfterReload.click();
+          await pg.waitForTimeout(300);
+          const afterRejectRequests = [...thirdPartyRequests];
+          if (afterRejectRequests.length)
+            consentNote(
+              'consent-third-party-after-reject',
+              afterRejectRequests.slice(0, 3).join(', '),
+            );
+        }
+        if (cfg.consent.withdrawal) {
+          await pg.reload({ waitUntil: 'load', timeout: 30000 });
+          await pg.waitForTimeout(300);
+          const withdrawVisible = (await withdraw.count()) > 0 && (await withdraw.isVisible());
+          if (!withdrawVisible)
+            consentNote('consent-withdrawal-missing', 'configured withdrawal control is absent');
+          else {
+            await withdraw.click();
+            await pg.waitForTimeout(300);
+            const state = await pg.evaluate(() => ({
+              cookies: document.cookie,
+              local: Object.keys(localStorage),
+              session: Object.keys(sessionStorage),
+            }));
+            const configuredStorage = cfg.consent.storage;
+            const remaining = configuredStorage.filter(
+              (key) =>
+                state.local.includes(key) ||
+                state.session.includes(key) ||
+                state.cookies
+                  .split(';')
+                  .map((part) => part.trim().split('=')[0])
+                  .includes(key),
+            );
+            if (remaining.length)
+              consentNote(
+                'consent-withdrawal-not-cleared',
+                `configured consent storage remains: ${remaining.join(', ')}`,
+              );
+          }
+        }
+      }
       if (cfg.offscreen !== 'off') {
         const { lost, wide } = await pg.evaluate(outside, cfg.offscreenSkip);
         const list = cfg.offscreen === 'require' ? findings : advice;

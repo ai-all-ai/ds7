@@ -98,6 +98,26 @@ test('a11y reports a form field without a label', (t) => {
   );
 });
 
+test('a11y reports an invalid form field without an error reference', (t) => {
+  assert.match(
+    broken(
+      t,
+      '<form><label for="city">City</label><input id="city" name="city" aria-invalid="true"></form>',
+    ).out,
+    /form-error-reference \(WCAG 3\.3\.1\)/,
+  );
+});
+
+test('a11y accepts an invalid form field with an existing error description', (t) => {
+  assert.equal(
+    broken(
+      t,
+      '<form><label for="city">City</label><input id="city" name="city" aria-invalid="true" aria-describedby="city-error"><span id="city-error">Enter a city.</span></form>',
+    ).status,
+    0,
+  );
+});
+
 test('a11y accepts a form field with a label', (t) => {
   assert.equal(
     broken(t, '<form><label for="c">City</label><input id="c" type="text" name="city"></form>')

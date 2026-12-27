@@ -5,5 +5,23 @@
     "dir": ".",
     "entry": "site.css",
     "sources": ["index.html", "boot.mjs", "calculator-dom.mjs"]
+  },
+  "console": {
+    "consent": {
+      "mode": "require",
+      "banner": "[data-ds7-consent=\"banner\"]",
+      "accept": "[data-ds7-consent=\"accept\"]",
+      "reject": "[data-ds7-consent=\"reject\"]",
+      "withdraw": "[data-ds7-consent=\"withdraw\"]",
+      "withdrawal": true,
+      "storage": ["ds7-consent-category"]
+    }
+  },
+  "compliance": {
+    "consent": {
+      "required": true,
+      "policy": "docs/legal/COOKIE.md",
+      "withdrawal": "docs/legal/WITHDRAWAL.md"
+    }
   }
 }

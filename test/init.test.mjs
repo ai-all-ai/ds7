@@ -14,6 +14,7 @@ test('init creates the project documents, asset register and legal templates', (
     'docs/THIRD-PARTY.md',
     'docs/DATA-RIGHTS.md',
     'docs/MARKETING.md',
+    'docs/SUBSCRIPTIONS.md',
     'docs/ETHICS.md',
     'docs/AI-CONTENT.md',
     'docs/SECURITY-EVIDENCE.md',
@@ -33,6 +34,16 @@ test('init creates ds7.config.json, the switch of the layout gate', (t) => {
   const dir = project(t);
   assert.ok(has(dir, 'ds7.config.json'));
   assert.ok('layout' in JSON.parse(read(dir, 'ds7.config.json')));
+});
+
+test('init writes actionable withdrawal and asset evidence templates', (t) => {
+  const dir = project(t);
+  assert.match(read(dir, 'docs/legal/WITHDRAWAL.md'), /two steps/);
+  assert.match(read(dir, 'docs/legal/WITHDRAWAL.md'), /acknowledgement/);
+  assert.match(read(dir, 'docs/ASSETS.md'), /C2PA/);
+  assert.match(read(dir, 'docs/ASSETS.md'), /AI status/);
+  assert.match(read(dir, 'docs/SUBSCRIPTIONS.md'), /Renewal/);
+  assert.match(read(dir, 'docs/SUBSCRIPTIONS.md'), /Cancellation/);
 });
 
 test('init creates the starter skills', (t) => {
@@ -130,6 +141,12 @@ test('init scaffolds docs/BRAND.md and the Makefile without adding a legacy DS5 
   assert.ok(gitignore.endsWith('# Project-specific rules\n'));
   assert.ok(!gitignore.includes('ds5/'));
   assert.ok(!gitignore.includes('.ds5/'));
+  assert.match(gitignore, /^graphify-out\/\*/m);
+  assert.match(gitignore, /^!graphify-out\/graph\.json$/m);
+  assert.match(gitignore, /^!graphify-out\/GRAPH_REPORT\.md$/m);
+  assert.match(gitignore, /^!graphify-out\/wiki\/index\.md$/m);
+  assert.match(read(dir, 'Makefile'), /^graphify:$/m);
+  assert.match(read(dir, 'Makefile'), /^graphify-check:$/m);
 });
 
 test('init preserves an existing .gitignore and places managed paths before project rules', (t) => {

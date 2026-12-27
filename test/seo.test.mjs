@@ -78,6 +78,18 @@ test('seo reports a page linked from fewer than two other pages', (t) => {
   assert.match(run(dir).out, /internal-links[\s\S]*\/about/);
 });
 
+test('seo rejects AggregateRating structured data without a review source', (t) => {
+  const dir = site(t, (d) =>
+    editPage(d, '/about', (s) =>
+      s.replace(
+        '"@graph":[',
+        '"@graph":[{"@type":"AggregateRating","ratingValue":"5","reviewCount":"100","itemReviewed":{"@type":"Product","name":"Fixture"}},',
+      ),
+    ),
+  );
+  assert.match(run(dir).out, /itemReviewed has no source URL or identifier/);
+});
+
 test('seo reports broken structured data', (t) => {
   const dir = site(t, (d) =>
     editPage(d, '/about', (s) =>

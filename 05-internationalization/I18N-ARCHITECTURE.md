@@ -80,6 +80,53 @@ A project may keep the source text in the code and translate it by phrase. Set `
 
 ---
 
+## 5. Locale edge cases
+
+### Plural rules
+
+Use the locale library's plural forms; never write `items == 1 ? "item" : "items"` for every language.
+Keep plural keys in the locale file and test each supported count category, including zero, one,
+few and many where the locale requires them. The source locale does not decide another locale's
+plural categories.
+
+### Dates, times and numbers
+
+Store dates and times with an explicit timezone/offset and format them only at the render boundary.
+Use `Intl.DateTimeFormat`, `Intl.NumberFormat` and `Intl.RelativeTimeFormat` from the locale.
+Do not format currency with a hard-coded decimal separator or use a source-language month name.
+Keep the source value as ISO 8601 or a typed numeric value, never a preformatted display string.
+
+### Missing translations
+
+The page must have a fallback. Prefer a named base locale and `fallbackLocale` in i18n config.
+Missing keys may render fallback text during development, but Gate 3 or a release check decides
+whether that is acceptable. Do not silently replace a missing key with an empty string or a route
+name. Whole lists and cards need the same fallback behavior as interface strings.
+
+### RTL and layout
+
+Set `dir="rtl"` or `dir="ltr"` from the active locale. RTL work is not only text mirroring:
+
+- use logical CSS properties (`margin-inline`, `padding-inline`, `inset-inline`);
+- test icons, arrows, ordering and time-direction;
+- keep data and numeric columns aligned consistently;
+- test 320 px reflow and the language switcher in both directions.
+
+### URLs and hreflang
+
+Each locale uses a stable route and a matching `hreflang` value.
+The switcher links to real pages, includes a back-link to the current page and excludes locales
+that are not ready. Sitemap entries follow the same locale list. Closed/internal pages are not
+indexed or linked as public locale alternatives.
+
+### Metadata and legal pages
+
+Translate titles, descriptions, social text, canonical alternatives and structured-data fields.
+Keep legal pages and legal company details in every applicable locale. Verify that a locale route
+does not expose source-language legal text or source-language structured data as the published text.
+
+---
+
 ## 4. UI strings versus business data
 
 - `i18n/locales/*.ts`: interface text only. Button labels, form labels, navigation, error messages.

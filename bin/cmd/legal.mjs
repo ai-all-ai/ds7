@@ -12,6 +12,7 @@ import { ROOT } from '../lib/project.mjs';
 
 const cfg = loadConfig().compliance;
 const findings = [];
+const advice = [];
 
 // compliance.<key> of ds7.config.json: { register, required }
 const REGISTERS = {
@@ -29,6 +30,11 @@ const REGISTERS = {
       'Prices and subscriptions',
       'Environmental claims',
     ],
+  },
+  subscriptions: {
+    rule: 'subscriptions-register',
+    what: 'subscription transparency register',
+    headings: ['Price', 'Renewal', 'Cancellation'],
   },
   aiContent: {
     rule: 'ai-content-register',
@@ -88,6 +94,20 @@ function auditConsent(pages) {
       }),
     );
   for (const { route, html } of pages) {
+    const preTickedConsent = [...html.matchAll(/<(?:input|button)\b[^>]*>/gi)].some((match) => {
+      const tag = match[0];
+      const consentName = /\b(?:consent|cookie|marketing|newsletter|analytics|tracking)\b/i.test(
+        tag,
+      );
+      const ticked = /\bchecked\b/i.test(tag) || /\baria-checked\s*=\s*["']true["']/i.test(tag);
+      return consentName && ticked;
+    });
+    if (preTickedConsent)
+      findings.push({
+        where: '/',
+        rule: 'pre-ticked-consent',
+        detail: `${route} contains a checked consent, marketing or tracking control`,
+      });
     const thirdParty = [
       ...html.matchAll(/<(?:script|iframe)\b[^>]*(?:src|srcdoc)=["']([^"']+)["']/gi),
     ].some((match) => isRemote(match[1]));
@@ -131,13 +151,66 @@ function auditThirdParties(pages) {
       });
 }
 
+function auditEthicsClaims(pages) {
+  const words = cfg.ethics.claimWords;
+  if (!words.length || cfg.ethics.off || cfg.ethics.claimMode === 'off') return;
+  const patterns = words
+    .map((word) => String(word).trim())
+    .filter(Boolean)
+    .map((word) => ({
+      word,
+      re: new RegExp(`(^|[^a-z])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i'),
+    }));
+  for (const { route, html } of pages) {
+    const visible = html
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .toLowerCase();
+    for (const { word, re } of patterns)
+      if (re.test(visible)) {
+        const detail = `${route} contains configured generic claim word "${word}"`;
+        if (cfg.ethics.claimMode === 'require')
+          findings.push({ where: route, rule: 'generic-claim-word', detail });
+        else advice.push(detail);
+      }
+  }
+}
+
+function auditUrgencyWords(pages) {
+  const words = cfg.ethics.urgencyWords;
+  if (!words.length || cfg.ethics.off || cfg.ethics.urgencyMode === 'off') return;
+  const patterns = words
+    .map((word) => String(word).trim())
+    .filter(Boolean)
+    .map((word) => ({
+      word,
+      re: new RegExp(`(^|[^a-z])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i'),
+    }));
+  for (const { route, html } of pages) {
+    const visible = html
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/\s+/g, ' ')
+      .toLowerCase();
+    for (const { word, re } of patterns)
+      if (re.test(visible)) {
+        const detail = `${route} contains configured urgency or scarcity phrase "${word}"`;
+        if (cfg.ethics.urgencyMode === 'require')
+          findings.push({ where: route, rule: 'fake-urgency-word', detail });
+        else advice.push(detail);
+      }
+  }
+}
+
 const wanted = (part) => part.required && !part.off;
 
 if (!cfg.off && !cfg.legal.off) {
   const out = buildDir();
   auditPages(out);
   const pages =
-    wanted(cfg.consent) || wanted(cfg.thirdParty)
+    wanted(cfg.consent) ||
+    wanted(cfg.thirdParty) ||
+    cfg.ethics.claimWords.length ||
+    cfg.ethics.urgencyWords.length
       ? walk(out)
           .filter((file) => file.endsWith('.html'))
           .map((file) => {
@@ -150,6 +223,8 @@ if (!cfg.off && !cfg.legal.off) {
       : [];
   if (wanted(cfg.consent)) auditConsent(pages);
   if (wanted(cfg.thirdParty)) auditThirdParties(pages);
+  auditEthicsClaims(pages);
+  auditUrgencyWords(pages);
   for (const [key, register] of Object.entries(REGISTERS))
     if (wanted(cfg[key])) findings.push(...registerFindings(cfg[key].register, register));
 }
@@ -162,5 +237,6 @@ conclude({
   show: showByRule(8),
   notes: [
     'DS7 checks the presence of configured evidence only; it does not determine legal applicability or compliance.',
+    ...advice,
   ],
 });

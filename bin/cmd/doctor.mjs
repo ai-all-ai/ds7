@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // `ds7 doctor`: where the project stands with DS7 and what to do next. Reads only; changes nothing. `--json` prints the same as one object.
 //  version (tool and standard source), root ALL.md, settings file, required documents, package scripts, site graph, baseline, build.
+//  --json also adds metadata counts and actionable recommendations without removing existing fields.
 import { localTools } from '../lib/local-tools.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -199,6 +200,7 @@ if (cfg?.exists) {
     [false, 'off'].includes(user.i18n?.usedKeys) && 'missing text key advice',
     [false, 'off'].includes(user.console?.offscreen) && 'off-screen control advice',
     [false, 'off'].includes(user.i18n?.switcher) && 'unfinished locale link check',
+    user.console?.consent === false && 'browser consent flow',
   ].filter(Boolean);
   if (off.length) row('switches', 'info', `off in ds7.config.json: ${off.join(', ')}`);
 }
@@ -376,6 +378,41 @@ if (cfg?.doctor.duplicates) {
 // skills, baseline, build
 const skills = listFiles().filter((f) => /^\.agents\/skills\/[^/]+\/SKILL\.md$/.test(f)).length;
 row('skills', 'info', `${skills} project skill(s) in .agents/skills`);
+const graphFile = 'graphify-out/graph.json';
+if (has(graphFile)) {
+  try {
+    const graph = JSON.parse(fs.readFileSync(path.join(ROOT, graphFile), 'utf8'));
+    const nodes = Array.isArray(graph.nodes) ? graph.nodes.length : 0;
+    const edges = Array.isArray(graph.links)
+      ? graph.links.length
+      : Array.isArray(graph.edges)
+        ? graph.edges.length
+        : 0;
+    const communities = new Set(
+      (Array.isArray(graph.nodes) ? graph.nodes : [])
+        .map((node) => node.community)
+        .filter((community) => community !== undefined && community !== null),
+    ).size;
+    row(
+      'graphify',
+      'info',
+      `${nodes} node(s), ${edges} edge(s), ${communities} community/communities in ${graphFile}`,
+    );
+  } catch (error) {
+    row(
+      'graphify',
+      'todo',
+      `${graphFile} is not valid JSON: ${error.message}`,
+      'run graphify update .',
+    );
+  }
+} else
+  row(
+    'graphify',
+    'info',
+    'optional: graphify-out/graph.json is not generated',
+    'graphify update .',
+  );
 if (has(BASELINE_FILE)) {
   try {
     const b = JSON.parse(fs.readFileSync(path.join(ROOT, BASELINE_FILE), 'utf8'));
@@ -396,7 +433,110 @@ else row('build', 'info', 'no build in .output/public: build the site before ds7
 
 const actions = rows.filter((r) => r.state === 'todo');
 if (process.argv.includes('--json')) {
-  console.log(JSON.stringify({ version: tool, rows, next: actions[0]?.action ?? null }, null, 2));
+  const files = listFiles();
+  const componentFiles = files.filter(
+    (file) =>
+      /\.vue$/.test(file) &&
+      /(?:^|\/)(?:app\/components|components|src\/components)(?:\/|$)/.test(file),
+  );
+  const tokens = new Set();
+  for (const file of files.filter((file) => /\.css$/.test(file))) {
+    const full = path.join(ROOT, file);
+    if (!fs.existsSync(full)) continue;
+    const css = fs.readFileSync(full, 'utf8');
+    for (const match of css.matchAll(/(--[\w-]+)\s*:/g)) tokens.add(match[1]);
+  }
+  let i18nCoverage = null;
+  const i18nDir = ['i18n/locales', 'locales', 'app/locales'].find(has);
+  if (i18nDir) {
+    const locales = new Set(
+      listFiles()
+        .filter((file) => file.startsWith(`${i18nDir}/`) && /\.(json|js|ts)$/.test(file))
+        .map((file) => file.slice(i18nDir.length + 1).split('/')[0]),
+    );
+    if (locales.size === 1) i18nCoverage = 100;
+  }
+  const complianceGapRows = [];
+  if (cfg?.compliance) {
+    const compliance = cfg.compliance;
+    const requiredRegisters = [
+      ['licenses', compliance.licenses],
+      ['consent', compliance.consent],
+      ['thirdParty', compliance.thirdParty],
+      ['dataRights', compliance.dataRights],
+      ['marketing', compliance.marketing],
+      ['ethics', compliance.ethics],
+      ['aiContent', compliance.aiContent],
+      ['security', compliance.security],
+      ['children', compliance.children],
+      ['crossBorder', compliance.crossBorder],
+      ['subscriptions', compliance.subscriptions],
+      ['closure', compliance.closure],
+    ];
+    for (const [key, part] of requiredRegisters)
+      if (part?.required && part.register && !has(part.register))
+        complianceGapRows.push(`compliance.${key}: missing ${part.register}`);
+    if (compliance.consent?.required) {
+      if (!has(compliance.consent.policy))
+        complianceGapRows.push(`compliance.consent: missing ${compliance.consent.policy}`);
+      if (!has(compliance.consent.withdrawal))
+        complianceGapRows.push(`compliance.consent: missing ${compliance.consent.withdrawal}`);
+    }
+    for (const route of compliance.legal.required) {
+      const rel = route.replace(/^\/|\/$/g, '');
+      const exists =
+        rel === ''
+          ? has('.output/public/index.html')
+          : has(`.output/public/${rel}/index.html`) || has(`.output/public/${rel}.html`);
+      if (!exists) complianceGapRows.push(`compliance.legal: missing route ${route}`);
+    }
+  }
+  const complianceGaps = complianceGapRows.length;
+  let graphifyMetadata = {
+    present: has(graphFile),
+    nodes: null,
+    edges: null,
+    communities: null,
+    report: has('graphify-out/GRAPH_REPORT.md'),
+    wikiIndex: has('graphify-out/wiki/index.md'),
+  };
+  if (graphifyMetadata.present) {
+    try {
+      const graph = JSON.parse(fs.readFileSync(path.join(ROOT, graphFile), 'utf8'));
+      graphifyMetadata.nodes = Array.isArray(graph.nodes) ? graph.nodes.length : 0;
+      graphifyMetadata.edges = Array.isArray(graph.links)
+        ? graph.links.length
+        : Array.isArray(graph.edges)
+          ? graph.edges.length
+          : 0;
+      graphifyMetadata.communities = new Set(
+        (Array.isArray(graph.nodes) ? graph.nodes : [])
+          .map((node) => node.community)
+          .filter((community) => community !== undefined && community !== null),
+      ).size;
+    } catch {
+      graphifyMetadata.present = false;
+    }
+  }
+  const recommendations = actions
+    .map((item) => item.action)
+    .filter(Boolean)
+    .slice(0, 10);
+  const metadata = {
+    components: componentFiles.length,
+    tokens: tokens.size,
+    i18nCoverage,
+    complianceGaps,
+    complianceGapRows,
+    graphify: graphifyMetadata,
+    healthScore: rows.length
+      ? Math.round(((rows.length - actions.length) / rows.length) * 100)
+      : null,
+    recommendations,
+  };
+  console.log(
+    JSON.stringify({ version: tool, rows, next: actions[0]?.action ?? null, metadata }, null, 2),
+  );
   process.exit(0);
 }
 console.log(`ds7 doctor (tool ${tool})\n`);

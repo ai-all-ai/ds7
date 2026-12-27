@@ -92,6 +92,22 @@ Accepted issues go to `ds7-baseline.json` with `npx ds7 check --update-baseline`
 | `guard.radius` | `false` (`"warn"` in a new project) | A `border-radius` written as a number instead of a token (`0` is fine). `"warn"` prints advice, `"deny"` reports it, `false` says nothing. |
 | `guard.pageStyleSkip` | `["ui.vue", "ds.vue"]` | Page files left out of that limit. |
 
+### Migrating `is-*` state classes
+
+Keep `"warn"` while projects replace legacy state classes, and use `"deny"` after the migration.
+Map each state once:
+
+| Legacy | Project source of truth |
+| --- | --- |
+| `is-active` | `aria-current`, `aria-pressed` or `data-state="active"` |
+| `is-open` | `aria-expanded="true"` plus native panel state |
+| `is-loading` | `aria-busy="true"` plus `data-state="loading"` |
+| `is-hidden` | `hidden`, `inert` or a correctly scoped ARIA state |
+
+Use [the migration section](01-architecture/ATOMIC-DESIGN.md) before changing `guard.stateClasses`
+to `"deny"`. Project-specific exceptions belong in `ds7/local/RECURRING-RULES.md`, not in the
+general standard.
+
 ## tokens: custom properties (Gate 2)
 
 | Key | Default | Meaning |
@@ -213,6 +229,12 @@ A local edit of a legacy vendored file that no patch carries is always saved to 
 | campaigns, in the register itself | `[]` | The `ds7:marketing` block of the register lists them. Each campaign needs `id`, `channel`, `separateConsent`, `unsubscribeEnabled` and positive `retentionDays`. |
 | `compliance.ethics.register` | `"docs/ETHICS.md"` | Register for urgency, scarcity, reviews, prices, subscriptions and environmental claims. |
 | `compliance.ethics.required` | `false` | When `true`, the register must exist and include every ethical review section without `TBD`. |
+| `compliance.subscriptions.register` | `"docs/SUBSCRIPTIONS.md"` | Register for price, renewal and cancellation evidence. |
+| `compliance.subscriptions.required` | `false` | When `true`, the subscriptions register must exist and cover price, renewal and cancellation evidence. |
+| `compliance.ethics.claimWords` | `[]` | Project/locale-specific generic environmental claim words scanned in the generated HTML. |
+| `compliance.ethics.claimMode` | `"warn"` | `"warn"` prints advice, `"require"` fails on a configured claim word, `"off"` silences the scan. |
+| `compliance.ethics.urgencyWords` | `[]` | Project/locale-specific urgency or scarcity phrases checked in the generated HTML. |
+| `compliance.ethics.urgencyMode` | `"warn"` | `"warn"` prints advice, `"require"` fails on a configured phrase, `"off"` silences the scan. |
 | `compliance.aiContent.register` | `"docs/AI-CONTENT.md"` | Register for visible AI disclosure, C2PA provenance and public-interest text or chatbot disclosure evidence. |
 | `compliance.aiContent.required` | `false` | When `true`, the register must exist and cover visible disclosure, provenance and public-interest disclosure. |
 | `compliance.security.register` | `"docs/SECURITY-EVIDENCE.md"` | Register for ASVS review, third-party requests, incident response and error pages. |
@@ -346,6 +368,7 @@ The service worker lists the finished files, so run it after the generator and b
 | `console.allow` | `[]` | Regular expressions of known, explained messages. |
 | `console.offscreen` | `"warn"` | Links, buttons and fields whose middle is past the edge of the screen, also when their section clips its content, and pages wider than the window. `"require"` fails, `false` says nothing. Rows that scroll sideways, endless moving text, and `aria-hidden` or `inert` parts are left out. |
 | `console.offscreenSkip` | `[]` | Selectors left out of that check, for example a slider that moves by `transform`. |
+| `console.consent` | `false` | Opt-in browser consent flow. Set an object with `mode: "require"` or `"warn"`, selectors `banner`, `accept`, `reject` and, optionally, `withdraw`, and `storage` cookie/localStorage keys that withdrawal must remove. `--consent` turns the flow on in required mode for one run. See [Browser consent flow](11-compliance/CONSENT-FLOW.md). |
 
 ## grid (`ds7 grid`)
 

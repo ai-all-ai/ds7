@@ -49,6 +49,51 @@ Pages do three things only:
 
 Pages do not contain inline card markup, custom sliders or bespoke grids.
 
+## 3. Migrating `is-*` state classes
+
+An `is-*` class is a legacy mechanism for component state. It is kept for migration but is not
+the source of truth. The source of truth stays with native state, an ARIA state or `data-state`.
+
+| Legacy pattern | Migrate to | Reason |
+| --- | --- | --- |
+| `is-active` on a selected item | `aria-current="page"` or `data-state="active"` | Current location and application state are distinct. |
+| `is-open` on a menu or accordion | `aria-expanded="true"` and the native panel state | Screen readers and CSS read the same state. |
+| `is-loading` | `aria-busy="true"` and `[data-state='loading']` | The first describes assistive behavior; the second describes styling. |
+| `is-disabled` | `disabled`, `aria-disabled="true"` or `:disabled` | Use native controls first. |
+| `is-invalid` | `aria-invalid="true"` and the linked error text | An error is described, not only coloured. |
+| `is-hidden` | `hidden`, `inert` or `aria-hidden="true"` plus an inert fallback | Hidden content must not retain keyboard focus. |
+
+```html
+<!-- Legacy -->
+<button class="menu-btn is-open" aria-expanded="true">Menu</button>
+
+<!-- Migrated -->
+<button class="menu-btn" aria-expanded="true" data-state="open">Menu</button>
+```
+
+```css
+/* Use data-state only for styling that ARIA/native state cannot express. */
+.menu-btn[aria-expanded='true'] {
+  /* accessible open state */
+}
+
+.menu-btn[data-state='open'] {
+  /* app-specific visual state */
+}
+```
+
+Migration rules:
+
+1. Use native state first.
+2. Use ARIA when the state describes accessible behavior.
+3. Use `data-state` for application state that CSS must style.
+4. Remove the `is-*` class in the same change that establishes the new state.
+5. Add an entry to `ds7/local/RECURRING-RULES.md` only for a project-specific exception.
+6. Start with `guard.stateClasses: "warn"`, then move to `"deny"` after migration.
+
+Do not move between mechanisms in separate releases. A temporary migration may keep both
+mechanisms, but a button or component must not use two mechanisms as independent sources of truth.
+
 ---
 
 ## 3. Embedding rule

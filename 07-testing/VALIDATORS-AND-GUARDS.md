@@ -130,7 +130,7 @@ Before a release, these run on the build:
 
 3. **Accessibility (WCAG 2.2 AA):**
    - `ds7 audit a11y` checks the static part on the build; `ds7 lab --axe` runs axe-core (tags `wcag2a` to `wcag22aa`) in a real browser at 390, 820 and 1440 px.
-   - No command measures horizontal overflow, reflow at 320 px, keyboard order or focus yet: check them by hand. The list of automatic and manual checks is `04-seo-ai-optimization/SEO-CHECKLIST.md`, section 4.
+   - `ds7 lab --axe` also checks browser reflow, hidden keyboard focus and live-region form errors; `ds7 console` advises on pages wider than the viewport and offscreen controls (`console.offscreen`). Keyboard traversal order and screen-reader wording still need a manual check. The list of automatic and manual checks is `04-seo-ai-optimization/SEO-CHECKLIST.md`, section 4.
 
 ---
 

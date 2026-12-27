@@ -1,4 +1,4 @@
-.PHONY: install dev build generate preview guard check images
+.PHONY: install dev build generate preview guard check images graphify graphify-check
 
 install:
 	npm install
@@ -23,3 +23,9 @@ check:
 
 images:
 	npx @ai.all/ds7 images
+
+graphify:
+	graphify update .
+
+graphify-check:
+	git diff --exit-code -- graphify-out/graph.json graphify-out/GRAPH_REPORT.md graphify-out/wiki/index.md

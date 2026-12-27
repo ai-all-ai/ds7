@@ -72,7 +72,7 @@ npm run dev        # the site on its own local address
 
 Then write your project's own values in the root `ALL.md`, below the packs block, and the settings of the commands in `ds7.config.json` ([CONFIG.md](CONFIG.md)). AI agents start from the root `ALL.md`, which leads them to the installed DS7 rules and to yours.
 
-- **Other stacks.** Skip `npx ds7`, choose a profile in [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md) and use the rules and checks that apply. The [static HTML example](examples/static-html/README.md) shows the same CSS contract without Vue or Nuxt.
+- **Other stacks.** Skip `npx ds7`, choose a profile in [Technology profiles](01-architecture/TECHNOLOGY-PROFILES.md) and use the rules and checks that apply. The [Hello World starter](examples/hello-world/README.md) is a minimal static HTML example; the [static HTML example](examples/static-html/README.md) shows the fuller CSS contract without Vue or Nuxt.
 - **What comes with it.** DS7 installs `@ai.all/aiall` (agent entrypoints), `@ai.all/ui` (components, styles and the development Brandbook at `/ui`) and `@ai.all/ds` (the build optimizer, off until you configure it).
 - **Closed until the launch.** In a Nuxt project `npx ds7` adds the module `@ai.all/ds7/nuxt`: while the site has no address, no page can be indexed. Build with `NUXT_PUBLIC_SITE_URL=https://your-domain` and it writes `sitemap.xml` and `robots.txt` instead. Settings: [the Nuxt module](CONFIG.md#nuxt-the-nuxt-module-aiallds7nuxt).
 - **Local address.** Every site gets `http://NAME.localhost:PORT`, with the name taken from the package and the first free port of 3010, 3020, 3030 and so on. Settings: [the local address](CONFIG.md#dev-the-local-address-ds7-dev).
@@ -90,7 +90,7 @@ Then write your project's own values in the root `ALL.md`, below the packs block
 | `npx ds7 patch <file>` | Legacy mode only: record an edit of a vendored file as a patch that every update applies again. |
 | `npx ds7 dev` | Nuxt dev server on the site's own address `http://<name>.localhost:<port>`, with a free port of 3010, 3020, ... kept in `ds7.config.json` (`dev`). `--dry-run` prints the command. |
 | `npx ds7 sync` | Restore the agent entrypoints (`aiall sync`). |
-| `npx ds7 doctor` | Where the project stands, what the settings switch off, which optional packages are installed, what to do next (`--json`). |
+| `npx ds7 doctor` | Where the project stands, what the settings switch off, which optional packages are installed, what to do next (`--json`, with backward-compatible metadata counts and recommendations). |
 | `npx ds7 adopt` | Which local `tools/` scripts a ds7 command replaces (`--write` rewrites the npm scripts that only call them). |
 | `npx ds7 skills link` | Link the skills of `.agents/skills` into `.claude/skills`. |
 | `npx ds7 hooks` | Install the commit-msg hook that checks Conventional Commits and rejects attribution trailers. |
@@ -112,7 +112,7 @@ Then write your project's own values in the root `ALL.md`, below the packs block
 
 | Command | What it does |
 |---|---|
-| `npx ds7 build` | Runs the generator from `ds.config.json`, then applies the DS options the project switched on; compression and the manifest are on by default. See [DS integration](03-performance-web-vitals/DS-INTEGRATION.md). |
+| `npx ds7 build` | Runs the generator from `ds.config.json`, then applies the DS options the project switched on; compression and the manifest are on by default. `--quick` is a compatibility alias with no separate build engine or different options. See [DS integration](03-performance-web-vitals/DS-INTEGRATION.md). |
 | `npx ds7 ds` | The other DS commands: `init`, `doctor`, `generate`, `optimize`, `analyze`, `verify`, `preview`, `clean`. |
 
 **Check the build** (after `npm run generate`)
@@ -121,10 +121,10 @@ Then write your project's own values in the root `ALL.md`, below the packs block
 |---|---|
 | `npx ds7 audit` | `html`, `seo`, `a11y`, `perf`, `legal`, `licenses`, `marketing`, `demo` over `.output/public`; name one to run one. `audit html --base /repo/` proves no path leaves a base path. Compliance audits check configured evidence only, not legal compliance. |
 | `npx ds7 compare` | Pages, headings, texts, labels, links and pictures the last build had and this one does not; `--save` remembers a build before a large change. |
-| `npx ds7 console` | Console errors, exceptions and failed requests of every page in a browser, and controls past the edge of the screen. Needs Playwright. |
+| `npx ds7 console` | Console errors, exceptions and failed requests of every page in a browser, controls past the edge of the screen, and opt-in browser consent flow (`--consent`). Needs Playwright. |
 | `npx ds7 grid` | Parts of a block that start off the 12 column lines and headings that start before the content, as advice; `--url` for a running site. Needs Playwright. |
 | `npx ds7 icons` | Favicon, Apple touch, web manifest and theme icons on every page, and the 404 and 500 error pages. |
-| `npx ds7 lab` | LCP, CLS and blocking in a browser; `--axe` for accessibility. Needs Playwright. |
+| `npx ds7 lab` | LCP, CLS and blocking in a browser; `--axe` adds WCAG checks, reflow, keyboard hidden-focus and announced form-error checks. Needs Playwright. |
 | `npx ds7 delivery [url]` | How the live site is served: Brotli or Zstandard, cache headers, 404. |
 | `npx ds7 psi <url>` | PageSpeed Insights scores and field data of a live URL. |
 
@@ -177,7 +177,7 @@ Package-mode updates never copy general DS7 documentation into the project. Lega
 ```yaml
 jobs:
   site:
-    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.21.1
+    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.22.0
     with:
       pages: true
     permissions:
@@ -187,6 +187,19 @@ jobs:
 ```
 
 Inputs: `node-version` (default from `.nvmrc`), `check` (`check:strict`), `build` (`generate`), `audit` (`audit`, empty to skip), `pages` (`false`), `noindex` (`true`: the Pages copy is a preview closed to search engines).
+
+## Graph navigation
+
+When Graphify is installed, refresh project navigation after structural code or documentation changes:
+
+```bash
+graphify update .
+graphify export wiki --graph graphify-out/graph.json --labels graphify-out/.graphify_labels.json --dir graphify-out/wiki
+make graphify-check
+```
+
+Commit `graphify-out/graph.json`, `graphify-out/GRAPH_REPORT.md` and `graphify-out/wiki/index.md`.
+Leave `graphify-out/cache/`, `graphify-out/graph.html`, hidden build state and the remaining wiki articles out of Git. The graph is a review artifact, not a source of truth.
 
 ## Git
 

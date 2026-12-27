@@ -19,7 +19,15 @@
     "thirdParty": { "register": "docs/THIRD-PARTY.md", "required": false },
     "dataRights": { "register": "docs/DATA-RIGHTS.md", "required": false },
     "marketing": { "register": "docs/MARKETING.md", "required": false, "unsubscribeRoute": null },
-    "ethics": { "register": "docs/ETHICS.md", "required": false },
+    "subscriptions": { "register": "docs/SUBSCRIPTIONS.md", "required": false },
+    "ethics": {
+      "register": "docs/ETHICS.md",
+      "required": false,
+      "claimWords": [],
+      "claimMode": "warn",
+      "urgencyWords": [],
+      "urgencyMode": "warn"
+    },
     "aiContent": { "register": "docs/AI-CONTENT.md", "required": false },
     "security": { "register": "docs/SECURITY-EVIDENCE.md", "required": false },
     "children": { "register": "docs/CHILDREN.md", "required": false },
@@ -29,6 +37,9 @@
   "images": { "names": "app/data/images.ts" },
   "svg": { "dir": "public", "profile": "balanced" },
   "css": { "profile": "ds-native", "collisions": "warn" },
+  "console": {
+    "consent": false
+  },
   "pwa": false,
   "partytown": false
 }

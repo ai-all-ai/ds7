@@ -15,8 +15,8 @@ try {
 } catch {
   /* not installed: only the message is tested */
 }
-const run = (dir, env = {}) => {
-  const r = spawnSync(process.execPath, [bin, 'console', '--widths', '390'], {
+const run = (dir, env = {}, extra = []) => {
+  const r = spawnSync(process.execPath, [bin, 'console', '--widths', '390', ...extra], {
     cwd: dir,
     encoding: 'utf8',
     env: { ...process.env, CI: '', ...env },
@@ -51,6 +51,83 @@ test(
     assert.match(r.out, /console-error: boom/);
     put(dir, 'ds7.config.json', JSON.stringify({ console: { allow: ['boom'], warnings: false } }));
     assert.doesNotMatch(run(dir).out, /boom/);
+  },
+);
+
+test(
+  'console consent flow reports missing and blocked consent choices',
+  { skip: noBrowser },
+  (t) => {
+    const dir = site(t);
+    put(
+      dir,
+      '.output/public/index.html',
+      '<!doctype html><html><body><main>Home</main></body></html>',
+    );
+    const missing = run(dir, {}, ['--consent']);
+    assert.equal(missing.status, 1, missing.out);
+    assert.match(missing.out, /consent-banner-missing/);
+    assert.match(missing.out, /consent-choice-missing/);
+
+    put(
+      dir,
+      '.output/public/index.html',
+      `<!doctype html><html><body>
+        <aside data-ds7-consent="banner">
+          <button data-ds7-consent="accept" onclick="localStorage.setItem('consent','accepted')">Accept</button>
+          <button data-ds7-consent="reject" onclick="localStorage.setItem('consent','rejected')">Reject</button>
+        </aside>
+        <button data-ds7-consent="withdraw" onclick="localStorage.removeItem('consent')">Withdraw</button>
+        <main>Home</main>
+      </body></html>`,
+    );
+    put(
+      dir,
+      'ds7.config.json',
+      JSON.stringify({
+        console: {
+          consent: {
+            mode: 'require',
+            withdrawal: true,
+            storage: ['consent'],
+          },
+        },
+      }),
+    );
+    const accepted = run(dir);
+    assert.equal(accepted.status, 0, accepted.out);
+
+    put(
+      dir,
+      '.output/public/index.html',
+      `<!doctype html><html><body>
+        <aside data-ds7-consent="banner">
+          <button data-ds7-consent="accept" onclick="localStorage.setItem('consent','accepted')">Accept</button>
+          <button data-ds7-consent="reject" onclick="localStorage.setItem('consent','rejected')">Reject</button>
+        </aside>
+        <button data-ds7-consent="withdraw">Withdraw without clearing consent</button>
+        <main>Home</main>
+      </body></html>`,
+    );
+    const withdrawn = run(dir);
+    assert.equal(withdrawn.status, 1, withdrawn.out);
+    assert.match(withdrawn.out, /consent-withdrawal-not-cleared/);
+    assert.match(withdrawn.out, /consent/);
+
+    put(
+      dir,
+      '.output/public/index.html',
+      `<!doctype html><html><body>
+        <aside data-ds7-consent="banner">
+          <button data-ds7-consent="accept">Accept</button>
+          <button data-ds7-consent="reject" onclick="const s=document.createElement('script');s.src='https://analytics.example.test/app.js';document.head.append(s)">Reject</button>
+        </aside>
+        <main>Home</main>
+      </body></html>`,
+    );
+    const rejected = run(dir);
+    assert.equal(rejected.status, 1, rejected.out);
+    assert.match(rejected.out, /consent-third-party-after-reject/);
   },
 );
 

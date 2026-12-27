@@ -3,7 +3,7 @@
 > **How it fits with AI.ALL.** [AI.ALL](https://github.com/ai-all-ai/aiall) (`@ai.all/aiall`) creates the agent entrypoints and the routing file, and keeps them in sync. This document is delivered to agents as the `ds7` pack of AI.ALL. AI.ALL works without DS7; for web projects, install both.
 
 
-Version 2.21.1. This is the **Nuxt/Vue reference implementation** of DS7, not the mandatory stack for every project. Choose independent CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md`. Agent routing is in `ALL.md`; this file describes the Nuxt layout and its quality gates.
+Version 2.22.0. This is the **Nuxt/Vue reference implementation** of DS7, not the mandatory stack for every project. Choose independent CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md`. Agent routing is in `ALL.md`; this file describes the Nuxt layout and its quality gates.
 
 ---
 
@@ -110,6 +110,28 @@ A change is done when these pass:
 11. Static audits over the build (`ds7 audit`): HTML, SEO, WCAG 2.2 (scriptable part), performance budgets, compliance evidence and placeholder records. `ds7 lab` and `ds7 psi` add browser and live measurements. `ds7 audit perf` also prints advice that does not fail yet: missing pre-compressed files, missing `404.html`.
 
 Before a new public site goes live, also go through the [new project closure checklist](11-compliance/COMPLIANCE-MATRIX.md#new-project-closure-checklist-proposal): privacy, cookies and consent, company details, terms, withdrawal, licences, AI content labelling and accessibility. It is a proposal checklist, not a quality gate and not legal advice, until the owner approves stage 2 of the compliance work.
+
+### Performance budget guidance
+
+The default budgets in `perf.budgets` are starting points, not universal limits. The project
+owner chooses a tighter or looser budget from the project type and records why.
+
+| Project type | Recommended starting review | Budget note |
+| --- | --- | --- |
+| Editorial or marketing content | HTML, CSS and JS on the home/first route | Keep JS modest; media and social images need separate asset checks. |
+| Interactive application | Route-level JS and CSS totals | Split budgets by route or shell; do not apply a brochure-home limit to a product shell. |
+| Storefront or booking flow | Checkout and product routes | Start with agreed total and third-party script budgets; measure real user devices. |
+| Media-heavy archive or gallery | Per-page HTML/CSS/JS plus the first photo | Use image and variant budgets; do not hide large media behind a code-only gzip limit. |
+
+Budget rules:
+
+1. Measure the same content and route before and after a change.
+2. Record tool, device profile, network, build and date in `docs/METRICS.md`.
+3. Put approved numbers in `perf.budgets`.
+4. Use the real route or route class, not an average with no source.
+5. Record exceptions and an end condition in `docs/DECISIONS.md`.
+6. Browser and field measurements take precedence over an inferred budget.
+7. Do not claim a universal saving or a universal score for every project type.
 
 ---
 

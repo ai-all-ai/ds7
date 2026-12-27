@@ -35,6 +35,25 @@
 }
 
 @layer components {
+  .consent-banner {
+    position: fixed;
+    inset: auto 1rem 1rem;
+    z-index: 10;
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: var(--space);
+    max-width: 50rem;
+    margin-inline: auto;
+    padding: var(--space);
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    background: var(--surface);
+  }
+  .consent-banner[hidden] { display: none; }
+  .consent-banner p { margin: 0; }
+  .consent-withdraw { position: fixed; inset: auto 1rem 1rem; z-index: 9; }
+  .consent-banner:not([hidden]) ~ .consent-withdraw { display: none; }
   .intro {
     display: grid;
     gap: var(--space);

@@ -327,6 +327,19 @@ for (const p of indexable) {
         bad(route, 'json-ld', 'BreadcrumbList item is not numbered 1..n with name and item');
     for (const n of graph.filter((x) => type(x).includes('Service')))
       for (const k of ['name', 'provider']) if (!n[k]) bad(route, 'json-ld', `Service lacks ${k}`);
+    for (const rating of graph.filter((x) => type(x).includes('AggregateRating'))) {
+      if (!rating.ratingValue || !rating.reviewCount)
+        bad(route, 'json-ld', 'AggregateRating lacks ratingValue or reviewCount');
+      const item = rating.itemReviewed;
+      const sourced =
+        typeof item === 'string'
+          ? item.trim().length > 0
+          : item &&
+            typeof item === 'object' &&
+            (item.url || item['@id'] || item.sameAs || item.identifier);
+      if (!item || !sourced)
+        bad(route, 'json-ld', 'AggregateRating itemReviewed has no source URL or identifier');
+    }
     if (new RegExp(cfg.seo.placeholders.join('|'), 'i').test(raw))
       bad(route, 'json-ld', 'placeholder contact data in structured data');
     if (org && !org.address)

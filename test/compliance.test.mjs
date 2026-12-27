@@ -75,6 +75,71 @@ test('audit licenses checks the dependency allow-list', (t) => {
   assert.match(r.out, /GPL-3\.0-only/);
 });
 
+test('audit legal checks configured urgency and scarcity phrases', (t) => {
+  const dir = bare(t);
+  put(
+    dir,
+    '.output/public/index.html',
+    '<!doctype html><html><body><main>Offer ends tonight. Only 2 left.</main></body></html>',
+  );
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({
+      compliance: {
+        ethics: {
+          urgencyWords: ['offer ends tonight', 'only 2 left'],
+          urgencyMode: 'require',
+        },
+      },
+    }),
+  );
+  const r = cli(dir, ['audit', 'legal']);
+  assert.equal(r.status, 1);
+  assert.match(r.out, /fake-urgency-word/);
+});
+
+test('audit legal checks configured generic environmental claim words', (t) => {
+  const dir = bare(t);
+  put(
+    dir,
+    '.output/public/index.html',
+    '<!doctype html><html><body><main>This eco-friendly product is climate neutral.</main></body></html>',
+  );
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({
+      compliance: {
+        ethics: {
+          required: false,
+          claimWords: ['eco', 'climate neutral'],
+          claimMode: 'require',
+        },
+      },
+    }),
+  );
+  const r = cli(dir, ['audit', 'legal']);
+  assert.equal(r.status, 1);
+  assert.match(r.out, /generic-claim-word/);
+  assert.match(r.out, /eco|climate neutral/);
+});
+
+test('audit legal reports pre-ticked consent and marketing controls', (t) => {
+  const dir = bare(t);
+  put(
+    dir,
+    '.output/public/index.html',
+    '<!doctype html><html><body><form><input type="checkbox" name="marketing" checked><input type="checkbox" id="analytics" aria-checked="true"></form></body></html>',
+  );
+  put(dir, 'ds7.config.json', JSON.stringify({ compliance: { consent: { required: true } } }));
+  put(dir, 'docs/legal/COOKIE.md', '# Cookie policy\n\nList provider and retention.');
+  put(dir, 'docs/legal/WITHDRAWAL.md', '# Withdrawal\n\nWorking withdrawal process.');
+  const r = cli(dir, ['audit', 'legal']);
+  assert.equal(r.status, 1);
+  assert.match(r.out, /pre-ticked-consent/);
+});
+
 test('audit legal checks consent evidence for third-party scripts and browser storage', (t) => {
   const dir = bare(t);
   put(
@@ -135,6 +200,31 @@ test('audit legal checks third-party origins against a register', (t) => {
   assert.match(r.out, /third-party-register-missing/);
 
   put(dir, 'docs/THIRD-PARTY.md', '# Third parties\n\n- analytics.example — analytics\n');
+  r = cli(dir, ['audit', 'legal']);
+  assert.equal(r.status, 0);
+});
+
+test('audit legal checks subscription transparency evidence', (t) => {
+  const dir = bare(t);
+  put(dir, '.output/public/index.html', '<!doctype html><html><body></body></html>');
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({
+      compliance: {
+        subscriptions: { required: true, register: 'docs/SUBSCRIPTIONS.md' },
+      },
+    }),
+  );
+  let r = cli(dir, ['audit', 'legal']);
+  assert.equal(r.status, 1);
+  assert.match(r.out, /subscriptions-register-missing/);
+
+  put(
+    dir,
+    'docs/SUBSCRIPTIONS.md',
+    '# Subscription evidence\n\nPrice: 12 EUR monthly\nRenewal: monthly\nCancellation: same channel as sign-up',
+  );
   r = cli(dir, ['audit', 'legal']);
   assert.equal(r.status, 0);
 });

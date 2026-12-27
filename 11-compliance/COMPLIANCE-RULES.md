@@ -107,9 +107,9 @@ The cookie policy page is written from this register, so the two never disagree.
 
 - A "Cookie settings" link in the footer of every page reopens the same Settings layer. Withdrawing is as easy as giving. **Law (GDPR art. 7(3)).**
 
-### 2.6 How to check (until DS7 automates it)
+### 2.6 How to check
 
-`ds7 audit perf` lists every other-origin resource in the built HTML (rule `third-party`). Scripts added at runtime need a browser test. Each project keeps one Playwright test for the consent flow:
+`ds7 audit perf` lists every other-origin resource in the built HTML (rule `third-party`). Scripts added at runtime need a browser test. The reusable browser flow is documented in [CONSENT-FLOW.md](CONSENT-FLOW.md):
 
 1. A fresh browser context opens the home page and one content page: record requests, cookies and `localStorage` before any click. Only first-party necessary entries are allowed.
 2. **Reject all**, reload, open two pages: still no analytics or marketing request, cookie or storage key.
@@ -117,7 +117,7 @@ The cookie policy page is written from this register, so the two never disagree.
 4. Open "Cookie settings", withdraw: the scripts stop after reload and the category's cookies are gone.
 5. Keyboard only: the banner can be reached and both choices made; axe reports no violation on the open banner.
 
-`10-operations/OBSERVABILITY.md` section 5 ("Consent respected") is the same test for the metrics collector. Automation is PLANNED as `ds7 console --consent`.
+`10-operations/OBSERVABILITY.md` section 5 ("Consent respected") is the same test for the metrics collector. `ds7 console --consent` or `console.consent` in `ds7.config.json` checks the configured banner, accept/reject controls, third-party script requests after reject and configured withdrawal storage. It is browser evidence, not a legal determination.
 
 ---
 
@@ -234,7 +234,7 @@ const shown = [...reviews, ...demo];
 
 ### 7.7 Review
 
-Before a release, the owner (or an agent, then the owner) checks every changed form, price display, banner and call to action against sections 7.1 to 7.6. Automatic checks for pre-ticked consent boxes and generic environmental words are PLANNED.
+Before a release, the owner (or an agent, then the owner) checks every changed form, price display, banner and call to action against sections 7.1 to 7.6. `ds7 audit legal` reports pre-ticked consent, marketing, newsletter or tracking controls. Generic environmental words remain a manual or owner-configured review.
 
 ---
 
@@ -255,10 +255,10 @@ Before a release, the owner (or an agent, then the owner) checks every changed f
 | Area | Automatic now | Manual | Planned |
 | --- | --- | --- | --- |
 | Legal pages and company details | locale parity of their texts (`ds7 check --strict`); the pages listed in `compliance.legal.required` are in the build (`ds7 audit legal`) | page content, footer links, legal review | footer links and company fields |
-| Cookies and consent | other-origin resources in HTML (`ds7 audit perf`, rule `third-party`); when required, the consent documents and the third-party register (`ds7 audit legal`) | banner (`UiConsent` of `@ai.all/ui` 1.3.0 and later), consent-flow Playwright test (section 2.6) | `ds7 console --consent` |
-| Forms and data | `autocomplete` and labels (`ds7 audit a11y`) | field register, privacy first layer | register check |
-| Rights, retention, children, e-mail | — | process and tables | — (application work) |
-| Fair design and claims | marked placeholder records (`ds7 audit demo`, advice) | section 7.7 review | pre-ticked box and green-claim word checks |
-| AI content | `ds7 images strip` keeps C2PA manifests and the IPTC and XMP rights fields; when required, the register (`ds7 audit legal`) | labels and content of the register | — |
-| Accessibility | `ds7 audit a11y`, `ds7 lab --axe` | `SEO-CHECKLIST.md` section 4 | keyboard, reflow and form-error checks in `ds7 lab` |
-| Licences | — | `DEPENDENCIES-AND-CHANGES.md` section 1, `ASSETS-PIPELINE.md` section 5 | `ds7 audit licenses` |
+| Cookies and consent | other-origin resources in HTML (`ds7 audit perf`, rule `third-party`); when required, consent documents and the third-party register (`ds7 audit legal`); banner, reject and withdrawal evidence (`ds7 console --consent`) | banner (`UiConsent` of `@ai.all/ui` 1.3.0+; withdrawal action in 1.6.0+), keyboard and owner legal review | browser evidence is not legal compliance |
+| Forms and data | `autocomplete` and labels (`ds7 audit a11y`); `aria-invalid` error description reference (`ds7 audit a11y`) | field register, privacy first layer | register check |
+| Rights, retention, children, e-mail | — | process and tables; UI building blocks (`UiWithdrawal`, `UiDataRequest`, `UiAgeGate`, `UiUnsubscribe` in `@ai.all/ui` 1.6.0+) | — (application back end) |
+| Fair design and claims | marked placeholder records (`ds7 audit demo`, advice); pre-ticked consent/marketing/tracking controls, configurable `claimWords`/`urgencyWords`, subscription register evidence (`ds7 audit legal`); `AggregateRating` source check (`ds7 audit seo`) | section 7.7 review; legal interpretation of claims and live stock/countdowns | manual meaning review |
+| AI content | `ds7 images strip` keeps C2PA manifests and the IPTC and XMP rights fields; when required, the register (`ds7 audit legal`) | labels (`UiAiLabel` in `@ai.all/ui` 1.6.0+), `<image>.rights.json` sidecars in UI gallery, register content | — |
+| Accessibility | `ds7 audit a11y` (including `aria-invalid` references), `ds7 lab --axe` (including reflow, hidden keyboard-focus and live-region form-error checks) | `SEO-CHECKLIST.md` section 4 (keyboard traversal order, screen readers) | manual AT evidence |
+| Licences | dependency and asset register evidence (`ds7 audit licenses`) | `DEPENDENCIES-AND-CHANGES.md` section 1, `ASSETS-PIPELINE.md` section 5 | legal scope and licence interpretation |

@@ -7,9 +7,16 @@
     <meta name="description" content="A static HTML component example with native CSS and a progressively enhanced calculator.">
     <link rel="stylesheet" href="./site.css">
     <script type="module" src="./boot.mjs"></script>
+    <script type="module" src="./consent.mjs"></script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    <aside class="consent-banner" data-ds7-consent="banner" role="dialog" aria-label="Cookie consent">
+      <p>Choose whether optional browser storage may be used.</p>
+      <button type="button" data-ds7-consent="accept">Accept</button>
+      <button type="button" data-ds7-consent="reject">Reject</button>
+    </aside>
+    <button class="consent-withdraw" type="button" data-ds7-consent="withdraw">Cookie settings</button>
     <header class="site-header">
       <nav aria-label="Main navigation"><a href="#main">Example</a></nav>
     </header>

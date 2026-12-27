@@ -19,12 +19,12 @@ DS7 ${version}
   npx @ai.all/ds7 docs      check that what the docs mention (scripts, paths, links, sections, skills) exists
   npx @ai.all/ds7 audit     static checks over the build: html, seo, a11y, perf, legal, licenses, marketing, demo (name one to run one)
                             layout, docs and audit also take --json, --update-baseline and --no-baseline
-  npx @ai.all/ds7 build     generate the static site, then minify, inline critical CSS and compress it (ds.config.json)
+  npx @ai.all/ds7 build     generate the static site, then minify, inline critical CSS and compress it (ds.config.json); --quick is an alias
   npx @ai.all/ds7 ds        the built-in static optimizer: "ds init", "ds optimize", "ds analyze" (Node.js 20.19+)
-  npx @ai.all/ds7 lab       LCP, CLS and blocking in a browser (--axe for accessibility); needs Playwright
+  npx @ai.all/ds7 lab       LCP, CLS and blocking in a browser (--axe adds axe, reflow and keyboard checks); needs Playwright
   npx @ai.all/ds7 css       dead classes and orphan stylesheets; "css diff [REV]" proves a CSS refactor changed no rule
   npx @ai.all/ds7 unused    components, composables, data files and public assets nothing refers to
-  npx @ai.all/ds7 console   console errors, exceptions and failed requests of every page in a browser; needs Playwright
+  npx @ai.all/ds7 console   console errors, exceptions and browser consent flow of every page in a browser; needs Playwright
   npx @ai.all/ds7 compare   pages, texts, links and pictures the last build had and this one does not (--save remembers a build)
   npx @ai.all/ds7 grid      parts of a block that start off the column grid, in a browser (--url for a running site); needs Playwright
   npx @ai.all/ds7 pdf       pages of the build as PDF files (pdf.pages); --check needs no browser; writing needs Playwright

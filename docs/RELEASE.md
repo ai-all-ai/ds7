@@ -18,6 +18,8 @@ npm view @ai.all/ds7 versions --json            # the new version must not be in
 ```
 
 5. Do the [compatibility check](#compatibility-check).
+6. If Graphify is used by the repository, run `make graphify` and commit only `graphify-out/graph.json`,
+   `graphify-out/GRAPH_REPORT.md` and `graphify-out/wiki/index.md`.
 
 ## Publish
 
@@ -40,6 +42,7 @@ What the tag starts, and the manual fallback: [Publish](https://github.com/ai-al
 
 ```bash
 npm view @ai.all/ds7@X.Y.Z version      # prints the version when npm has it
+npm view @ai.all/ds7@X.Y.Z readme       # npm must expose the package README
 ```
 
 1. Run `npm install --save-dev @ai.all/ds7@X.Y.Z` and `npx ds7` in a new empty folder.

@@ -8,7 +8,7 @@
 > Project-specific rules live in the root `ALL.md`, below the AI.ALL packs block (`<!-- aiall:begin packs -->` to `<!-- aiall:end packs -->`). AI.ALL keeps that text on sync. Longer project documents for agents live in `ds7/local/`, which `ds7 update` never writes; the root `ALL.md` links to them. Where project rules and this file disagree, the project rules win for that project and the disagreement is recorded in `docs/DECISIONS.md`.
 > This file is the `ds7` pack of AI.ALL. The root `ALL.md` lists it in the packs block. Every entrypoint (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md`, `.cursor/rules/*`, `.windsurf/rules/*`, `.github/copilot-instructions.md`) points to the root `ALL.md`. Sync them with `npx @ai.all/aiall sync`.
 
-**Version:** 2.21.1 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
+**Version:** 2.22.0 · **Scope:** framework-independent frontend standards. The bundled installer and reference project currently use Nuxt 4 and Vue 3. Choose the project's CSS, rendering and build profiles in `01-architecture/TECHNOLOGY-PROFILES.md` before applying stack-specific rules.
 
 ---
 
@@ -202,6 +202,14 @@ Full rules: `11-compliance/COMPLIANCE-RULES.md`. They are not legal advice: lega
 - **Placeholder records** used while real data is missing are marked in the data (`demo: true`) and never reach the public build; `ds7 audit demo` looks for them.
 - **AI content** that looks real is labelled next to it, and the asset register marks it.
 - Before launch, go through the new project closure checklist at the top of `11-compliance/COMPLIANCE-MATRIX.md`.
+- **Agent compliance review:** before a final response for a changed form, banner, price, review, urgency, subscription, marketing claim or AI asset, verify:
+  1. consent is separate and unticked;
+  2. third-party requests are registered;
+  3. withdrawal and refund evidence exist when applicable;
+  4. placeholder/demo records cannot reach the public build;
+  5. AI assets carry a visible disclosure and provenance fields;
+  6. the owner or legal adviser reviews the final applicability and legal text.
+- Report which checks ran and which owner decision remains. No automated check is a legal determination.
 
 ---
 

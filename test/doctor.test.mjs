@@ -125,6 +125,62 @@ test('doctor --json gives the next action', (t) => {
   assert.equal(out.next, 'npx ds7 update');
 });
 
+test('doctor --json adds real project metadata without removing existing fields', (t) => {
+  const dir = project(t);
+  put(dir, 'app/components/Card.vue', '<template><div>Card</div></template>\n');
+  put(dir, 'app/assets/css/theme.css', ':root { --color-brand: #111111; --space-1: 4px; }\n');
+  const out = JSON.parse(doctor(dir, '--json').stdout);
+  assert.equal(out.version, version);
+  assert.ok(Array.isArray(out.rows));
+  assert.equal(out.metadata.components, 1);
+  assert.ok(out.metadata.tokens >= 2);
+  assert.equal(out.metadata.i18nCoverage, null);
+  assert.equal(typeof out.metadata.complianceGaps, 'number');
+  assert.ok(Array.isArray(out.metadata.recommendations));
+  assert.equal(typeof out.metadata.healthScore, 'number');
+  assert.ok(out.metadata.healthScore >= 0 && out.metadata.healthScore <= 100);
+});
+
+test('doctor --json lists concrete compliance gaps', (t) => {
+  const dir = project(t);
+  fs.rmSync(path.join(dir, 'docs/ASSETS.md'));
+  edit(dir, 'ds7.config.json', (s) =>
+    JSON.stringify({
+      ...JSON.parse(s),
+      compliance: { licenses: { required: true, register: 'docs/ASSETS.md' } },
+    }),
+  );
+  const out = JSON.parse(doctor(dir, '--json').stdout);
+  assert.ok(out.metadata.complianceGaps >= 1);
+  assert.ok(out.metadata.complianceGapRows.some((gap) => gap.includes('compliance.licenses')));
+});
+
+test('doctor reports optional Graphify graph metadata', (t) => {
+  const dir = project(t);
+  put(
+    dir,
+    'graphify-out/graph.json',
+    JSON.stringify({
+      nodes: [
+        { id: 'a', community: 0 },
+        { id: 'b', community: 1 },
+      ],
+      links: [{ source: 'a', target: 'b' }],
+    }),
+  );
+  put(dir, 'graphify-out/GRAPH_REPORT.md', '# Graph report\n');
+  put(dir, 'graphify-out/wiki/index.md', '# Index\n');
+  const r = row(dir, 'graphify');
+  assert.equal(r.state, 'info');
+  assert.match(r.text, /2 node\(s\), 1 edge\(s\), 2 community/);
+  const out = JSON.parse(doctor(dir, '--json').stdout);
+  assert.equal(out.metadata.graphify.present, true);
+  assert.equal(out.metadata.graphify.nodes, 2);
+  assert.equal(out.metadata.graphify.edges, 1);
+  assert.equal(out.metadata.graphify.report, true);
+  assert.equal(out.metadata.graphify.wikiIndex, true);
+});
+
 test('doctor changes no file', (t) => {
   const dir = project(t);
   const walk = (d, rel = '') =>

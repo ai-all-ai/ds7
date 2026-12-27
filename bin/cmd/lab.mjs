@@ -75,6 +75,61 @@ if (process.argv.includes('--axe')) {
         entry.where.push(`${r}@${w}: ${v.nodes[0]?.target?.join(' ')}`);
         found.set(v.id, entry);
       }
+      const reflow = await page.evaluate(
+        () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+      );
+      if (reflow) {
+        const entry = found.get('reflow') || {
+          help: 'Page is wider than the viewport',
+          impact: 'serious',
+          where: [],
+        };
+        entry.where.push(`${r}@${w}`);
+        found.set('reflow', entry);
+      }
+      for (let i = 0; i < 30; i++) {
+        await page.keyboard.press('Tab');
+        const hiddenFocus = await page.evaluate(() => {
+          const el = document.activeElement;
+          return el && el !== document.body && Boolean(el.closest('[aria-hidden="true"], [inert]'));
+        });
+        if (hiddenFocus) {
+          const entry = found.get('keyboard-hidden-focus') || {
+            help: 'Keyboard focus enters content that is aria-hidden or inert',
+            impact: 'serious',
+            where: [],
+          };
+          entry.where.push(`${r}@${w}`);
+          found.set('keyboard-hidden-focus', entry);
+          break;
+        }
+      }
+      const formStatusMissing = await page.evaluate(() => {
+        const invalid = [...document.querySelectorAll('[aria-invalid="true"]')];
+        return invalid.filter((field) => {
+          const ids = `${field.getAttribute('aria-errormessage') || ''} ${
+            field.getAttribute('aria-describedby') || ''
+          }`
+            .trim()
+            .split(/\s+/)
+            .filter(Boolean);
+          const descriptions = ids.map((id) => document.getElementById(id)).filter(Boolean);
+          return !descriptions.some(
+            (el) =>
+              el.matches('[role="alert"], [role="status"], [aria-live]') ||
+              el.closest('[role="alert"], [role="status"], [aria-live]'),
+          );
+        }).length;
+      });
+      if (formStatusMissing) {
+        const entry = found.get('form-error-status') || {
+          help: 'Invalid form errors are not exposed as an announced status',
+          impact: 'serious',
+          where: [],
+        };
+        entry.where.push(`${r}@${w}: ${formStatusMissing} field(s)`);
+        found.set('form-error-status', entry);
+      }
       await page.close();
     }
     await ctx.close();

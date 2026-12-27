@@ -34,6 +34,13 @@ test('ds7 build runs the generator and writes compressed sidecars', { skip: !dsN
   assert.ok(has(dir, 'out/index.html.gz') && has(dir, 'out/index.html.br'), r.out);
 });
 
+test('ds7 build --quick is an alias of build', { skip: !dsNode }, (t) => {
+  const dir = site(t);
+  const r = cli(dir, ['build', '--quick']);
+  assert.equal(r.status, 0, r.out);
+  assert.ok(has(dir, 'out/index.html.gz') && has(dir, 'out/index.html.br'), r.out);
+});
+
 test('ds7 ds analyze reports sizes as JSON', { skip: !dsNode }, (t) => {
   const dir = site(t);
   assert.equal(cli(dir, ['build']).status, 0);

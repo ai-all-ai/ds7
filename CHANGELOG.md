@@ -2,6 +2,37 @@
 
 All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+## [2.22.0] — 2026-12-27
+
+### Added
+- `ds7 build --quick` is a documented compatibility alias for `ds7 build`; it strips the alias-only flag and keeps existing DS options unchanged.
+- Graphify automation in project templates: selective generated artifacts, Makefile refresh/check targets and README/release usage guidance.
+- Added a minimal `examples/hello-world` static starter with one page, base tokens, one component and a small DS7 config.
+- `ds7 doctor --json` includes optional project metadata for component count, token definitions, i18n coverage, compliance gap count/list, Graphify counts and actionable recommendations without changing existing fields.
+- `ds7 doctor --json` includes a transparent health score based on todo, ok and info rows.
+- `ds7 console --consent` provides an opt-in browser consent flow for banner and choice controls, reject-side third-party script requests and configured withdrawal storage. Default selectors match both `[data-ds7-consent="..."]` and `@ai.all/ui`'s `[data-consent="..."]` attributes.
+- `examples/static-html` includes a consent banner, accept/reject/withdraw flow and cookie/withdrawal evidence documents.
+- `ds7 lab --axe` adds browser reflow and hidden keyboard-focus checks alongside axe-core violations.
+- `ds7 lab --axe` checks that invalid form errors use an announced status/live region.
+- `ds7 audit legal` reports pre-ticked consent, marketing, newsletter or tracking controls.
+- `ds7 audit legal` can scan configurable project/locale generic environmental claim words in `"warn"` or `"require"` mode.
+- `ds7 audit legal` can scan configurable urgency and scarcity phrases in `"warn"` or `"require"` mode.
+- `ds7 audit legal` accepts an opt-in subscription transparency register for price, renewal and cancellation evidence.
+- `ds7 audit seo` rejects `AggregateRating` nodes that omit a review source or identifier.
+- `ds7 audit a11y` checks that `aria-invalid="true"` fields reference an existing error description.
+- Withdrawal and asset licence templates provide two-step evidence fields, durable acknowledgement fields, C2PA/provenance and AI asset status.
+
+### Changed
+- Added measurable stop/go criteria for deferred CSS-PURGE-01 and proposed CSS-TARGETS-01 roadmap candidates.
+- Added i18n edge-case guidance for plural rules, locale formatting, fallback, RTL, hreflang/URLs and localized metadata/legal pages.
+- Documented performance budget guidance by project type and kept the default budgets as configurable starting points.
+- Documented a staged migration from `is-*` state classes to native, ARIA and `data-state` mechanisms in Atomic Design and configuration guidance.
+- Compliance matrix and rules link to a dedicated browser consent guide instead of repeating implementation status.
+- Agent rules include a release-review checklist for consent, third-party origins, withdrawal, demo records and AI assets.
+- Release workflow verifies `README.md` before publication and README metadata after publication.
+
 ## [2.21.1] — 2026-12-27
 
 Documentation only: the commands and checks work as in 2.21.0.

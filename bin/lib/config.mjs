@@ -314,6 +314,24 @@ export function loadConfig(root = process.cwd()) {
       // links, buttons and fields past the edge of the screen, and pages wider than it: "warn" lists, "require" fails
       offscreen: user.console?.offscreen === false ? 'off' : (user.console?.offscreen ?? 'warn'),
       offscreenSkip: user.console?.offscreenSkip ?? [],
+      consent: {
+        off:
+          user.console?.consent === false ||
+          user.console?.consent == null ||
+          user.console?.consent?.off === true,
+        mode: user.console?.consent?.mode ?? 'require',
+        banner:
+          user.console?.consent?.banner ?? '[data-ds7-consent="banner"], [data-consent="banner"]',
+        accept:
+          user.console?.consent?.accept ?? '[data-ds7-consent="accept"], [data-consent="accept"]',
+        reject:
+          user.console?.consent?.reject ?? '[data-ds7-consent="reject"], [data-consent="reject"]',
+        withdraw:
+          user.console?.consent?.withdraw ??
+          '[data-ds7-consent="withdraw"], [data-consent="withdraw"]',
+        withdrawal: user.console?.consent?.withdrawal ?? false,
+        storage: user.console?.consent?.storage ?? [],
+      },
     },
     // grid: false turns `ds7 grid` off; mode "warn" prints advice, "require" fails. gutter: a custom property or a length
     grid: {
@@ -489,10 +507,19 @@ export function loadConfig(root = process.cwd()) {
         required: user.compliance?.marketing?.required ?? false,
         unsubscribeRoute: user.compliance?.marketing?.unsubscribeRoute ?? null,
       },
+      subscriptions: {
+        off: user.compliance?.subscriptions === false,
+        register: user.compliance?.subscriptions?.register ?? 'docs/SUBSCRIPTIONS.md',
+        required: user.compliance?.subscriptions?.required ?? false,
+      },
       ethics: {
         off: user.compliance?.ethics === false,
         register: user.compliance?.ethics?.register ?? 'docs/ETHICS.md',
         required: user.compliance?.ethics?.required ?? false,
+        claimWords: user.compliance?.ethics?.claimWords ?? [],
+        claimMode: user.compliance?.ethics?.claimMode ?? 'warn',
+        urgencyWords: user.compliance?.ethics?.urgencyWords ?? [],
+        urgencyMode: user.compliance?.ethics?.urgencyMode ?? 'warn',
       },
       aiContent: {
         off: user.compliance?.aiContent === false,

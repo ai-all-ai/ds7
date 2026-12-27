@@ -55,6 +55,12 @@ test('the examples of the reusable site workflow name the current version', () =
   }
 });
 
+test('the package includes the README', () => {
+  const pkg = JSON.parse(read('package.json'));
+  assert.ok(fs.existsSync(path.join(root, 'README.md')), 'README.md is missing');
+  assert.ok(pkg.files.includes('README.md'), 'README.md is missing from package.json files');
+});
+
 test('code and tests use only APIs that Node 18 has (engines >=18, CI runs Node 18)', () => {
   const newer = [
     [/readdirSync\([^)]*recursive/, 'fs.readdirSync with recursive'],

@@ -209,6 +209,19 @@ for (const { route: r, root } of pages) {
     const want = AUTOCOMPLETE.find(([re]) => re.test(key) || re.test(attr(n, 'type') || ''));
     if (want && n.tag === 'input' && !attr(n, 'autocomplete'))
       bad(r, '1.3.5', 'autocomplete', `name="${key}" lacks autocomplete="${want[1]}"`);
+    if (attr(n, 'aria-invalid') === 'true') {
+      const errorRefs = [attr(n, 'aria-errormessage'), attr(n, 'aria-describedby')]
+        .filter(Boolean)
+        .join(' ')
+        .trim();
+      if (!errorRefs)
+        bad(
+          r,
+          '3.3.1',
+          'form-error-reference',
+          `${brief(n)} is aria-invalid but has no aria-errormessage or aria-describedby`,
+        );
+    }
   }
 
   // 4.1.2 dialogs and frames, 2.4.3 tab order, aria references, hidden focusables
@@ -219,7 +232,7 @@ for (const { route: r, root } of pages) {
       bad(r, '4.1.2', 'iframe-title', `${attr(f, 'src') || 'iframe'} has no title`);
   for (const n of all(root, (x) => Number(attr(x, 'tabindex')) > 0))
     bad(r, '2.4.3', 'tabindex', `${brief(n)} has tabindex ${attr(n, 'tabindex')}`);
-  for (const k of ['aria-labelledby', 'aria-describedby', 'aria-controls']) {
+  for (const k of ['aria-labelledby', 'aria-describedby', 'aria-errormessage', 'aria-controls']) {
     for (const n of all(root, (x) => attr(x, k) !== undefined))
       for (const id of attr(n, k).split(/\s+/).filter(Boolean))
         if (!byId.has(id))
