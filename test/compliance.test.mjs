@@ -181,6 +181,24 @@ test('audit legal requires consent policy and withdrawal evidence', (t) => {
   assert.equal(cli(dir, ['audit', 'legal']).status, 0);
 });
 
+test('audit legal matches third-party hostname exactly and ignores script text for consent evidence', (t) => {
+  const dir = bare(t);
+  put(
+    dir,
+    '.output/public/index.html',
+    '<!doctype html><html><head><script>cookie consent</script><script src="https://analytics.example.com/app.js"></script></head><body></body></html>',
+  );
+  put(dir, 'docs/THIRD-PARTY.md', '# Third parties\n\n- analytics.example.com — analytics\n');
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({
+      compliance: { thirdParty: { required: true, register: 'docs/THIRD-PARTY.md' } },
+    }),
+  );
+  assert.equal(cli(dir, ['audit', 'legal']).status, 0);
+});
+
 test('audit legal checks third-party origins against a register', (t) => {
   const dir = bare(t);
   put(

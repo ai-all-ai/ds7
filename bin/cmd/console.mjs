@@ -179,7 +179,15 @@ for (const w of WIDTHS) {
         if (cfg.consent.withdrawal) {
           await pg.reload({ waitUntil: 'load', timeout: 30000 });
           await pg.waitForTimeout(300);
-          const withdrawVisible = (await withdraw.count()) > 0 && (await withdraw.isVisible());
+          let withdrawVisible = (await withdraw.count()) > 0 && (await withdraw.isVisible());
+          if (!withdrawVisible && cfg.consent.settings) {
+            const settings = pg.locator(cfg.consent.settings).first();
+            if ((await settings.count()) > 0 && (await settings.isVisible())) {
+              await settings.click();
+              await pg.waitForTimeout(300);
+              withdrawVisible = (await withdraw.count()) > 0 && (await withdraw.isVisible());
+            }
+          }
           if (!withdrawVisible)
             consentNote('consent-withdrawal-missing', 'configured withdrawal control is absent');
           else {

@@ -1,17 +1,17 @@
 # Graph Report - ds7  (2026-12-27)
 
 ## Corpus Check
-- 222 files · ~164,900 words
+- 222 files · ~165,645 words
 - Verdict: corpus is large enough that graph structure adds value.
 - Unclassified: 19 file(s) not represented in the graph (top: (none) 9, .css 4, .conf 3)
 
 ## Summary
-- 1953 nodes · 3242 edges · 189 communities (160 shown, 29 thin omitted)
-- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 89 edges (avg confidence: 0.88)
+- 1949 nodes · 3248 edges · 188 communities (160 shown, 28 thin omitted)
+- Extraction: 97% EXTRACTED · 3% INFERRED · 0% AMBIGUOUS · INFERRED: 91 edges (avg confidence: 0.88)
 - Token cost: 0 input · 0 output
 
 ## Graph Freshness
-- Built from commit: `5a4e0336`
+- Built from commit: `06055894`
 - Run `git rev-parse HEAD` and compare to check if the graph is stale.
 - Run `graphify update .` after code changes (no API cost).
 
@@ -25,14 +25,14 @@
 - ref_node_path
 - steps
 - ds7.config.json
-- DS7 Project Analysis & Recommendations - Comprehensive Summary
+- Implemented
 - helpers.mjs
 - README.md
 - compare.mjs
 - cmd/dev.mjs
-- pdf.test.mjs
+- ref_node_assert
 - graph.mjs
-- put
+- partytown.mjs
 - Legal, privacy, ethics, accessibility and licensing: audit matrix
 - ALL.md — Agent Rules for DS7 Projects
 - perf.mjs
@@ -78,7 +78,7 @@
 - peerDependenciesMeta
 - calculateEnergy
 - SVG optimization and normalization (S.C.A.L.E.)
-- Release process
+- Roadmap and ownership transition
 - demo.mjs
 - marketing.mjs
 - nuxt-minimal/package.json
@@ -150,7 +150,7 @@
 - Add a site language
 - SEO page
 - SVG optimization and normalization (S.C.A.L.E.)
-- TECHNOLOGY-PROFILES.md
+- COMPLIANCE-RULES.md
 - [2.18.0] — 2026-12-24
 - [2.19.0] — 2026-12-25
 - [2.1.0] — 2026-11-14
@@ -162,7 +162,7 @@
 - node-version
 - noindex
 - ./nuxt
-- [2.4.0] — 2026-11-25
+- [2.14.0] — 2026-12-09
 - component.vue
 - Data subject rights and retention
 - Code audit
@@ -171,17 +171,16 @@
 - [2.12.0] — 2026-12-03
 - [2.2.0] — 2026-11-16
 - [2.15.0] — 2026-12-09
+- [2.16.0] — 2026-12-10
 - [2.3.0] — 2026-11-23
 - [2.7.0] — 2026-11-27
-- [2.8.0] — 2026-11-27
-- [Unreleased]
 - publishConfig
 - repository
 - release-check.sh
 - Decisions
 - Metrics
 - OPERATIONS.md
-- cmdAudit
+- ensureProjectFiles
 - docs/legal/COOKIE.md
 - docs/legal/WITHDRAWAL.md
 - schema.d.mts
@@ -200,35 +199,35 @@
 ## God Nodes (most connected - your core abstractions)
 1. `cli()` - 60 edges
 2. `put()` - 60 edges
-3. `edit()` - 33 edges
-4. `ds7.config.json` - 33 edges
+3. `ds7.config.json` - 34 edges
+4. `edit()` - 33 edges
 5. `loadConfig()` - 31 edges
 6. `walk()` - 28 edges
-7. `Changelog` - 26 edges
-8. `bare()` - 23 edges
+7. `Changelog` - 27 edges
+8. `conclude()` - 23 edges
 9. `read()` - 23 edges
-10. `conclude()` - 23 edges
+10. `bare()` - 23 edges
 
 ## Surprising Connections (you probably didn't know these)
 - `2. Adding a language & Translation Workflow` --references--> `useLocaleData()`  [INFERRED]
   05-internationalization/I18N-ARCHITECTURE.md → nuxt/runtime/locale-data.mjs
-- `Added` --references--> `freshTexts()`  [INFERRED]
-  CHANGELOG.md → nuxt/module.mjs
-- `Added` --references--> `useLocaleData()`  [INFERRED]
-  CHANGELOG.md → nuxt/runtime/locale-data.mjs
-- `i18n: locales (Gate 3)` --references--> `useLocaleData()`  [INFERRED]
-  CONFIG.md → nuxt/runtime/locale-data.mjs
+- `Added` --references--> `packManifest()`  [INFERRED]
+  CHANGELOG.md → bin/ds7.js
 - `1.1 Actual split of responsibility (checked, differs from the brief)` --references--> `cmdAudit()`  [INFERRED]
   11-compliance/COMPLIANCE-MATRIX.md → bin/ds7.js
+- `3. Vue binding and public contract` --references--> `calculateEnergy()`  [INFERRED]
+  01-architecture/COMPONENT-ANATOMY.md → examples/static-html/calculate.mjs
+- `Added` --references--> `freshTexts()`  [INFERRED]
+  CHANGELOG.md → nuxt/module.mjs
 
 ## Import Cycles
 - None detected.
 
-## Communities (189 total, 29 thin omitted)
+## Communities (188 total, 28 thin omitted)
 
 ### Community 0 - "images.mjs"
 Cohesion: 0.06
-Nodes (69): names, rewrites, rows, write, actions, found, here, mark (+61 more)
+Nodes (70): names, rewrites, rows, write, actions, found, here, mark (+62 more)
 
 ### Community 1 - "steps"
 Cohesion: 0.06
@@ -243,16 +242,16 @@ Cohesion: 0.07
 Nodes (37): alternates(), canonicalOf(), cfg, checkedImages, closedDraft(), decode(), descs, holds() (+29 more)
 
 ### Community 4 - "cli.mjs"
-Cohesion: 0.08
-Nodes (22): advice, all, ALLOWED, findings, OUT, playwright, findings, playwright (+14 more)
+Cohesion: 0.09
+Nodes (21): advice, all, ALLOWED, findings, OUT, playwright, findings, playwright (+13 more)
 
 ### Community 5 - "Compliance rules: legal pages, privacy, consent, fair design and AI content"
 Cohesion: 0.06
 Nodes (34): 0. Compliance profile, 1.1 Where they live, 1.2 Company details (legal notice), 1.3 Privacy policy, 1.4 Terms, withdrawal and refunds (online contracts with consumers), 1.5 Accessibility statement, 1. Legal pages (LEG-001 to LEG-004, NPC-01, NPC-02, NPC-08, NPC-09, NPC-15, NPC-17), 2.1 Storage register (+26 more)
 
 ### Community 6 - "ref_node_path"
-Cohesion: 0.09
-Nodes (14): to, plan, templates, cli, files, root, installed(), installedTemplate() (+6 more)
+Cohesion: 0.08
+Nodes (22): args, bin, child, [major, minor], to, plan, templates, cli (+14 more)
 
 ### Community 7 - "steps"
 Cohesion: 0.06
@@ -260,19 +259,19 @@ Nodes (30): concurrency, cancel-in-progress, group, NUXT_APP_BASE_URL, name, url
 
 ### Community 8 - "ds7.config.json"
 Cohesion: 0.07
-Nodes (29): a11y (`ds7 audit a11y`), Build optimizer (`ds7 build`), check: the quality gates, Choose what you use, compare (`ds7 compare`), compliance (`ds7 audit legal`, `licenses`, `marketing`), console (`ds7 console`), css (`ds7 css`) (+21 more)
+Nodes (30): a11y (`ds7 audit a11y`), Build optimizer (`ds7 build`), check: the quality gates, Choose what you use, compare (`ds7 compare`), compliance (`ds7 audit legal`, `licenses`, `marketing`), console (`ds7 console`), css (`ds7 css`) (+22 more)
 
-### Community 9 - "DS7 Project Analysis & Recommendations - Comprehensive Summary"
-Cohesion: 0.06
-Nodes (30): Actual implementation status, Analysis findings, Areas for improvement, Build flow, Compliance integration, Core structure, Dependency matrix, Doctor metadata (+22 more)
+### Community 9 - "Implemented"
+Cohesion: 0.13
+Nodes (15): Browser checks, Build and delivery, Compliance, Contents, Deferred candidates, Ecosystem automation, Implemented, Next review (+7 more)
 
 ### Community 10 - "helpers.mjs"
-Cohesion: 0.16
-Nodes (18): broken(), inMain(), run(), withCss(), compare(), configure(), withOld(), editPage() (+10 more)
+Cohesion: 0.12
+Nodes (24): a11ySettings(), broken(), inMain(), run(), withCss(), compare(), configure(), withOld() (+16 more)
 
 ### Community 11 - "README.md"
-Cohesion: 0.10
-Nodes (17): Hello World, Static HTML profile fixture, AI.ALL ecosystem, Build order, CI, Contributing and security, Documentation map, Examples and prior art (+9 more)
+Cohesion: 0.08
+Nodes (18): Hello World, Static HTML profile fixture, AI.ALL ecosystem, Build order, CI, Contributing and security, Documentation map, Examples and prior art (+10 more)
 
 ### Community 12 - "compare.mjs"
 Cohesion: 0.09
@@ -280,26 +279,26 @@ Nodes (24): alike(), allowed, clean(), facts(), FILE, findings, given, have (+16
 
 ### Community 13 - "cmd/dev.mjs"
 Cohesion: 0.11
-Nodes (19): args, cfgFile, dry, nuxt, r, rest, devName(), devUrl() (+11 more)
+Nodes (20): args, cfgFile, dry, nuxt, r, rest, devName(), devUrl() (+12 more)
 
-### Community 14 - "pdf.test.mjs"
-Cohesion: 0.11
-Nodes (12): args, bin, child, [major, minor], noBrowser, req, run(), bin (+4 more)
+### Community 14 - "ref_node_assert"
+Cohesion: 0.24
+Nodes (6): noBrowser, req, opts, has(), read(), pages
 
 ### Community 15 - "graph.mjs"
-Cohesion: 0.17
-Nodes (23): args, [BEGIN, END], by(), cfg, deps(), examples(), findNode(), g (+15 more)
+Cohesion: 0.13
+Nodes (28): args, [BEGIN, END], by(), cfg, deps(), examples(), findNode(), g (+20 more)
 
-### Community 16 - "put"
-Cohesion: 0.14
-Nodes (14): a11ySettings(), configure(), docs(), note(), guard(), guardSettings(), stateMenu(), edit() (+6 more)
+### Community 16 - "partytown.mjs"
+Cohesion: 0.22
+Nodes (7): args, cfg, check, dir, findings, out, write
 
 ### Community 17 - "Legal, privacy, ethics, accessibility and licensing: audit matrix"
 Cohesion: 0.08
-Nodes (24): 10. Sources (checked 2026-12-09), 1.1 Actual split of responsibility (checked, differs from the brief), 1. Scope and what was read, 2. Legal basis: what binds, what is a standard, what is advice, 3. Method and coverage, 4.1 Legal, 4.2 Privacy, cookies and consent, 4.3 Ethical design and consumer fairness (+16 more)
+Nodes (24): 10. Sources (checked 2026-12-09), 1.1 Actual split of responsibility (checked, differs from the brief), 1. Scope and what was read (archived Stage 1 baseline, 2026-12-09), 2. Legal basis: what binds, what is a standard, what is advice, 3. Method and coverage, 4.1 Legal, 4.2 Privacy, cookies and consent, 4.3 Ethical design and consumer fairness (+16 more)
 
 ### Community 18 - "ALL.md — Agent Rules for DS7 Projects"
-Cohesion: 0.08
+Cohesion: 0.09
 Nodes (23): 0.1 Route the task to its rules, 0.2 Build order: brand first, then components, 0.3 Packages and their roles, 0. Ground rules (apply to everything below), 10. Quality gates and metrics, 11. Git and releases, 12. Dependencies and environments, 13. Testing (+15 more)
 
 ### Community 19 - "perf.mjs"
@@ -320,11 +319,11 @@ Nodes (8): cfg, findings, notes, argv, cfg, here, ROOT, allowed()
 
 ### Community 23 - "cli"
 Cohesion: 0.12
-Nodes (23): Tests, withTools(), advice(), check(), rawColour(), settings(), css(), styled() (+15 more)
+Nodes (22): Tests, withTools(), advice(), check(), rawColour(), settings(), css(), styled() (+14 more)
 
 ### Community 24 - "ref_node_assert"
-Cohesion: 0.25
-Nodes (9): [major, minor], site(), bare(), has(), put(), read(), GOOD, run() (+1 more)
+Cohesion: 0.18
+Nodes (11): run(), [major, minor], site(), bare(), bin, put(), strip(), config() (+3 more)
 
 ### Community 25 - "Design tokens"
 Cohesion: 0.09
@@ -335,16 +334,16 @@ Cohesion: 0.09
 Nodes (21): 0. The rules at a glance, 10. Layout and responsive, 11. Global and scoped styles, 12. Existing projects, 13. Checks, 14. Example: one component, 1. Names, 2. Roots and boundaries (+13 more)
 
 ### Community 27 - "report.mjs"
-Cohesion: 0.12
-Nodes (21): args, audit(), diff(), norm(), postcss, read(), styleOf(), args (+13 more)
+Cohesion: 0.24
+Nodes (13): args, audit(), diff(), norm(), postcss, read(), styleOf(), argv (+5 more)
 
 ### Community 28 - "package.json"
 Cohesion: 0.10
 Nodes (21): author, bin, ds7, bugs, url, dependencies, @ai.all/aiall@^1.4.1, @ai.all/ds@^1.0.1 (+13 more)
 
 ### Community 29 - "legal.mjs"
-Cohesion: 0.22
-Nodes (10): advice, auditConsent(), auditPages(), auditThirdParties(), findings, isRemote(), REGISTERS, normalRoute() (+2 more)
+Cohesion: 0.20
+Nodes (15): advice, auditConfiguredWords(), auditConsent(), auditEthicsClaims(), auditPages(), auditThirdParties(), auditUrgencyWords(), findings (+7 more)
 
 ### Community 30 - "steps"
 Cohesion: 0.11
@@ -359,24 +358,24 @@ Cohesion: 0.20
 Nodes (18): steps, DS7_TEST_BROWSER, steps, steps, steps, env, if, name (+10 more)
 
 ### Community 33 - "nuxt-module.test.mjs"
-Cohesion: 0.29
-Nodes (6): opts, page(), tmp(), generate(), hooks(), page()
+Cohesion: 0.31
+Nodes (6): page(), tmp(), generate(), hooks(), page(), app()
 
 ### Community 34 - "project.mjs"
 Cohesion: 0.18
 Nodes (14): files, graph, imports, problems, rules, componentName(), esc(), glob() (+6 more)
 
 ### Community 35 - "ok"
-Cohesion: 0.18
-Nodes (17): copyOne(), enablePack(), ensureBrandSpec(), ensureCustomLayer(), ensureDevConfig(), ensureGitignore(), ensureMakefile(), ensureNuxtConfig() (+9 more)
+Cohesion: 0.21
+Nodes (14): copyOne(), enablePack(), ensureBrandSpec(), ensureCustomLayer(), ensureDevConfig(), ensureGitignore(), ensureMakefile(), ensureNuxtConfig() (+6 more)
 
 ### Community 36 - "source-facts.cjs"
 Cohesion: 0.21
 Nodes (14): ALSO, COLOR, fs, matcher(), MENTION, missingTextKeys(), path, rawColors() (+6 more)
 
 ### Community 37 - "Contributing to DS7"
-Cohesion: 0.25
-Nodes (8): Before you start, Code style, Commits and pull requests, Contributing to DS7, Development, Release, Rules, Safe changes
+Cohesion: 0.12
+Nodes (15): Before you start, Code style, Commits and pull requests, Contributing to DS7, Development, Release, Rules, Safe changes (+7 more)
 
 ### Community 38 - "5. Locale edge cases"
 Cohesion: 0.29
@@ -387,8 +386,8 @@ Cohesion: 0.21
 Nodes (16): cmdCheck(), cmdGuard(), err(), info(), legacyWarnings(), packageDocsReady(), packageDocsVersion(), pascal() (+8 more)
 
 ### Community 40 - "Changelog"
-Cohesion: 0.12
-Nodes (15): [1.0.0] — 2026-11-10, [2.13.0] — 2026-12-03, [2.14.0] — 2026-12-09, [2.16.0] — 2026-12-10, [2.21.1] — 2026-12-27, [2.9.1] — 2026-11-28, Added, Added (+7 more)
+Cohesion: 0.13
+Nodes (14): [1.0.0] — 2026-11-10, [2.13.0] — 2026-12-03, [2.21.1] — 2026-12-27, [2.22.0] — 2026-12-27, [2.22.1] — 2026-12-27, [2.9.1] — 2026-11-28, Added, Added (+6 more)
 
 ### Community 41 - "delivery.mjs"
 Cohesion: 0.09
@@ -443,7 +442,7 @@ Cohesion: 0.17
 Nodes (6): { dependencies }, dir, extra, root, tarball, { version }
 
 ### Community 54 - "2. Rules per level"
-Cohesion: 0.15
+Cohesion: 0.18
 Nodes (11): 1. Levels, 2. Rules per level, 3. Embedding rule, 3. Migrating `is-*` state classes, 4. Brand first, Atomic Design and component levels, Atoms — `app/components/ui/`, Molecules — `app/components/ui/` (+3 more)
 
 ### Community 55 - "Testing strategy"
@@ -474,9 +473,9 @@ Nodes (6): 1. Shape, 2. Rules, 3. Vue binding and public contract, Component ana
 Cohesion: 0.20
 Nodes (10): 1. Optimization methods, 2. Libraries and tools, 3. SVGO plugins, 4. Coordinate normalization, 5. Profiles, 6. Verification workflow, 7. Agent skills, 8. Limits (+2 more)
 
-### Community 62 - "Release process"
-Cohesion: 0.29
-Nodes (7): After the release, Before the release, Compatibility check, Dependencies and release order, Publish, Release process, Versioning
+### Community 62 - "Roadmap and ownership transition"
+Cohesion: 0.25
+Nodes (8): Contents, CSS-PURGE-01, CSS-TARGETS-01, DS static build engine, Implemented CSS opt-in extensions, Legal, privacy, ethics, accessibility and licensing, Responsibilities, Roadmap and ownership transition
 
 ### Community 63 - "demo.mjs"
 Cohesion: 0.27
@@ -515,8 +514,8 @@ Cohesion: 0.22
 Nodes (8): 1. Map before reading, 2. Project graph (generated), 3. Working rules, 4. File summaries, 5. Budget guide, 6. Parallel work, 7. Useful commands, Token and context optimisation
 
 ### Community 72 - "icons.mjs"
-Cohesion: 0.28
-Nodes (7): bad(), checkSize(), findings, headTags, OUT, pages, pngSize()
+Cohesion: 0.24
+Nodes (8): bad(), checkSize(), findings, headTags, OUT, pages, pngSize(), loadConfig()
 
 ### Community 73 - "[2.5.0] — 2026-11-25"
 Cohesion: 0.22
@@ -599,8 +598,8 @@ Cohesion: 0.29
 Nodes (6): runs-on, timeout-minutes, jobs, check, name, on
 
 ### Community 93 - "images.test.mjs"
-Cohesion: 0.38
-Nodes (5): crc(), images(), png(), pngChunk(), withXmpPng
+Cohesion: 0.19
+Nodes (9): crc(), images(), png(), pngChunk(), withXmpPng, addScript(), photo(), run() (+1 more)
 
 ### Community 94 - "DS7 Technical Specification"
 Cohesion: 0.25
@@ -695,8 +694,8 @@ Cohesion: 0.40
 Nodes (4): 1. Local pack, 2. E-E-A-T, 3. Behavioural signals, Local search, E-E-A-T and behavioural signals
 
 ### Community 117 - "[2.17.0] — 2026-12-20"
-Cohesion: 0.40
-Nodes (5): packManifest(), [2.17.0] — 2026-12-20, Added, Changed, Fixed
+Cohesion: 0.50
+Nodes (4): [2.17.0] — 2026-12-20, Added, Changed, Fixed
 
 ### Community 118 - "[2.0.0] — 2026-11-14"
 Cohesion: 0.40
@@ -758,9 +757,9 @@ Nodes (4): Fallback, SEO page, Steps, Verification
 Cohesion: 0.40
 Nodes (4): Fallback, Steps, SVG optimization and normalization (S.C.A.L.E.), Verification
 
-### Community 134 - "TECHNOLOGY-PROFILES.md"
-Cohesion: 0.13
-Nodes (8): Browser consent flow, Enable, Project responsibility, What it checks, DS static build engine, Legal, privacy, ethics, accessibility and licensing, Responsibilities, Roadmap and ownership transition
+### Community 134 - "COMPLIANCE-RULES.md"
+Cohesion: 0.25
+Nodes (4): Browser consent flow, Enable, Project responsibility, What it checks
 
 ### Community 135 - "[2.18.0] — 2026-12-24"
 Cohesion: 0.50
@@ -806,9 +805,9 @@ Nodes (4): noindex, default, description, type
 Cohesion: 0.50
 Nodes (4): exports, ./nuxt, import, types
 
-### Community 146 - "[2.4.0] — 2026-11-25"
-Cohesion: 0.40
-Nodes (5): [2.4.0] — 2026-11-25, Added, Changed, Compatibility, Fixed
+### Community 146 - "[2.14.0] — 2026-12-09"
+Cohesion: 0.67
+Nodes (3): [2.14.0] — 2026-12-09, Added, Changed
 
 ### Community 147 - "component.vue"
 Cohesion: 0.50
@@ -827,8 +826,8 @@ Cohesion: 0.67
 Nodes (3): [2.10.0] — 2026-11-28, Added, Changed
 
 ### Community 151 - "[2.11.0] — 2026-12-02"
-Cohesion: 0.67
-Nodes (3): [2.11.0] — 2026-12-02, Added, Changed
+Cohesion: 0.27
+Nodes (6): [2.11.0] — 2026-12-02, [2.8.0] — 2026-11-27, Added, Changed, Changed, Fixed
 
 ### Community 152 - "[2.12.0] — 2026-12-03"
 Cohesion: 0.67
@@ -842,6 +841,10 @@ Nodes (3): [2.2.0] — 2026-11-16, Added, Changed
 Cohesion: 0.67
 Nodes (3): [2.15.0] — 2026-12-09, Added, Changed
 
+### Community 155 - "[2.16.0] — 2026-12-10"
+Cohesion: 0.67
+Nodes (3): [2.16.0] — 2026-12-10, Added, Changed
+
 ### Community 156 - "[2.3.0] — 2026-11-23"
 Cohesion: 0.67
 Nodes (3): [2.3.0] — 2026-11-23, Added, Changed
@@ -849,14 +852,6 @@ Nodes (3): [2.3.0] — 2026-11-23, Added, Changed
 ### Community 157 - "[2.7.0] — 2026-11-27"
 Cohesion: 0.67
 Nodes (3): [2.7.0] — 2026-11-27, Added, Removed
-
-### Community 158 - "[2.8.0] — 2026-11-27"
-Cohesion: 0.67
-Nodes (3): [2.8.0] — 2026-11-27, Changed, Fixed
-
-### Community 159 - "[Unreleased]"
-Cohesion: 0.67
-Nodes (3): Added, Changed, [Unreleased]
 
 ### Community 160 - "publishConfig"
 Cohesion: 0.67
@@ -866,22 +861,26 @@ Nodes (3): publishConfig, access, registry
 Cohesion: 0.67
 Nodes (3): repository, type, url
 
+### Community 166 - "ensureProjectFiles"
+Cohesion: 0.33
+Nodes (6): cmdAudit(), ensureProjectFiles(), ownCiRunsDs7(), registerProjectDocs(), registerSkills(), runScript()
+
 ## Knowledge Gaps
-- **29 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
+- **28 thin communities (<3 nodes) omitted from report** — run `graphify query` to explore isolated nodes.
 
 ## Suggested Questions
 _Questions this graph is uniquely positioned to answer:_
 
-- **Why does `ds7.config.json` connect `ds7.config.json` to `images.mjs`, `Added`, `2. Rules per level`, `guard: class names and layers (Gate 1)`, `useLocaleData`?**
-  _High betweenness centrality (0.078) - this node is a cross-community bridge._
+- **Why does `ds7.config.json` connect `ds7.config.json` to `images.mjs`, `Added`, `COMPLIANCE-RULES.md`, `guard: class names and layers (Gate 1)`, `useLocaleData`?**
+  _High betweenness centrality (0.105) - this node is a cross-community bridge._
 - **Should `images.mjs` be split into smaller, more focused modules?**
-  _Cohesion score 0.06322624743677376 - nodes in this community are weakly interconnected._
-- **Why does `Changelog` connect `Changelog` to `[2.18.0] — 2026-12-24`, `[2.19.0] — 2026-12-25`, `[2.1.0] — 2026-11-14`, `[2.21.0] — 2026-12-26`, `[2.4.0] — 2026-11-25`, `[2.10.0] — 2026-11-28`, `[2.11.0] — 2026-12-02`, `[2.12.0] — 2026-12-03`, `[2.2.0] — 2026-11-16`, `[2.15.0] — 2026-12-09`, `[2.3.0] — 2026-11-23`, `[2.7.0] — 2026-11-27`, `[2.8.0] — 2026-11-27`, `[Unreleased]`, `[2.5.0] — 2026-11-25`, `[2.6.0] — 2026-11-26`, `[2.17.0] — 2026-12-20`, `[2.0.0] — 2026-11-14`, `[2.9.0] — 2026-11-27`?**
-  _High betweenness centrality (0.068) - this node is a cross-community bridge._
+  _Cohesion score 0.061938061938061936 - nodes in this community are weakly interconnected._
+- **Why does `images (`ds7 images`)` connect `images.mjs` to `ds7.config.json`?**
+  _High betweenness centrality (0.087) - this node is a cross-community bridge._
 - **Should `steps` be split into smaller, more focused modules?**
   _Cohesion score 0.05807200929152149 - nodes in this community are weakly interconnected._
-- **Why does `images (`ds7 images`)` connect `images.mjs` to `ds7.config.json`?**
-  _High betweenness centrality (0.067) - this node is a cross-community bridge._
+- **Why does `Changelog` connect `Changelog` to `[2.18.0] — 2026-12-24`, `[2.19.0] — 2026-12-25`, `[2.1.0] — 2026-11-14`, `[2.21.0] — 2026-12-26`, `graph.mjs`, `[2.14.0] — 2026-12-09`, `[2.10.0] — 2026-11-28`, `[2.11.0] — 2026-12-02`, `[2.12.0] — 2026-12-03`, `[2.2.0] — 2026-11-16`, `[2.15.0] — 2026-12-09`, `[2.16.0] — 2026-12-10`, `[2.3.0] — 2026-11-23`, `[2.7.0] — 2026-11-27`, `[2.5.0] — 2026-11-25`, `[2.6.0] — 2026-11-26`, `[2.17.0] — 2026-12-20`, `[2.0.0] — 2026-11-14`, `[2.9.0] — 2026-11-27`?**
+  _High betweenness centrality (0.055) - this node is a cross-community bridge._
 - **Should `ds7.js` be split into smaller, more focused modules?**
   _Cohesion score 0.06342780026990553 - nodes in this community are weakly interconnected._
 - **Should `seo.mjs` be split into smaller, more focused modules?**

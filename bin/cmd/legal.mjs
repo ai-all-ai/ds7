@@ -81,6 +81,23 @@ function auditPages(out) {
 
 const isRemote = (url) => /^https?:\/\/(?!localhost)/i.test(url);
 
+const visibleText = (html) =>
+  html
+    .replace(/<!--[\s\S]*?-->/g, ' ')
+    .replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/\s+/g, ' ')
+    .toLowerCase();
+
+const isPreTicked = (tag) => {
+  const consentName = /\b(?:consent|cookie|marketing|newsletter|analytics|tracking)\b/i.test(tag);
+  if (!consentName) return false;
+  if (/\baria-checked\s*=\s*["']true["']/i.test(tag)) return true;
+  if (!/^<input\b/i.test(tag)) return false;
+  const isChoice = /\btype\s*=\s*["']?(?:checkbox|radio)["']?(?=[\s/>])/i.test(tag);
+  return isChoice && /(?:^|\s)checked(?:\s*=\s*(?:["'][^"']*["']|[^\s/>]+))?(?=[\s/>])/i.test(tag);
+};
+
 function auditConsent(pages) {
   for (const [rule, file] of [
     ['consent-policy', cfg.consent.policy],
@@ -94,14 +111,9 @@ function auditConsent(pages) {
       }),
     );
   for (const { route, html } of pages) {
-    const preTickedConsent = [...html.matchAll(/<(?:input|button)\b[^>]*>/gi)].some((match) => {
-      const tag = match[0];
-      const consentName = /\b(?:consent|cookie|marketing|newsletter|analytics|tracking)\b/i.test(
-        tag,
-      );
-      const ticked = /\bchecked\b/i.test(tag) || /\baria-checked\s*=\s*["']true["']/i.test(tag);
-      return consentName && ticked;
-    });
+    const preTickedConsent = [...html.matchAll(/<(?:input|button)\b[^>]*>/gi)].some((match) =>
+      isPreTicked(match[0]),
+    );
     if (preTickedConsent)
       findings.push({
         where: '/',
@@ -112,7 +124,7 @@ function auditConsent(pages) {
       ...html.matchAll(/<(?:script|iframe)\b[^>]*(?:src|srcdoc)=["']([^"']+)["']/gi),
     ].some((match) => isRemote(match[1]));
     const browserStorage = /document\.cookie|localStorage|sessionStorage/i.test(html);
-    const visible = html.replace(/<[^>]+>/g, ' ').toLowerCase();
+    const visible = visibleText(html);
     const evidence = cfg.consent.markers.some((m) => visible.includes(String(m).toLowerCase()));
     if ((thirdParty || browserStorage) && !evidence)
       findings.push({
@@ -142,63 +154,63 @@ function auditThirdParties(pages) {
       ].map((match) => match[1].toLowerCase()),
     ),
   );
-  for (const origin of origins)
-    if (!text.includes(origin.replace(/^https?:\/\//, '')))
+  for (const origin of origins) {
+    let host = origin.replace(/^https?:\/\//, '');
+    try {
+      host = new URL(origin).hostname.toLowerCase();
+    } catch {
+      // keep fallback host
+    }
+    const escaped = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const hostRe = new RegExp(`(^|[^a-z0-9.-])${escaped}([^a-z0-9.-]|$)`, 'i');
+    if (!hostRe.test(text))
       findings.push({
         where: '/',
         rule: 'third-party-unregistered',
         detail: `${origin} is loaded by the build but is missing from the third-party register`,
       });
+  }
+}
+
+function auditConfiguredWords(pages, { words, mode, rule, label }) {
+  if (!words.length || cfg.ethics.off || mode === 'off') return;
+  const patterns = words
+    .map((word) => String(word).trim())
+    .filter(Boolean)
+    .map((word) => ({
+      word,
+      re: new RegExp(
+        `(?<![\\p{L}\\p{N}])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{L}\\p{N}])`,
+        'iu',
+      ),
+    }));
+  for (const { route, html } of pages) {
+    const visible = visibleText(html);
+    for (const { word, re } of patterns)
+      if (re.test(visible)) {
+        const detail = `${route} contains configured ${label} "${word}"`;
+        if (mode === 'require') findings.push({ where: route, rule, detail });
+        else advice.push(detail);
+      }
+  }
 }
 
 function auditEthicsClaims(pages) {
-  const words = cfg.ethics.claimWords;
-  if (!words.length || cfg.ethics.off || cfg.ethics.claimMode === 'off') return;
-  const patterns = words
-    .map((word) => String(word).trim())
-    .filter(Boolean)
-    .map((word) => ({
-      word,
-      re: new RegExp(`(^|[^a-z])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i'),
-    }));
-  for (const { route, html } of pages) {
-    const visible = html
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .toLowerCase();
-    for (const { word, re } of patterns)
-      if (re.test(visible)) {
-        const detail = `${route} contains configured generic claim word "${word}"`;
-        if (cfg.ethics.claimMode === 'require')
-          findings.push({ where: route, rule: 'generic-claim-word', detail });
-        else advice.push(detail);
-      }
-  }
+  auditConfiguredWords(pages, {
+    words: cfg.ethics.claimWords,
+    mode: cfg.ethics.claimMode,
+    rule: 'generic-claim-word',
+    label: 'generic claim word',
+  });
 }
 
 function auditUrgencyWords(pages) {
-  const words = cfg.ethics.urgencyWords;
-  if (!words.length || cfg.ethics.off || cfg.ethics.urgencyMode === 'off') return;
-  const patterns = words
-    .map((word) => String(word).trim())
-    .filter(Boolean)
-    .map((word) => ({
-      word,
-      re: new RegExp(`(^|[^a-z])${word.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}([^a-z]|$)`, 'i'),
-    }));
-  for (const { route, html } of pages) {
-    const visible = html
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/\s+/g, ' ')
-      .toLowerCase();
-    for (const { word, re } of patterns)
-      if (re.test(visible)) {
-        const detail = `${route} contains configured urgency or scarcity phrase "${word}"`;
-        if (cfg.ethics.urgencyMode === 'require')
-          findings.push({ where: route, rule: 'fake-urgency-word', detail });
-        else advice.push(detail);
-      }
-  }
+  auditConfiguredWords(pages, {
+    words: cfg.ethics.urgencyWords,
+    mode: cfg.ethics.urgencyMode,
+    rule: 'fake-urgency-word',
+    label: 'urgency or scarcity phrase',
+  });
 }
 
 const wanted = (part) => part.required && !part.off;

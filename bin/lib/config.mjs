@@ -326,6 +326,9 @@ export function loadConfig(root = process.cwd()) {
           user.console?.consent?.accept ?? '[data-ds7-consent="accept"], [data-consent="accept"]',
         reject:
           user.console?.consent?.reject ?? '[data-ds7-consent="reject"], [data-consent="reject"]',
+        settings:
+          user.console?.consent?.settings ??
+          '[data-ds7-consent="settings"], [data-consent="settings"]',
         withdraw:
           user.console?.consent?.withdraw ??
           '[data-ds7-consent="withdraw"], [data-consent="withdraw"]',

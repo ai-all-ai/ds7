@@ -111,9 +111,9 @@ Default "on" means DS does it unless the project switches it off; "off" means th
 
 | ID | Requirement | Implementation | Candidates | Docs | Limits |
 | --- | --- | --- | --- | --- | --- |
-| CSS-TARGETS-01 | proposed | PROPOSED | Lightning CSS, Browserslist | [Lightning CSS](https://lightningcss.dev/), [Browserslist](https://github.com/browserslist/browserslist) | Owner: DS. Lowers modern CSS for the browsers a project supports. |
+| CSS-TARGETS-01 | proposed | IMPLEMENTED opt-in | Lightning CSS, Browserslist | [Lightning CSS](https://lightningcss.dev/), [Browserslist](https://github.com/browserslist/browserslist) | Owner: DS. `optimization.cssTargets` lowers modern CSS for explicit Browserslist queries. Default: off. |
 | BUILD-MINIFIER-01 | proposed | PROPOSED | Oxc, Terser | [Oxc](https://oxc.rs/), [Terser](https://terser.org/) | Owner: DS, which minifies with esbuild today (`BUILD-ASSETS-01`). Another engine only if it is measurably better. |
-| CSS-PURGE-01 | deferred | DEFERRED | PurgeCSS | [PurgeCSS](https://purgecss.com/) | Opt-in only, with a safelist for dynamic classes, CSS variables, transitions and third-party components. |
+| CSS-PURGE-01 | proposed | IMPLEMENTED opt-in | PurgeCSS | [PurgeCSS](https://purgecss.com/) | `optimization.cssPurge` removes unused selectors only when enabled. `safelist` protects dynamic classes, CSS variables, transitions and third-party components. Default: off. |
 | BUILD-MULTI-TARGET-01 | deferred | DEFERRED | explicit DS adapters and profiles | — | Builds only compatible entry points. |
 | DELIVERY-PWA-01 | proposed | IMPLEMENTED opt-in | built-in service worker generator, optional Workbox migration | [Workbox](https://developer.chrome.com/docs/workbox) | `ds7 pwa --write` creates a cache-safe precache worker; `ds7 pwa --check` detects stale assets. Offline/updates need browser verification. |
 | DELIVERY-PARTYTOWN-01 | proposed | IMPLEMENTED opt-in | Partytown | [Partytown](https://partytown.qwik.dev/) | `ds7 partytown --write` copies official assets; `--check` finds external scripts not marked `text/partytown`. Compatibility and consent remain project decisions. |

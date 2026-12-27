@@ -396,7 +396,7 @@ if (has(graphFile)) {
     row(
       'graphify',
       'info',
-      `${nodes} node(s), ${edges} edge(s), ${communities} community/communities in ${graphFile}`,
+      `${nodes} node(s), ${edges} edge(s), ${communities} community/communities in ${graphFile}${has('graphify-out/GRAPH_REPORT.md') ? '' : '; report missing'}${has('graphify-out/wiki/index.md') ? '' : '; wiki index missing'}`,
     );
   } catch (error) {
     row(
@@ -449,12 +449,65 @@ if (process.argv.includes('--json')) {
   let i18nCoverage = null;
   const i18nDir = ['i18n/locales', 'locales', 'app/locales'].find(has);
   if (i18nDir) {
-    const locales = new Set(
-      listFiles()
-        .filter((file) => file.startsWith(`${i18nDir}/`) && /\.(json|js|ts)$/.test(file))
-        .map((file) => file.slice(i18nDir.length + 1).split('/')[0]),
+    const localeFiles = listFiles().filter(
+      (file) => file.startsWith(`${i18nDir}/`) && /\.(json|js|ts)$/.test(file),
     );
-    if (locales.size === 1) i18nCoverage = 100;
+    const localeNames = new Set(
+      localeFiles.map((file) => file.slice(i18nDir.length + 1).split('/')[0]),
+    );
+    const jsonByLocale = new Map();
+    const flatten = (value, prefix = '', out = new Set()) => {
+      if (!value || typeof value !== 'object') {
+        if (prefix) out.add(prefix);
+        return out;
+      }
+      for (const [key, child] of Object.entries(value))
+        flatten(child, prefix ? `${prefix}.${key}` : key, out);
+      return out;
+    };
+    for (const file of localeFiles.filter((file) => file.endsWith('.json'))) {
+      const locale = file.slice(i18nDir.length + 1).split('/')[0];
+      try {
+        const value = JSON.parse(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+        const keys = flatten(value);
+        jsonByLocale.set(locale, new Set([...(jsonByLocale.get(locale) ?? []), ...keys]));
+      } catch {
+        jsonByLocale.delete(locale);
+      }
+    }
+    const jsByLocale = new Map();
+    const sourceKeys = (text) => {
+      const keys = new Set();
+      const clean = text
+        .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ' ')
+        .replace(/<!--[\s\S]*?-->/g, ' ');
+      const pattern = /(?:^|[{,]\s*)(?:(["'])([^"']+)\1|([A-Za-z_$][\w$-]*))\s*:/g;
+      for (const match of clean.matchAll(pattern)) keys.add(match[2] || match[3]);
+      return keys;
+    };
+    for (const file of localeFiles.filter((file) => /\.(js|ts)$/.test(file))) {
+      const locale = file.slice(i18nDir.length + 1).split('/')[0];
+      const keys = sourceKeys(fs.readFileSync(path.join(ROOT, file), 'utf8'));
+      jsByLocale.set(locale, new Set([...(jsByLocale.get(locale) ?? []), ...keys]));
+    }
+    if (jsonByLocale.size === 1) i18nCoverage = 100;
+    else if (jsonByLocale.size > 1) {
+      const localeSets = [...jsonByLocale.values()];
+      const union = new Set(localeSets.flatMap((set) => [...set]));
+      const presentInAll = [...union].filter((key) =>
+        localeSets.every((set) => set.has(key)),
+      ).length;
+      i18nCoverage = union.size === 0 ? 100 : Math.round((presentInAll / union.size) * 100);
+    } else if (jsByLocale.size > 1) {
+      const localeSets = [...jsByLocale.values()];
+      const union = new Set(localeSets.flatMap((set) => [...set]));
+      const presentInAll = [...union].filter((key) =>
+        localeSets.every((set) => set.has(key)),
+      ).length;
+      i18nCoverage = union.size === 0 ? 100 : Math.round((presentInAll / union.size) * 100);
+    } else if (localeNames.size === 1) {
+      i18nCoverage = null;
+    }
   }
   const complianceGapRows = [];
   if (cfg?.compliance) {

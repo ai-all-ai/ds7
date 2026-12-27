@@ -303,6 +303,22 @@ A thing that moved to another page is not lost. A text that was reworded on its 
 | `perf.doubleStylesKB` | `10` | Advice when a page holds the same rules in a `<style>` and in a stylesheet it loads. `false` hides it. |
 | `perf.precompressed` | `"warn"` | Advice on compressible files without a `.br` or `.gz` file and on `.br`/`.gz` files that no longer match their file. `"off"` (or `false`) hides both. |
 
+## DS CSS extensions (opt-in)
+
+These keys belong in `ds.config.json`, not in DS7 source checks. They are off until a project
+enables them and supplies the required evidence.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `optimization.cssPurge.enabled` | `false` | Remove unused CSS selectors with PurgeCSS. |
+| `optimization.cssPurge.safelist` | `[]` | Selector patterns that must remain for dynamic classes, transitions and third-party components. |
+| `optimization.cssTargets.enabled` | `false` | Lower CSS with Lightning CSS for declared browsers. |
+| `optimization.cssTargets.browsers` | `[]` | Browserslist queries, for example `["chrome 95", "safari 15"]`. Required when targets are enabled. |
+
+Enable one extension at a time. Keep a before/after DOM and computed-style fixture, and compare
+output size and browser behavior. The extension may keep a larger CSS file unchanged rather than
+growing it.
+
 ## svg (`ds7 svg`)
 
 | Key | Default | Meaning |

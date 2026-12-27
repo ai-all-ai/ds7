@@ -147,6 +147,9 @@ test('init scaffolds docs/BRAND.md and the Makefile without adding a legacy DS5 
   assert.match(gitignore, /^!graphify-out\/wiki\/index\.md$/m);
   assert.match(read(dir, 'Makefile'), /^graphify:$/m);
   assert.match(read(dir, 'Makefile'), /^graphify-check:$/m);
+  assert.match(read(dir, 'Makefile'), /test -f graphify-out\/graph\.json/m);
+  assert.match(read(dir, 'Makefile'), /test -f graphify-out\/GRAPH_REPORT\.md/m);
+  assert.match(read(dir, 'Makefile'), /test -f graphify-out\/wiki\/index\.md/m);
 });
 
 test('init preserves an existing .gitignore and places managed paths before project rules', (t) => {

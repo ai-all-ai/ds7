@@ -2,15 +2,23 @@
 
 All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.22.1] — 2026-12-27
+
+### Fixed
+- `ds7 doctor --json` calculates i18n coverage from JSON key parity or TS/JS locale object property parity instead of guessing from locale count.
+- Consent withdrawal checks can open configured settings before the withdrawal control.
+- Legal evidence ignores script/style text and matches third-party origins by exact hostname.
 
 ## [2.22.0] — 2026-12-27
 
 ### Added
+- DS CSS extensions are documented as opt-in `optimization.cssPurge` and `optimization.cssTargets` in `ds.config.json`; they stay off without explicit project enablement.
+- Graphify Makefile checks now verify the graph, report and wiki index exist before comparing Git diffs.
+- Added `docs/PROJECT-STATUS.md` as a sectioned implementation-status index with verification and ownership guidance.
 - `ds7 build --quick` is a documented compatibility alias for `ds7 build`; it strips the alias-only flag and keeps existing DS options unchanged.
 - Graphify automation in project templates: selective generated artifacts, Makefile refresh/check targets and README/release usage guidance.
 - Added a minimal `examples/hello-world` static starter with one page, base tokens, one component and a small DS7 config.
-- `ds7 doctor --json` includes optional project metadata for component count, token definitions, i18n coverage, compliance gap count/list, Graphify counts and actionable recommendations without changing existing fields.
+- `ds7 doctor --json` includes optional project metadata for component count, token definitions, i18n coverage, compliance gap count/list, Graphify counts and actionable recommendations without changing existing fields; text Doctor notes missing Graphify report/wiki files.
 - `ds7 doctor --json` includes a transparent health score based on todo, ok and info rows.
 - `ds7 console --consent` provides an opt-in browser consent flow for banner and choice controls, reject-side third-party script requests and configured withdrawal storage. Default selectors match both `[data-ds7-consent="..."]` and `@ai.all/ui`'s `[data-consent="..."]` attributes.
 - `examples/static-html` includes a consent banner, accept/reject/withdraw flow and cookie/withdrawal evidence documents.
@@ -25,6 +33,7 @@ All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https:/
 - Withdrawal and asset licence templates provide two-step evidence fields, durable acknowledgement fields, C2PA/provenance and AI asset status.
 
 ### Changed
+- Synchronized the technology profile and project status: CSS-PURGE-01 and CSS-TARGETS-01 are now documented as opt-in DS implementations that remain off by default.
 - Added measurable stop/go criteria for deferred CSS-PURGE-01 and proposed CSS-TARGETS-01 roadmap candidates.
 - Added i18n edge-case guidance for plural rules, locale formatting, fallback, RTL, hreflang/URLs and localized metadata/legal pages.
 - Documented performance budget guidance by project type and kept the default budgets as configurable starting points.

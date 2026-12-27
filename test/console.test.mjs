@@ -131,6 +131,38 @@ test(
   },
 );
 
+test('console consent flow opens settings before withdrawal', { skip: noBrowser }, (t) => {
+  const dir = site(t);
+  put(
+    dir,
+    '.output/public/index.html',
+    `<!doctype html><html><body>
+        <aside data-ds7-consent="banner">
+          <button data-ds7-consent="accept">Accept</button>
+          <button data-ds7-consent="reject">Reject</button>
+          <button data-ds7-consent="settings" onclick="document.querySelector('[data-ds7-consent=withdraw]').hidden=false">Settings</button>
+          <button data-ds7-consent="withdraw" hidden onclick="localStorage.removeItem('consent')">Withdraw</button>
+        </aside>
+        <main>Home</main>
+      </body></html>`,
+  );
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({
+      console: {
+        consent: {
+          mode: 'require',
+          withdrawal: true,
+          storage: ['consent'],
+        },
+      },
+    }),
+  );
+  const r = run(dir);
+  assert.equal(r.status, 0, r.out);
+});
+
 for (const args of [['console'], ['lab'], ['pwa', '--verify'], ['svg', '--write', '--verify']]) {
   test(
     `${args.join(' ')} says how to install the browser when only Playwright is there`,

@@ -141,6 +141,22 @@ test('doctor --json adds real project metadata without removing existing fields'
   assert.ok(out.metadata.healthScore >= 0 && out.metadata.healthScore <= 100);
 });
 
+test('doctor --json calculates i18n coverage from JSON locale key parity', (t) => {
+  const dir = project(t);
+  put(dir, 'i18n/locales/en.json', JSON.stringify({ title: 'Title', cards: { a: 'A' } }));
+  put(dir, 'i18n/locales/es.json', JSON.stringify({ title: 'Título' }));
+  const out = JSON.parse(doctor(dir, '--json').stdout);
+  assert.equal(out.metadata.i18nCoverage, 50);
+});
+
+test('doctor --json calculates i18n coverage from TS or JS locale object properties', (t) => {
+  const dir = project(t);
+  put(dir, 'i18n/locales/en.ts', 'export default { title: "Title", cards: "Cards" }\n');
+  put(dir, 'i18n/locales/es.ts', 'export default { title: "Título" }\n');
+  const out = JSON.parse(doctor(dir, '--json').stdout);
+  assert.equal(out.metadata.i18nCoverage, 50);
+});
+
 test('doctor --json lists concrete compliance gaps', (t) => {
   const dir = project(t);
   fs.rmSync(path.join(dir, 'docs/ASSETS.md'));
@@ -179,6 +195,15 @@ test('doctor reports optional Graphify graph metadata', (t) => {
   assert.equal(out.metadata.graphify.edges, 1);
   assert.equal(out.metadata.graphify.report, true);
   assert.equal(out.metadata.graphify.wikiIndex, true);
+});
+
+test('doctor names missing Graphify report and wiki index', (t) => {
+  const dir = project(t);
+  put(dir, 'graphify-out/graph.json', JSON.stringify({ nodes: [], links: [] }));
+  const r = row(dir, 'graphify');
+  assert.equal(r.state, 'info');
+  assert.match(r.text, /report missing/);
+  assert.match(r.text, /wiki index missing/);
 });
 
 test('doctor changes no file', (t) => {
