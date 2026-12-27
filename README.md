@@ -178,7 +178,7 @@ Package-mode updates never copy general DS7 documentation into the project. Lega
 ```yaml
 jobs:
   site:
-    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.22.1
+    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.22.2
     with:
       pages: true
     permissions:
@@ -191,16 +191,7 @@ Inputs: `node-version` (default from `.nvmrc`), `check` (`check:strict`), `build
 
 ## Graph navigation
 
-When Graphify is installed, refresh project navigation after structural code or documentation changes:
-
-```bash
-graphify update .
-graphify export wiki --graph graphify-out/graph.json --labels graphify-out/.graphify_labels.json --dir graphify-out/wiki
-make graphify-check
-```
-
-Commit `graphify-out/graph.json`, `graphify-out/GRAPH_REPORT.md` and `graphify-out/wiki/index.md`.
-Leave `graphify-out/cache/`, `graphify-out/graph.html`, hidden build state and the remaining wiki articles out of Git. The graph is a review artifact, not a source of truth.
+When Graphify is installed, see the shared [AI.ALL Graphify guide](https://github.com/ai-all-ai/aiall/blob/main/docs/GRAPHIFY.md) for update, check and tracked artifact rules.
 
 ## Git
 

@@ -136,5 +136,7 @@ Select native framework capabilities first. Lightning CSS and PostCSS plugins ar
 | DEV-PREVIEW-01 | `src/preview.mjs` | `test/preview.test.mjs`; island check in Chrome | VERIFIED |
 | BUILD-NUXT-01 | `nuxt/module.mjs`, `src/nuxt-options.mjs`, `src/adapters/nuxt.mjs` | `test/nuxt-options.test.mjs`; generated Nuxt 4 site, link and tarball | VERIFIED |
 | PERF-BUDGET-01 | `src/optimize.mjs`, `src/config.mjs` | `test/budgets.test.mjs` | IMPLEMENTED |
+| CSS-PURGE-01 | `src/optimize.mjs`, `src/config.mjs` | `test/optimize.test.mjs` | IMPLEMENTED |
+| CSS-TARGETS-01 | `src/optimize.mjs`, `src/config.mjs` | `test/optimize.test.mjs` | IMPLEMENTED |
 
 VERIFIED means a unit test plus a fixture or browser check listed in the DS test results; IMPLEMENTED means unit tests only. Fixtures are small: no size saving is claimed for large sites.

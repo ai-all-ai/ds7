@@ -2,6 +2,25 @@
 
 All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.22.2] — 2026-12-27
+
+### Added
+- Opt-in `compliance.licenses.verifyFiles` checks that files in `public/images/`, `public/fonts/` and `public/media/` are listed in the asset licence register (`ds7 audit licenses`).
+- Opt-in `compliance.legal.footerLinks` checks that required legal pages are linked inside every page `<footer>` (`ds7 audit legal`).
+- Opt-in `compliance.legal.companyFields` checks that configured company details (legal name, tax ID, address, contact) appear in the visible text of the build (`ds7 audit legal`).
+- Optional commented `axe` job in `templates/workflows/ds7.yml`.
+
+### Fixed
+- `ds7 doctor --json` no longer truncates JS/TS locale lines containing `https://` URLs when stripping comments, tracks nested key paths (`hero.title`, `footer.title`), and reports `100` consistently for single-locale JSON or JS/TS projects.
+- `ds7 audit legal` now matches non-default ports accurately when validating third-party origins against the register.
+- Added regression tests for Unicode word boundaries, `<script>`/`<style>` stripping, `data-checked="false"`, lookalike third-party hostnames, `verifyFiles` and `footerLinks` in `test/compliance.test.mjs`.
+
+### Changed
+- `ROADMAP.md` fixes the broken `#candidate-evaluation-criteria` anchor link.
+- `01-architecture/TECHNOLOGY-PROFILES.md` lists `CSS-PURGE-01` and `CSS-TARGETS-01` in the implementation/test table.
+- `11-compliance/CONSENT-FLOW.md` documents the `console.consent.settings` selector.
+- `README.md` links to the shared AI.ALL Graphify guide instead of repeating Graphify commands.
+
 ## [2.22.1] — 2026-12-27
 
 ### Fixed

@@ -33,3 +33,8 @@ jobs:
         run: if [ -f ds.config.json ]; then npx ds7 build; else npm run generate; fi
       - name: Static audits of the build
         run: npm run audit
+      # Optional: enable browser accessibility checks with Playwright + axe-core.
+      # - name: Install Chromium for axe
+      #   run: npx playwright install chromium
+      # - name: Accessibility check (axe)
+      #   run: npx ds7 lab --axe

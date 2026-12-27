@@ -479,10 +479,25 @@ if (process.argv.includes('--json')) {
     const sourceKeys = (text) => {
       const keys = new Set();
       const clean = text
-        .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ' ')
-        .replace(/<!--[\s\S]*?-->/g, ' ');
-      const pattern = /(?:^|[{,]\s*)(?:(["'])([^"']+)\1|([A-Za-z_$][\w$-]*))\s*:/g;
-      for (const match of clean.matchAll(pattern)) keys.add(match[2] || match[3]);
+        .replace(/\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->/g, ' ')
+        .replace(/^\s*\/\/.*$/gm, ' ');
+      const stack = [];
+      const tokenRe =
+        /("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')\s*:\s*(\{)?|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|([A-Za-z_$][\w$-]*)\s*:\s*(\{)?|([{}])/g;
+      for (const m of clean.matchAll(tokenRe)) {
+        if (m[5] === '{') {
+          stack.push('');
+        } else if (m[5] === '}') {
+          stack.pop();
+        } else if (m[1] || m[3]) {
+          const name = m[1] ? m[1].slice(1, -1) : m[3];
+          const isObject = Boolean(m[2] || m[4]);
+          const prefix = stack.filter(Boolean).join('.');
+          const full = prefix ? `${prefix}.${name}` : name;
+          if (isObject) stack.push(name);
+          else keys.add(full);
+        }
+      }
       return keys;
     };
     for (const file of localeFiles.filter((file) => /\.(js|ts)$/.test(file))) {
@@ -505,8 +520,8 @@ if (process.argv.includes('--json')) {
         localeSets.every((set) => set.has(key)),
       ).length;
       i18nCoverage = union.size === 0 ? 100 : Math.round((presentInAll / union.size) * 100);
-    } else if (localeNames.size === 1) {
-      i18nCoverage = null;
+    } else if (jsByLocale.size === 1 || localeNames.size === 1) {
+      i18nCoverage = 100;
     }
   }
   const complianceGapRows = [];

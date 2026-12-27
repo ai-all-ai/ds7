@@ -157,12 +157,13 @@ function auditThirdParties(pages) {
   for (const origin of origins) {
     let host = origin.replace(/^https?:\/\//, '');
     try {
-      host = new URL(origin).hostname.toLowerCase();
+      const parsed = new URL(origin);
+      host = (parsed.port ? parsed.host : parsed.hostname).toLowerCase();
     } catch {
       // keep fallback host
     }
     const escaped = host.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const hostRe = new RegExp(`(^|[^a-z0-9.-])${escaped}([^a-z0-9.-]|$)`, 'i');
+    const hostRe = new RegExp(`(^|[^a-z0-9.-])${escaped}([^a-z0-9.:-]|$)`, 'i');
     if (!hostRe.test(text))
       findings.push({
         where: '/',
@@ -213,12 +214,47 @@ function auditUrgencyWords(pages) {
   });
 }
 
+function auditFooterLinks(pages) {
+  const required = cfg.legal.required.map(normalRoute);
+  if (!required.length) return;
+  for (const { route, html } of pages) {
+    const footers = [...html.matchAll(/<footer\b[^>]*>([\s\S]*?)<\/footer>/gi)].map((m) => m[1]);
+    const footerHtml = footers.join(' ');
+    for (const target of required) {
+      const escaped = target.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const linkRe = new RegExp(`href\\s*=\\s*["']${escaped}/?(?:[?#][^"']*)?["']`, 'i');
+      if (!linkRe.test(footerHtml))
+        findings.push({
+          where: route,
+          rule: 'legal-footer-link-missing',
+          detail: `${target} is not linked from the page footer`,
+        });
+    }
+  }
+}
+
+function auditCompanyFields(pages) {
+  const fields = cfg.legal.companyFields.map((s) => String(s).trim()).filter(Boolean);
+  if (!fields.length || !pages.length) return;
+  const combined = pages.map(({ html }) => visibleText(html)).join(' ');
+  for (const field of fields) {
+    if (!combined.includes(field.toLowerCase()))
+      findings.push({
+        where: '/',
+        rule: 'legal-company-field-missing',
+        detail: `configured company detail "${field}" is absent from the built pages`,
+      });
+  }
+}
+
 const wanted = (part) => part.required && !part.off;
 
 if (!cfg.off && !cfg.legal.off) {
   const out = buildDir();
   auditPages(out);
   const pages =
+    cfg.legal.footerLinks ||
+    cfg.legal.companyFields.length ||
     wanted(cfg.consent) ||
     wanted(cfg.thirdParty) ||
     cfg.ethics.claimWords.length ||
@@ -233,6 +269,8 @@ if (!cfg.off && !cfg.legal.off) {
             };
           })
       : [];
+  if (cfg.legal.footerLinks) auditFooterLinks(pages);
+  auditCompanyFields(pages);
   if (wanted(cfg.consent)) auditConsent(pages);
   if (wanted(cfg.thirdParty)) auditThirdParties(pages);
   auditEthicsClaims(pages);

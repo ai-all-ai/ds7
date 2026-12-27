@@ -3,7 +3,7 @@
 #
 #   jobs:
 #     site:
-#       uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.22.1
+#       uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.22.2
 #       with:
 #         pages: true
 #       permissions:

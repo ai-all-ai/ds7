@@ -8,8 +8,13 @@
   },
   "perf": { "budgets": {} },
   "compliance": {
-    "legal": { "required": [] },
-    "licenses": { "register": "docs/ASSETS.md", "required": false, "allow": [] },
+    "legal": { "required": [], "footerLinks": false, "companyFields": [] },
+    "licenses": {
+      "register": "docs/ASSETS.md",
+      "required": false,
+      "verifyFiles": false,
+      "allow": []
+    },
     "consent": {
       "required": false,
       "policy": "docs/legal/COOKIE.md",

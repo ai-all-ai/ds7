@@ -475,11 +475,14 @@ export function loadConfig(root = process.cwd()) {
       legal: {
         off: user.compliance?.legal === false,
         required: user.compliance?.legal?.required ?? [],
+        footerLinks: user.compliance?.legal?.footerLinks ?? false,
+        companyFields: user.compliance?.legal?.companyFields ?? [],
       },
       licenses: {
         off: user.compliance?.licenses === false,
         register: user.compliance?.licenses?.register ?? 'docs/ASSETS.md',
         required: user.compliance?.licenses?.required ?? false,
+        verifyFiles: user.compliance?.licenses?.verifyFiles ?? false,
         allow: user.compliance?.licenses?.allow ?? [],
       },
       consent: {

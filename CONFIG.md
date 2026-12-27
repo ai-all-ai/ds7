@@ -212,8 +212,11 @@ A local edit of a legacy vendored file that no patch carries is always saved to 
 | Key | Default | Meaning |
 | --- | --- | --- |
 | `compliance.legal.required` | `[]` | Routes that must exist in the generated build, for example `/privacy`, `/terms` and `/accessibility`. The check proves presence only, not legal applicability or compliance. |
+| `compliance.legal.footerLinks` | `false` | When `true`, every route in `compliance.legal.required` must also be linked inside `<footer>` on each generated HTML page. |
+| `compliance.legal.companyFields` | `[]` | Strings (legal name, tax ID, address, contact email) that must appear in the visible text of at least one generated HTML page (`ds7 audit legal`). |
 | `compliance.licenses.register` | `"docs/ASSETS.md"` | Project asset licence register checked by `ds7 audit licenses`. |
 | `compliance.licenses.required` | `false` | When `true`, the register must exist and contain no `TODO`, `TBD`, `UNKNOWN` or `PLACEHOLDER` markers. |
+| `compliance.licenses.verifyFiles` | `false` | When `true`, verifies every file in `public/images/`, `public/fonts/` and `public/media/` (or its folder) is listed in the asset licence register. |
 | `compliance.licenses.allow` | `[]` | SPDX licence IDs accepted for installed dependencies. Expressions are understood: `(MIT OR GPL-3.0-only)` passes when `MIT` is listed. An empty list performs no dependency allow-list check. |
 | `compliance.consent.required` | `false` | When `true`, HTML with third-party scripts/iframes or browser storage must contain one configured consent marker. |
 | `compliance.consent.markers` | `cookie`, `consent`, `consentimiento`, `cookies` | Text markers accepted as static consent evidence. |
@@ -384,7 +387,7 @@ The service worker lists the finished files, so run it after the generator and b
 | `console.allow` | `[]` | Regular expressions of known, explained messages. |
 | `console.offscreen` | `"warn"` | Links, buttons and fields whose middle is past the edge of the screen, also when their section clips its content, and pages wider than the window. `"require"` fails, `false` says nothing. Rows that scroll sideways, endless moving text, and `aria-hidden` or `inert` parts are left out. |
 | `console.offscreenSkip` | `[]` | Selectors left out of that check, for example a slider that moves by `transform`. |
-| `console.consent` | `false` | Opt-in browser consent flow. Set an object with `mode: "require"` or `"warn"`, selectors `banner`, `accept`, `reject` and, optionally, `withdraw`, and `storage` cookie/localStorage keys that withdrawal must remove. `--consent` turns the flow on in required mode for one run. See [Browser consent flow](11-compliance/CONSENT-FLOW.md). |
+| `console.consent` | `false` | Opt-in browser consent flow. Set an object with `mode: "require"` or `"warn"`, selectors `banner`, `accept`, `reject`, optional `settings` and `withdraw`, and `storage` cookie/localStorage keys that withdrawal must remove. Default selectors match both `data-ds7-consent` and `@ai.all/ui`'s `data-consent` attributes. `--consent` turns the flow on in required mode for one run. See [Browser consent flow](11-compliance/CONSENT-FLOW.md). |
 
 ## grid (`ds7 grid`)
 

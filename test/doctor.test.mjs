@@ -157,6 +157,29 @@ test('doctor --json calculates i18n coverage from TS or JS locale object propert
   assert.equal(out.metadata.i18nCoverage, 50);
 });
 
+test('doctor --json tracks nested TS/JS locale keys and preserves URL strings', (t) => {
+  const dir = project(t);
+  put(
+    dir,
+    'i18n/locales/en.ts',
+    'export default { hero: { title: "Hi", url: "https://example.com" }, footer: { title: "Bye" } }\n',
+  );
+  put(
+    dir,
+    'i18n/locales/es.ts',
+    'export default { hero: { title: "Hola", url: "https://example.es" } }\n',
+  );
+  const out = JSON.parse(doctor(dir, '--json').stdout);
+  assert.equal(out.metadata.i18nCoverage, 67);
+});
+
+test('doctor --json reports 100 coverage for a single TS/JS locale', (t) => {
+  const dir = project(t);
+  put(dir, 'i18n/locales/en.ts', 'export default { title: "Title" }\n');
+  const out = JSON.parse(doctor(dir, '--json').stdout);
+  assert.equal(out.metadata.i18nCoverage, 100);
+});
+
 test('doctor --json lists concrete compliance gaps', (t) => {
   const dir = project(t);
   fs.rmSync(path.join(dir, 'docs/ASSETS.md'));

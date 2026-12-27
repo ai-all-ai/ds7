@@ -5,7 +5,7 @@
 - [DS static build engine](#ds-static-build-engine)
 - [Responsibilities](#responsibilities)
 - [Legal, privacy, ethics, accessibility and licensing](#legal-privacy-ethics-accessibility-and-licensing)
-- [Candidate evaluation criteria](#candidate-evaluation-criteria)
+- [Implemented CSS opt-in extensions](#implemented-css-opt-in-extensions)
 - [CSS-PURGE-01](#css-purge-01)
 - [CSS-TARGETS-01](#css-targets-01)
 

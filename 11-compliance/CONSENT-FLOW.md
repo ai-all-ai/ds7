@@ -21,6 +21,7 @@ Or keep it in project configuration:
       "banner": "[data-ds7-consent=\"banner\"]",
       "accept": "[data-ds7-consent=\"accept\"]",
       "reject": "[data-ds7-consent=\"reject\"]",
+      "settings": "[data-ds7-consent=\"settings\"]",
       "withdraw": "[data-ds7-consent=\"withdraw\"]",
       "withdrawal": true,
       "storage": ["consent"]
@@ -40,7 +41,7 @@ The first route of the generated build is checked once for each configured viewp
 2. Accept and reject controls are visible.
 3. External scripts or documents are not requested before a choice.
 4. External scripts or documents are not requested after reject.
-5. With withdrawal enabled, the configured withdrawal control is visible.
+5. With withdrawal enabled, the configured withdrawal control is visible (clicking `settings` first if `withdraw` is inside the settings panel).
 6. Configured cookie names and local/session storage keys are absent after withdrawal.
 
 The flow does not guess which storage key or vendor belongs to a category.

@@ -575,3 +575,121 @@ test('audit licenses reads SPDX expressions', (t) => {
   assert.match(r.out, /node_modules\/both/);
   assert.doesNotMatch(r.out, /node_modules\/dual/);
 });
+
+test('audit legal uses Unicode word boundaries and ignores script/style text', (t) => {
+  const dir = bare(t);
+  put(
+    dir,
+    '.output/public/index.html',
+    '<!doctype html><html><head><script>const eco = "акция";</script><style>.eco { color: red }</style></head><body><main>récord экологичный</main></body></html>',
+  );
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({
+      compliance: {
+        ethics: {
+          required: false,
+          claimWords: ['eco', 'акция'],
+          claimMode: 'require',
+        },
+      },
+    }),
+  );
+  assert.equal(cli(dir, ['audit', 'legal']).status, 0);
+
+  put(
+    dir,
+    '.output/public/index.html',
+    '<!doctype html><html><body><main>Скидка: акция сегодня</main></body></html>',
+  );
+  const r = cli(dir, ['audit', 'legal']);
+  assert.equal(r.status, 1);
+  assert.match(r.out, /generic-claim-word/);
+});
+
+test('audit legal ignores data-checked="false" and requires exact third-party hostnames', (t) => {
+  const dir = bare(t);
+  put(
+    dir,
+    '.output/public/index.html',
+    '<!doctype html><html><head><script src="https://my-analytics.example.com/a.js"></script></head><body><p>Cookie settings</p><input type="checkbox" name="marketing" data-checked="false" aria-checked="false"></body></html>',
+  );
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({
+      compliance: {
+        consent: { required: true },
+        thirdParty: { required: true, register: 'docs/THIRD-PARTY.md' },
+      },
+    }),
+  );
+  put(dir, 'docs/legal/COOKIE.md', '# Cookie policy\n\nProvider and retention.');
+  put(dir, 'docs/legal/WITHDRAWAL.md', '# Withdrawal\n\nWorking withdrawal process.');
+  put(dir, 'docs/THIRD-PARTY.md', '# Third parties\n\n- https://analytics.example\n');
+  const r = cli(dir, ['audit', 'legal']);
+  assert.equal(r.status, 1);
+  assert.doesNotMatch(r.out, /pre-ticked-consent/);
+  assert.match(r.out, /third-party-unregistered/);
+});
+
+test('audit licenses verifyFiles reports unlisted assets in public/', (t) => {
+  const dir = bare(t);
+  put(dir, 'public/images/hero.webp', 'img');
+  put(dir, 'public/images/logo.svg', '<svg/>');
+  put(dir, 'docs/ASSETS.md', '# Asset licences\n\n- public/images/logo.svg: MIT\n');
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({ compliance: { licenses: { required: true, verifyFiles: true } } }),
+  );
+  const r = cli(dir, ['audit', 'licenses']);
+  assert.equal(r.status, 1);
+  assert.match(r.out, /license-asset-missing/);
+  assert.match(r.out, /hero\.webp/);
+  assert.doesNotMatch(r.out, /logo\.svg/);
+});
+
+test('audit legal footerLinks checks required legal links inside footer', (t) => {
+  const dir = bare(t);
+  put(
+    dir,
+    '.output/public/index.html',
+    '<!doctype html><html><body><main><a href="/privacy">Privacy</a></main><footer></footer></body></html>',
+  );
+  put(
+    dir,
+    '.output/public/privacy/index.html',
+    '<!doctype html><html><body><footer><a href="/privacy">Privacy</a></footer></body></html>',
+  );
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({ compliance: { legal: { required: ['/privacy'], footerLinks: true } } }),
+  );
+  const r = cli(dir, ['audit', 'legal']);
+  assert.equal(r.status, 1);
+  assert.match(r.out, /legal-footer-link-missing/);
+});
+
+test('audit legal companyFields checks configured company details appear in the build', (t) => {
+  const dir = bare(t);
+  put(
+    dir,
+    '.output/public/index.html',
+    '<!doctype html><html><body><footer>Example SL · info@example.com</footer></body></html>',
+  );
+  put(
+    dir,
+    'ds7.config.json',
+    JSON.stringify({
+      compliance: { legal: { companyFields: ['Example SL', 'B12345678'] } },
+    }),
+  );
+  const r = cli(dir, ['audit', 'legal']);
+  assert.equal(r.status, 1);
+  assert.match(r.out, /legal-company-field-missing/);
+  assert.match(r.out, /B12345678/);
+  assert.doesNotMatch(r.out, /Example SL/);
+});

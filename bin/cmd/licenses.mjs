@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { ROOT } from '../lib/project.mjs';
+import { walk } from '../lib/cli.mjs';
 import { conclude, showByRule } from '../lib/report.mjs';
 import { loadConfig } from '../lib/config.mjs';
 import { registerFindings } from '../lib/evidence.mjs';
@@ -25,6 +26,40 @@ if (!cfg.compliance.off && !cfg.compliance.licenses.off) {
         placeholders: ['TODO', 'TBD', 'UNKNOWN', 'PLACEHOLDER'],
       }),
     );
+
+  if (cfg.compliance.licenses.verifyFiles) {
+    const regFile = path.resolve(ROOT, cfg.compliance.licenses.register);
+    if (!fs.existsSync(regFile)) {
+      findings.push({
+        where: cfg.compliance.licenses.register,
+        rule: 'license-register-missing',
+        detail: 'asset licence register is required for verifyFiles',
+      });
+    } else {
+      const regText = fs.readFileSync(regFile, 'utf8').replace(/\\/g, '/').toLowerCase();
+      for (const relDir of ['public/images', 'public/fonts', 'public/media']) {
+        const absDir = path.join(ROOT, relDir);
+        if (!fs.existsSync(absDir)) continue;
+        for (const file of walk(absDir)) {
+          const rel = path.relative(ROOT, file).replace(/\\/g, '/').toLowerCase();
+          const base = path.basename(rel);
+          const dir = path.posix.dirname(rel);
+          if (
+            base.startsWith('.') ||
+            regText.includes(rel) ||
+            regText.includes(`${dir}/`) ||
+            regText.includes(base)
+          )
+            continue;
+          findings.push({
+            where: rel,
+            rule: 'license-asset-missing',
+            detail: 'asset is not listed in the asset licence register',
+          });
+        }
+      }
+    }
+  }
 
   const lockFile = path.join(ROOT, 'package-lock.json');
   if (fs.existsSync(lockFile) && cfg.compliance.licenses.allow.length) {
