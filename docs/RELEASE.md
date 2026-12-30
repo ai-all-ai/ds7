@@ -18,8 +18,7 @@ npm view @ai.all/ds7 versions --json            # the new version must not be in
 ```
 
 5. Do the [compatibility check](#compatibility-check).
-6. If Graphify is used by the repository, run `make graphify` and commit only `graphify-out/graph.json`,
-   `graphify-out/GRAPH_REPORT.md` and `graphify-out/wiki/index.md`.
+6. If Graphify is used by the repository, follow the shared [AI.ALL Graphify guide](https://github.com/ai-all-ai/aiall/blob/main/docs/GRAPHIFY.md).
 
 ## Publish
 

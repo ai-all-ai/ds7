@@ -308,19 +308,7 @@ A thing that moved to another page is not lost. A text that was reworded on its 
 
 ## DS CSS extensions (opt-in)
 
-These keys belong in `ds.config.json`, not in DS7 source checks. They are off until a project
-enables them and supplies the required evidence.
-
-| Key | Default | Meaning |
-| --- | --- | --- |
-| `optimization.cssPurge.enabled` | `false` | Remove unused CSS selectors with PurgeCSS. |
-| `optimization.cssPurge.safelist` | `[]` | Selector patterns that must remain for dynamic classes, transitions and third-party components. |
-| `optimization.cssTargets.enabled` | `false` | Lower CSS with Lightning CSS for declared browsers. |
-| `optimization.cssTargets.browsers` | `[]` | Browserslist queries, for example `["chrome 95", "safari 15"]`. Required when targets are enabled. |
-
-Enable one extension at a time. Keep a before/after DOM and computed-style fixture, and compare
-output size and browser behavior. The extension may keep a larger CSS file unchanged rather than
-growing it.
+`optimization.cssPurge` and `optimization.cssTargets` belong in `ds.config.json` (owned by `@ai.all/ds`), not in DS7 source checks. Both are off by default; see the [DS configuration guide](https://github.com/ai-all-ai/ds/blob/main/docs/CONFIG.md) for their keys and [ROADMAP.md](ROADMAP.md#implemented-css-opt-in-extensions) for the safety criteria before enabling them.
 
 ## svg (`ds7 svg`)
 

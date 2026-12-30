@@ -2,6 +2,13 @@
 
 All notable changes to DS7 are recorded here. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [Semantic Versioning](https://semver.org/).
 
+## [2.22.3] — 2026-12-30
+
+### Changed
+- `CONFIG.md` links to the DS configuration guide for `optimization.cssPurge` and `optimization.cssTargets` instead of duplicating the table.
+- `docs/RELEASE.md` links to the shared AI.ALL Graphify guide instead of repeating tracked artifact rules.
+- `docs/PROJECT-STATUS.md` links to `docs/ECOSYSTEM.md` for package boundaries instead of repeating them.
+
 ## [2.22.2] — 2026-12-27
 
 ### Added

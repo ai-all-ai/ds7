@@ -89,11 +89,7 @@ See [ROADMAP.md](../ROADMAP.md) for the stop/go criteria.
 
 ## Ownership
 
-- DS7: standards, templates and validation.
-- DS: framework-independent static build optimization.
-- UI: components, tokens, source gallery and consent/media patterns.
-- AI.ALL: agent entrypoints and review/checklist routing.
-- Project owner: legal text, jurisdiction decisions, real evidence and final release approval.
+Package boundaries and dependencies live in [ECOSYSTEM.md](ECOSYSTEM.md).
 
 ### Package move rule
 

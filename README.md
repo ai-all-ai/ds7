@@ -178,7 +178,7 @@ Package-mode updates never copy general DS7 documentation into the project. Lega
 ```yaml
 jobs:
   site:
-    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.22.2
+    uses: ai-all-ai/ds7/.github/workflows/site.yml@v2.22.3
     with:
       pages: true
     permissions:
